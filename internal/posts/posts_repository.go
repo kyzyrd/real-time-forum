@@ -88,7 +88,7 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 	}
 	defer rows.Close()
 
-	var posts []models.Post
+	posts := []models.Post{}
 	for rows.Next() {
 		var p models.Post
 		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &p.ImageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &p.UserLike, &p.ApprovalStatus, &p.Approved); err != nil {
@@ -161,7 +161,7 @@ func (r *sqlRepository) GetPostComments(ctx context.Context, postID, userID int,
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) scanComments(rows *sql.Rows, userID int) ([]models.Comment, error) {
-	var comments []models.Comment
+	comments := []models.Comment{}
 	for rows.Next() {
 		var c models.Comment
 		var parentID sql.NullInt64
@@ -385,7 +385,7 @@ func (r *sqlRepository) getPostCategories(ctx context.Context, postID int) ([]mo
 	}
 	defer rows.Close()
 
-	var categories []models.Category
+	categories := []models.Category{}
 	for rows.Next() {
 		var c models.Category
 		if err := rows.Scan(&c.ID, &c.Name); err != nil {

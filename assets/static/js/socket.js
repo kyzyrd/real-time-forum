@@ -50,8 +50,7 @@ export const Socket = {
                 state.addMessage(event.data);
                 break;
             case 'notification':
-                state.notifications.push(event.data);
-                state.notify();
+                state.incrementUnreadCount();
                 break;
         }
     },

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"encoding/json"
+	"forum/internal/models"
 	"forum/internal/sessions"
 	"forum/internal/validator"
 	"forum/internal/web"
@@ -191,6 +192,31 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) error {
 
 	clearAuthCookie(w)
 	http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
+	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (h *Handler) Me(w http.ResponseWriter, r *http.Request) error {
+	identity := models.GetIdentity(r.Context())
+	if identity.ID == 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
+		return nil
+	}
+
+	// Fetch full user info if needed, or just return identity
+	user, err := h.Repo.GetByID(r.Context(), identity.ID)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]string{"error": "User not found"})
+		return nil
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(user)
 	return nil
 }
 

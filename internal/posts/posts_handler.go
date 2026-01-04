@@ -183,7 +183,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	isPrivileged := identity.Role == models.RoleModerator || identity.Role == models.RoleAdmin
 	post, err := h.Repo.CreatePost(r.Context(), identity.ID, isPrivileged, title, body, categoryIDs, imageURL)
 	if err != nil {
-		if r.Header.Get("Content-Type") == "application/json" {
+		if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
@@ -192,7 +192,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if r.Header.Get("Content-Type") == "application/json" {
+	if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(post)
 		return nil

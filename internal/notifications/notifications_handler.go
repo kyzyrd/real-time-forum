@@ -29,6 +29,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, notifications)
+		return nil
+	}
+
 	_ = h.Templates.RenderTemplate(w, web.TemplateNotifications, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
@@ -36,6 +41,19 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 			"Notifications": notifications,
 		},
 	})
+	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (h *Handler) GetUnreadCountHandler(w http.ResponseWriter, r *http.Request) error {
+	identity := models.GetIdentity(r.Context())
+	count, err := h.Repo.GetUnreadCount(r.Context(), identity.ID)
+	if err != nil {
+		return err
+	}
+
+	web.JSONResponse(w, http.StatusOK, map[string]int{"count": count})
 	return nil
 }
 
@@ -53,6 +71,11 @@ func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
+	}
+
 	http.Redirect(w, r, web.RouteNotifications, http.StatusSeeOther)
 	return nil
 }
@@ -64,6 +87,11 @@ func (h *Handler) MarkAllAsRead(w http.ResponseWriter, r *http.Request) error {
 
 	if err := h.Repo.MarkAllAsRead(r.Context(), identity.ID); err != nil {
 		return err
+	}
+
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
 	}
 
 	http.Redirect(w, r, web.RouteNotifications, http.StatusSeeOther)

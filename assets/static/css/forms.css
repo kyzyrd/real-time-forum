@@ -116,3 +116,31 @@ legend {
 .reply-form .button {
     align-self: flex-start;
 }
+
+.category-checkboxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    grid-column: 2 / 3;
+    padding: 2px 0;
+}
+
+.checkbox-label {
+    display: flex !important;
+    align-items: center;
+    gap: 5px;
+    font-size: 8.5pt !important;
+    text-align: left !important;
+    white-space: nowrap;
+    cursor: pointer;
+    padding: 0 !important;
+}
+
+.checkbox-label input {
+    width: auto !important;
+    margin: 0;
+}
+
+.form-group {
+    display: contents;
+}

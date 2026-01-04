@@ -82,6 +82,7 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	mux.HandleFunc(web.RouteRegister, web.NewAppHandler(c.Templates, web.RequireGuest(authH.Register)))
 	mux.HandleFunc(web.RouteLogin, web.NewAppHandler(c.Templates, web.RequireGuest(authH.Login)))
 	mux.HandleFunc("/logout", web.NewAppHandler(c.Templates, web.OnlyMethod(http.MethodPost, authH.Logout)))
+	mux.HandleFunc("/api/me", web.NewAppHandler(c.Templates, authH.Me))
 
 	// OAuth routes
 	mux.HandleFunc("/auth/google/login", web.NewAppHandler(c.Templates, authH.GoogleLogin))
@@ -91,6 +92,7 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 
 	// Notification routes
 	mux.HandleFunc("/notifications", middleware.RequireLogin(web.NewAppHandler(c.Templates, notificationH.List)))
+	mux.HandleFunc("/notifications/unread-count", middleware.RequireLogin(web.NewAppHandler(c.Templates, notificationH.GetUnreadCountHandler)))
 	mux.HandleFunc("/notifications/mark-read", middleware.RequireLogin(web.NewAppHandler(c.Templates, web.OnlyMethod(http.MethodPost, notificationH.MarkAsRead))))
 	mux.HandleFunc("/notifications/mark-all-read", middleware.RequireLogin(web.NewAppHandler(c.Templates, web.OnlyMethod(http.MethodPost, notificationH.MarkAllAsRead))))
 

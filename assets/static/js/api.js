@@ -1,12 +1,17 @@
 export const API = {
     async request(url, options = {}) {
+        const headers = {
+            'Accept': 'application/json',
+            ...options.headers,
+        };
+
+        if (!(options.body instanceof FormData)) {
+            headers['Content-Type'] = 'application/json';
+        }
+
         const response = await fetch(url, {
             ...options,
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-                ...options.headers,
-            },
+            headers: headers,
         });
         if (response.status === 401) {
             window.dispatchEvent(new CustomEvent('unauthorized'));
@@ -16,6 +21,10 @@ export const API = {
             throw new Error(data.error || 'Request failed');
         }
         return data;
+    },
+
+    getMe() {
+        return this.request('/api/me');
     },
 
     login(email, password) {
@@ -44,10 +53,16 @@ export const API = {
         return this.request(`/posts/${id}`);
     },
 
-    createPost(post) {
+    getCategories() {
+        return this.request('/categories');
+    },
+
+    createPost(formData) {
+        // formData can be plain object or FormData instance
+        const isFormData = formData instanceof FormData;
         return this.request('/posts/create', {
             method: 'POST',
-            body: JSON.stringify(post),
+            body: isFormData ? formData : JSON.stringify(formData),
         });
     },
 
@@ -58,8 +73,38 @@ export const API = {
         });
     },
 
+    getNotifications() {
+        return this.request('/notifications');
+    },
+
+    getUnreadCount() {
+        return this.request('/notifications/unread-count');
+    },
+
+    markNotificationRead(id) {
+        return this.request('/notifications/mark-read', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `notification_id=${id}`
+        });
+    },
+
+    markAllNotificationsRead() {
+        return this.request('/notifications/mark-all-read', {
+            method: 'POST'
+        });
+    },
+
     getMessages(userId, limit = 10, offset = 0) {
         return this.request(`/api/messages?user_id=${userId}&limit=${limit}&offset=${offset}`);
+    },
+
+    vote(targetId, targetType, value) {
+        return this.request('/likes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `target_id=${targetId}&target_type=${targetType}&value=${value}`
+        });
     },
 
     getOnlineUsers() {

@@ -160,6 +160,82 @@
     border-radius: 4px;
 }
 
+.comment-item {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.comment-main {
+    flex: 1;
+}
+
+.comment-votelink {
+    width: 10px;
+    padding-top: 4px;
+}
+
+.post-detail-layout {
+    display: flex;
+    gap: 10px;
+}
+
+.post-detail-main {
+    flex: 1;
+}
+
+.badge {
+    display: inline-block;
+    padding: 1px 4px;
+    font-size: 7pt;
+    font-weight: bold;
+    line-height: 1;
+    color: #fff;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+    background-color: var(--hn-orange);
+    border-radius: 8px;
+    margin-left: 2px;
+}
+
+.notification-item {
+    padding: 8px;
+    border-bottom: 1px solid #efefef;
+    background-color: #fff;
+}
+
+.notification-item.unread {
+    background-color: #fdf6e3;
+    /* Light cream for unread */
+}
+
+.notification-item:hover {
+    background-color: #f6f6ef;
+}
+
+.notification-body {
+    font-size: 8.5pt;
+    margin-bottom: 4px;
+}
+
+.notification-link {
+    text-decoration: none;
+    color: var(--hn-text);
+}
+
+.notification-meta {
+    font-size: 7pt;
+    color: var(--hn-meta-gray);
+}
+
+.notifications-container .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
 .post-image img {
     max-width: 100%;
     height: auto;

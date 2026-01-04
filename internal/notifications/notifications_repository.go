@@ -72,7 +72,7 @@ func (r *sqlRepository) GetUserNotifications(ctx context.Context, userID, limit,
 	}
 	defer rows.Close()
 
-	var notifications []models.Notification
+	notifications := []models.Notification{}
 	for rows.Next() {
 		var n models.Notification
 		if err := rows.Scan(&n.ID, &n.UserID, &n.ActorID, &n.ActorUsername,

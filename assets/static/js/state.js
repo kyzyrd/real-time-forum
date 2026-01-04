@@ -5,6 +5,7 @@ export const state = {
     activeChat: null, // userId of the user we are currently chatting with
     conversations: new Map(), // userId -> message[]
     notifications: [],
+    unreadNotificationCount: 0,
 
     listeners: [],
 
@@ -58,6 +59,16 @@ export const state = {
         this.activeChat = userId;
         // Clear notifications for this user
         this.notifications = this.notifications.filter(n => n.user_id !== userId);
+        this.notify();
+    },
+
+    setUnreadNotificationCount(count) {
+        this.unreadNotificationCount = count;
+        this.notify();
+    },
+
+    incrementUnreadCount() {
+        this.unreadNotificationCount++;
         this.notify();
     }
 };

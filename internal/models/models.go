@@ -153,15 +153,15 @@ type Report struct {
 //--------------------------------------------------------------------------------------|
 
 type Notification struct {
-	ID               int       `db:"id"`
-	UserID           int       `db:"user_id"`
-	ActorID          int       `db:"actor_id"`
-	ActorUsername    string    `db:"actor_username"`
-	TargetType       string    `db:"target_type"`
-	TargetID         int       `db:"target_id"`
-	TargetTitle      string    `db:"target_title"`
-	LinkID           int       `db:"link_id"`
-	NotificationType string    `db:"notification_type"`
-	IsRead           bool      `db:"is_read"`
-	CreatedAt        time.Time `db:"created_at"`
+	ID               int       `db:"id" json:"id"`
+	UserID           int       `db:"user_id" json:"user_id"`
+	ActorID          int       `db:"actor_id" json:"actor_id"`
+	ActorUsername    string    `db:"actor_username" json:"actor_username"`
+	TargetType       string    `db:"target_type" json:"target_type"`
+	TargetID         int       `db:"target_id" json:"target_id"`
+	TargetTitle      string    `db:"target_title" json:"target_title"`
+	LinkID           int       `db:"link_id" json:"link_id"`
+	NotificationType string    `db:"notification_type" json:"notification_type"`
+	IsRead           bool      `db:"is_read" json:"is_read"`
+	CreatedAt        time.Time `db:"created_at" json:"created_at"`
 }

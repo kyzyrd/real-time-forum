@@ -4,6 +4,7 @@ package web
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"forum/internal/models"
@@ -19,6 +20,14 @@ import (
 
 	"github.com/google/uuid"
 )
+
+//--------------------------------------------------------------------------------------|
+
+func JSONResponse(w http.ResponseWriter, code int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(data)
+}
 
 //--------------------------------------------------------------------------------------|
 
