@@ -1,0 +1,20 @@
+{{ define "content" }}
+<h2>register</h2>
+{{ if .Data.Error }}
+<p class="error-message">{{ .Data.Error }}</p>
+{{ end }}
+<form method="POST" action="/register">
+    <label for="email">email:</label>
+    <input type="email" name="email" id="email" required maxlength="254" value="{{ .Data.Email}}">
+    <label for="username">username:</label>
+    <input type="text" name="username" id="username" required minlength="3" maxlength="16" value="{{ .Data.Username}}">
+    <label for="password">password:</label>
+    <input type="password" name="password" id="password" required minlength="8">
+    <button type="submit">register</button>
+</form>
+<div class="oauth-buttons">
+    <a href="/auth/google/login" class="oauth-button google">register with google</a>
+    <a href="/auth/github/login" class="oauth-button github">register with github</a>
+</div>
+<p><a href="/login">already have an account? login</a></p>
+{{ end }}

@@ -1,0 +1,118 @@
+.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 10px;
+    margin-top: 5px;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+}
+
+.filter-form .form-select,
+.filter-form .form-input {
+    width: auto;
+}
+
+.form-label {
+    font-size: 8pt;
+    font-weight: normal;
+    color: var(--hn-text);
+}
+
+.form-select,
+.form-input,
+textarea {
+    font-family: var(--hn-font);
+    font-size: 9pt;
+    padding: 2px 4px;
+    border: 1px solid #ccc;
+    background-color: #fff;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    line-height: 1.2;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 40px;
+    field-sizing: content;
+}
+
+/* --- General Form Layout (login, register, create) --- */
+
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 10px;
+    max-width: 500px;
+    margin: 10px 0;
+    padding: 5px;
+}
+
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) label {
+    text-align: right;
+    padding-top: 2px;
+    font-size: 10pt;
+}
+
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) .button {
+    grid-column: 2 / 3;
+    justify-self: start;
+    margin-top: 5px;
+}
+
+fieldset {
+    grid-column: 1 / 3;
+    border: 1px solid #ccc;
+    padding: 10px;
+    margin-top: 5px;
+}
+
+legend {
+    font-size: 10pt;
+    font-weight: bold;
+    padding: 0 5px;
+}
+
+/* Specific sizing for create post textarea */
+#body {
+    min-height: 150px;
+}
+
+/* Comment Reply Area */
+.comment-create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 100%;
+    margin: 10px 0;
+}
+
+.comment-create-form .comment-textarea {
+    margin-bottom: 5px;
+    min-height: 60px;
+}
+
+.comment-create-form .button {
+    align-self: flex-start;
+}
+
+.reply-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0;
+    max-width: 100%;
+}
+
+.reply-form .comment-textarea {
+    min-height: 50px;
+}
+
+.reply-form .button {
+    align-self: flex-start;
+}

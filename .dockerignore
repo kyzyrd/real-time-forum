@@ -1,0 +1,25 @@
+# ----------------------------------------
+# Version Control and IDE Artifacts
+# ----------------------------------------
+**/.git
+**/.gitignore
+**/.DS_Store
+**/.vscode
+
+# ----------------------------------------
+# Local/Development Files to Exclude
+# ----------------------------------------
+# Scripts and Binaries
+/runserver.sh
+/bin/
+/forum
+
+# The development database file
+/assets/database/*.db
+
+# The entire Go module cache
+/vendor
+
+# Security and Configuration
+.env
+/certs/

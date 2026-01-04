@@ -1,0 +1,18 @@
+{{ define "content" }}
+<div class="hn-form-container">
+    <h2>create category</h2>
+
+    {{ if .Data.Error }}
+    <p class="error-message">{{ .Data.Error }}</p>
+    {{ end }}
+
+    <form method="POST" action="/categories/create" class="hn-form">
+        <div class="form-group">
+            <label for="name" class="form-label">category name:</label>
+            <input type="text" name="name" id="name" maxlength="50" required class="form-input">
+        </div>
+        <button type="submit" class="button primary-button">create</button>
+    </form>
+    <p><a href="/categories" class="back-link">back to categories</a></p>
+</div>
+{{ end }}
