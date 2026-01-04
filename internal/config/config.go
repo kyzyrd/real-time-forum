@@ -15,6 +15,7 @@ import (
 	"forum/internal/sessions"
 	"forum/internal/utils"
 	"forum/internal/web"
+	"forum/internal/websocket"
 	"log"
 	"net/http"
 
@@ -55,6 +56,8 @@ type Container struct {
 	StaticDir         string
 	ForceHTTPS        bool
 	AuthCfg           auth.OAuthConfig
+	Hub               *websocket.Hub
+	ChatRepo          websocket.ChatRepository
 }
 
 //--------------------------------------------------------------------------------------|
@@ -88,6 +91,9 @@ func Setup() (*Config, http.Handler, error) {
 
 	mux := http.NewServeMux()
 	handler := RegisterRoutes(mux, container)
+
+	// Start WebSocket Hub
+	go container.Hub.Run()
 
 	cfg := &Config{
 		DB:       db,
@@ -152,6 +158,9 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 		ForceHTTPS:         appCfg.ForceHTTPS,
 	}
 
+	chatRepo := websocket.NewChatRepository(db)
+	notificationsRepo := notifications.NewRepository(db)
+
 	return &Container{
 		Templates:         templateStore,
 		Sessions:          sessions.NewSessionManager(db, sessions.DefaultSessionTTL),
@@ -161,10 +170,12 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 		CommentsRepo:      comments.NewRepository(db),
 		AdminRepo:         admin.NewRepository(db),
 		ModeratorRepo:     moderator.NewRepository(db),
-		NotificationsRepo: notifications.NewRepository(db),
+		NotificationsRepo: notificationsRepo,
 		StaticDir:         appCfg.StaticDir,
 		ForceHTTPS:        appCfg.ForceHTTPS,
 		AuthCfg:           authCfg,
+		Hub:               websocket.NewHub(chatRepo, notificationsRepo),
+		ChatRepo:          chatRepo,
 	}, nil
 }
 

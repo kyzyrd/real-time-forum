@@ -25,20 +25,21 @@ func Identity(sm *sessions.SessionManager, userLoader UserLoader) func(http.Hand
 			userID := utils.GetUserID(r.Context(), r, sm)
 			role := models.RoleUser
 
+			username := ""
 			if userID != 0 {
 				user, err := userLoader.GetByID(r.Context(), userID)
 				if err == nil && user != nil {
 					role = user.Role
+					username = user.Username
 				} else {
-					// Fallback: If user not found in DB but session exists,
-					// treat as non-existent user (should probably clear session but stay simple)
 					userID = 0
 				}
 			}
 
 			identity := &models.UserIdentity{
-				ID:   userID,
-				Role: role,
+				ID:       userID,
+				Username: username,
+				Role:     role,
 			}
 
 			ctx := context.WithValue(r.Context(), models.UserKey, identity)

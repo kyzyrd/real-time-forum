@@ -1,0 +1,163 @@
+/* Chat Sidebar Styles */
+.sidebar-section {
+    margin-bottom: 20px;
+}
+
+.sidebar-title {
+    font-size: 8pt;
+    color: #828282;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.user-list {
+    font-size: 8pt;
+}
+
+.user-item {
+    margin-bottom: 3px;
+    padding: 2px 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+.user-item:hover {
+    background-color: #f6f6ef;
+}
+
+.user-item.active {
+    background-color: #ff660022;
+    font-weight: bold;
+}
+
+.status-dot {
+    margin-right: 5px;
+    font-size: 12pt;
+    line-height: 0;
+}
+
+.status-dot.online {
+    color: #008000;
+}
+
+.status-dot.offline {
+    color: #828282;
+}
+
+.unread-badge {
+    color: #ff6600;
+    margin-left: 5px;
+    font-weight: bold;
+}
+
+.none-text {
+    color: #828282;
+    font-style: italic;
+}
+
+/* Chat Window Styles */
+#active-chat-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 300px;
+    max-height: 400px;
+    background: #f6f6ef;
+    border: 1px solid #828282;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+}
+
+.chat-header {
+    background: #ff6600;
+    color: #000;
+    padding: 5px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+.chat-header h3 {
+    margin: 0;
+    font-size: 9pt;
+}
+
+.close-button {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    font-size: 9pt;
+    background: #fff;
+}
+
+.message-item {
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.message-meta {
+    font-size: 8pt;
+    color: #828282;
+    margin-bottom: 2px;
+}
+
+.message-meta .author {
+    font-weight: bold;
+    color: #000;
+    margin-right: 5px;
+}
+
+.message-body {
+    word-wrap: break-word;
+}
+
+.message-item.sent .message-body {
+    color: #444;
+}
+
+.chat-input-row {
+    padding: 5px;
+    background: #f6f6ef;
+    display: flex;
+    border-top: 1px solid #828282;
+}
+
+#chat-input {
+    flex: 1;
+    border: 1px solid #ccc;
+    font-size: 9pt;
+    padding: 3px;
+    margin-right: 5px;
+}
+
+.load-more-chat {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #828282;
+    font-size: 8pt;
+    text-align: center;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.load-more-chat:hover {
+    text-decoration: underline;
+}
+
+.hidden {
+    display: none !important;
+}

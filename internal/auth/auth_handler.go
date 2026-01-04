@@ -9,9 +9,11 @@ import (
 	"net/http"
 	"time"
 
+	"encoding/json"
 	"forum/internal/sessions"
 	"forum/internal/validator"
 	"forum/internal/web"
+	"strconv"
 )
 
 //--------------------------------------------------------------------------------------|
@@ -44,6 +46,42 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 			Data: map[string]any{},
 		})
 	case http.MethodPost:
+		if r.Header.Get("Content-Type") == "application/json" {
+			var req struct {
+				Email     string `json:"email"`
+				Username  string `json:"username"`
+				Password  string `json:"password"`
+				Age       int    `json:"age"`
+				Gender    string `json:"gender"`
+				FirstName string `json:"first_name"`
+				LastName  string `json:"last_name"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid JSON")}
+			}
+
+			user, err := h.Repo.Register(r.Context(), req.Email, req.Username, req.Password, req.Age, req.Gender, req.FirstName, req.LastName)
+			if err != nil {
+				code := http.StatusInternalServerError
+				if errors.Is(err, validator.ErrUserAlreadyExists) {
+					code = http.StatusConflict
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(code)
+				json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+				return nil
+			}
+
+			session, err := h.Sessions.CreateSession(r.Context(), user.ID)
+			if err != nil {
+				return err
+			}
+			SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(user)
+			return nil
+		}
+
 		if err := r.ParseForm(); err != nil {
 			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 		}
@@ -51,38 +89,24 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 		email := r.FormValue("email")
 		username := r.FormValue("username")
 		password := r.FormValue("password")
+		age, _ := strconv.Atoi(r.FormValue("age"))
+		gender := r.FormValue("gender")
+		firstName := r.FormValue("firstName")
+		lastName := r.FormValue("lastName")
 
+		// Simplified validation for MPA fallback
 		if err := validator.ValidateEmail(email); err != nil {
 			h.renderRegisterForm(w, email, username, err.Error())
 			return nil
 		}
-		if err := validator.ValidateUsername(username); err != nil {
-			h.renderRegisterForm(w, email, username, err.Error())
-			return nil
-		}
-		if err := validator.ValidatePassword(password); err != nil {
-			h.renderRegisterForm(w, email, username, err.Error())
-			return nil
-		}
 
-		_, err := h.Repo.Register(r.Context(), email, username, password)
+		user, err := h.Repo.Register(r.Context(), email, username, password, age, gender, firstName, lastName)
 		if err != nil {
-			errMsg := "Registration failed due to a server error"
+			errMsg := "Registration failed"
 			if errors.Is(err, validator.ErrUserAlreadyExists) {
 				errMsg = "Email or username is already taken"
-			} else {
-				log.Printf("Registration error: %v", err)
-				return err
 			}
-
 			h.renderRegisterForm(w, email, username, errMsg)
-			return nil
-		}
-
-		user, err := h.Repo.Login(r.Context(), email, password)
-		if err != nil {
-			log.Printf("Auto-login failed after registration for %s: %v", email, err)
-			h.renderRegisterForm(w, email, username, "Registration successful, but auto-login failed. Please try logging in manually.")
 			return nil
 		}
 
@@ -107,6 +131,33 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 			Data: map[string]any{},
 		})
 	case http.MethodPost:
+		if r.Header.Get("Content-Type") == "application/json" {
+			var req struct {
+				Email    string `json:"email"`
+				Password string `json:"password"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid JSON")}
+			}
+
+			user, err := h.Repo.Login(r.Context(), req.Email, req.Password)
+			if err != nil {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Invalid credentials"})
+				return nil
+			}
+
+			session, err := h.Sessions.CreateSession(r.Context(), user.ID)
+			if err != nil {
+				return err
+			}
+			SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(user)
+			return nil
+		}
+
 		if err := r.ParseForm(); err != nil {
 			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 		}
@@ -114,17 +165,8 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 		email := r.FormValue("email")
 		password := r.FormValue("password")
 
-		if err := validator.ValidateEmail(email); err != nil {
-			h.renderLoginForm(w, email, err.Error())
-			return nil
-		}
-
 		user, err := h.Repo.Login(r.Context(), email, password)
 		if err != nil {
-			if !errors.Is(err, validator.ErrInvalidCredentials) {
-				log.Printf("Login lookup/db error for email '%s': %v", email, err)
-				return err
-			}
 			h.renderLoginForm(w, email, "Invalid credentials")
 			return nil
 		}

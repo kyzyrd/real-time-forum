@@ -6,6 +6,7 @@ package comments
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -18,6 +19,7 @@ import (
 	"forum/internal/utils"
 	"forum/internal/validator"
 	"forum/internal/web"
+	"forum/internal/websocket"
 )
 
 //--------------------------------------------------------------------------------------|
@@ -27,6 +29,7 @@ type Handler struct {
 	PostsRepo         posts.Repository
 	NotificationsRepo notifications.Repository
 	Templates         *web.TemplateStore
+	Hub               *websocket.Hub
 }
 
 //--------------------------------------------------------------------------------------|
@@ -74,6 +77,27 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 	post, err := h.PostsRepo.GetPost(r.Context(), postID, 0)
 	if err == nil && post.UserID > 0 {
 		h.NotificationsRepo.CreateNotification(r.Context(), post.UserID, identity.ID, models.TargetPost, postID, models.NotificationTypeComment)
+
+		// Real-time signal
+		if h.Hub != nil {
+			notif := map[string]interface{}{
+				"type": "notification",
+				"data": map[string]interface{}{
+					"type":           models.NotificationTypeComment,
+					"actor_username": identity.Username,
+					"target_type":    "post",
+					"target_id":      postID,
+				},
+			}
+			b, _ := json.Marshal(notif)
+			h.Hub.SendToUser(post.UserID, b)
+		}
+	}
+
+	if r.Header.Get("Content-Type") == "application/json" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		return nil
 	}
 
 	http.Redirect(w, r, fmt.Sprintf("/posts/%d", postID), http.StatusSeeOther)
@@ -107,6 +131,12 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 	postID, err := h.Repo.DeleteComment(r.Context(), commentID)
 	if err != nil {
 		return err
+	}
+
+	if r.Header.Get("Content-Type") == "application/json" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		return nil
 	}
 
 	http.Redirect(w, r, fmt.Sprintf("/posts/%d", postID), http.StatusSeeOther)

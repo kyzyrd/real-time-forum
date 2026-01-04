@@ -5,6 +5,7 @@ package posts
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -17,6 +18,7 @@ import (
 	"forum/internal/utils"
 	"forum/internal/validator"
 	"forum/internal/web"
+	"forum/internal/websocket"
 )
 
 //--------------------------------------------------------------------------------------|
@@ -26,6 +28,7 @@ type Handler struct {
 	CategoriesRepo    categories.Repository
 	NotificationsRepo notifications.Repository
 	Templates         *web.TemplateStore
+	Hub               *websocket.Hub
 }
 
 //--------------------------------------------------------------------------------------|
@@ -65,6 +68,15 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 	selectedCatsMap := make(map[int]bool)
 	for _, id := range categoryIDs {
 		selectedCatsMap[id] = true
+	}
+
+	if r.Header.Get("Accept") == "application/json" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{
+			"posts":      posts,
+			"categories": categoriesList,
+		})
+		return nil
 	}
 
 	h.Templates.RenderTemplate(w, "posts.html", web.LayoutData{
@@ -107,6 +119,16 @@ func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	organizedComments := models.OrganizeComments(commentsList, models.MaxCommentDepth)
+
+	if r.Header.Get("Accept") == "application/json" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{
+			"post":     post,
+			"comments": organizedComments,
+		})
+		return nil
+	}
+
 	_ = h.Templates.RenderTemplate(w, web.TemplatePost, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
@@ -161,7 +183,19 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	isPrivileged := identity.Role == models.RoleModerator || identity.Role == models.RoleAdmin
 	post, err := h.Repo.CreatePost(r.Context(), identity.ID, isPrivileged, title, body, categoryIDs, imageURL)
 	if err != nil {
+		if r.Header.Get("Content-Type") == "application/json" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return nil
+		}
 		return err
+	}
+
+	if r.Header.Get("Content-Type") == "application/json" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(post)
+		return nil
 	}
 
 	http.Redirect(w, r, fmt.Sprintf("%s/%d", web.RoutePosts, post.ID), http.StatusSeeOther)
@@ -307,6 +341,12 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	if err := h.Repo.Vote(r.Context(), identity.ID, targetID, targetType, value); err != nil {
+		if r.Header.Get("Content-Type") == "application/json" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return nil
+		}
 		return err
 	}
 
@@ -318,7 +358,27 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 				notifType = models.NotificationTypeDislike
 			}
 			h.NotificationsRepo.CreateNotification(r.Context(), authorID, identity.ID, targetType, targetID, notifType)
+
+			// Real-time signal
+			if h.Hub != nil {
+				notif := map[string]interface{}{
+					"type": "notification",
+					"data": map[string]interface{}{
+						"type":           notifType,
+						"actor_username": identity.Username,
+						"target_type":    targetType,
+					},
+				}
+				b, _ := json.Marshal(notif)
+				h.Hub.SendToUser(authorID, b)
+			}
 		}
+	}
+
+	if r.Header.Get("Content-Type") == "application/json" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		return nil
 	}
 
 	postID, err := h.Repo.GetParentPostID(r.Context(), targetID, targetType)

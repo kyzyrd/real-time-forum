@@ -45,10 +45,25 @@ type User struct {
 	Username     string         `db:"username" json:"username"`
 	Email        string         `db:"email" json:"email"`
 	PasswordHash sql.NullString `db:"password_hash" json:"-"`
+	Age          int            `db:"age" json:"age"`
+	Gender       string         `db:"gender" json:"gender"`
+	FirstName    string         `db:"first_name" json:"first_name"`
+	LastName     string         `db:"last_name" json:"last_name"`
 	GoogleID     sql.NullString `db:"google_id" json:"google_id"`
 	GithubID     sql.NullString `db:"github_id" json:"github_id"`
 	CreatedAt    time.Time      `db:"created_at" json:"created_at"`
 	Role         string         `db:"role" json:"role"`
+}
+
+//--------------------------------------------------------------------------------------|
+
+type Message struct {
+	ID         int       `db:"id" json:"id"`
+	SenderID   int       `db:"sender_id" json:"sender_id"`
+	ReceiverID int       `db:"receiver_id" json:"receiver_id"`
+	Username   string    `json:"username"` // Sender's username
+	Body       string    `db:"body" json:"body"`
+	CreatedAt  time.Time `db:"created_at" json:"created_at"`
 }
 
 //--------------------------------------------------------------------------------------|

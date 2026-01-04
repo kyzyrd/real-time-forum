@@ -13,7 +13,11 @@ import (
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_OAuthLoginRedirects(t *testing.T) {
-	mockRepo := &MockRepository{}
+	mockRepo := &MockRepository{
+		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
+			return nil, nil
+		},
+	}
 	h, _, cleanup := setupTestHandler(t, mockRepo)
 	defer cleanup()
 
@@ -56,6 +60,9 @@ func TestHandler_handleOAuthLogin(t *testing.T) {
 			GetByOAuthIDFunc: func(ctx context.Context, provider, oauthID string) (*models.User, error) {
 				return &models.User{ID: 1, Role: models.RoleUser}, nil
 			},
+			RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
+				return nil, nil
+			},
 		}
 
 		h, _, cleanup := setupTestHandler(t, mockRepo)
@@ -84,6 +91,9 @@ func TestHandler_handleOAuthLogin(t *testing.T) {
 				return nil, nil
 			},
 			CreateOAuthUserFunc: func(ctx context.Context, username, email, provider, oauthID string) (*models.User, error) {
+				return &models.User{ID: 2, Role: models.RoleUser}, nil
+			},
+			RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
 				return &models.User{ID: 2, Role: models.RoleUser}, nil
 			},
 		}

@@ -1,0 +1,69 @@
+import { state } from './state.js';
+
+export const Socket = {
+    conn: null,
+
+    connect() {
+        if (this.conn) return;
+
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        this.conn = new WebSocket(`${proto}//${window.location.host}/ws`);
+
+        this.conn.onopen = () => {
+            console.log('WebSocket Connected');
+        };
+
+        this.conn.onmessage = (e) => {
+            const lines = e.data.split('\n');
+            lines.forEach(line => {
+                if (!line) return;
+                try {
+                    const event = JSON.parse(line);
+                    this.handleEvent(event);
+                } catch (err) {
+                    console.error('Error parsing WS message:', err, line);
+                }
+            });
+        };
+
+        this.conn.onclose = () => {
+            console.log('WebSocket Disconnected');
+            this.conn = null;
+            if (state.user) {
+                setTimeout(() => this.connect(), 5000);
+            }
+        };
+    },
+
+    handleEvent(event) {
+        switch (event.type) {
+            case 'status_update':
+                const { user_id, online } = event.data;
+                if (online) {
+                    state.onlineUsers.add(user_id);
+                } else {
+                    state.onlineUsers.delete(user_id);
+                }
+                state.notify();
+                break;
+            case 'private_message':
+                state.addMessage(event.data);
+                break;
+            case 'notification':
+                state.notifications.push(event.data);
+                state.notify();
+                break;
+        }
+    },
+
+    sendMessage(receiverId, body) {
+        if (!this.conn || this.conn.readyState !== WebSocket.OPEN) {
+            console.error('WebSocket is not open');
+            return;
+        }
+        this.conn.send(JSON.stringify({
+            type: 'private_message',
+            data: { receiver_id: receiverId, body }
+        }));
+    }
+};

@@ -23,6 +23,10 @@ func setupTestDB(t *testing.T) *sql.DB {
 		email TEXT NOT NULL UNIQUE,
 		username TEXT NOT NULL UNIQUE,
 		password_hash TEXT,
+		age INTEGER,
+		gender TEXT,
+		first_name TEXT,
+		last_name TEXT,
 		google_id TEXT UNIQUE,
 		github_id TEXT UNIQUE,
 		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -54,7 +58,7 @@ func TestAuthRepository(t *testing.T) {
 		password := "Password123!"
 
 		// Test Registration
-		user, err := repo.Register(ctx, email, username, password)
+		user, err := repo.Register(ctx, email, username, password, 25, "male", "Test", "User")
 		if err != nil {
 			t.Fatalf("Register() error = %v", err)
 		}
@@ -63,7 +67,7 @@ func TestAuthRepository(t *testing.T) {
 		}
 
 		// Test Duplicate Registration
-		_, err = repo.Register(ctx, email, "otheruser", password)
+		_, err = repo.Register(ctx, email, "otheruser", password, 30, "female", "Other", "Tester")
 		if err == nil || err != validator.ErrUserAlreadyExists {
 			t.Errorf("Register() duplicate email error = %v, want %v", err, validator.ErrUserAlreadyExists)
 		}

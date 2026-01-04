@@ -1,0 +1,142 @@
+:root {
+    --hn-orange: #ff6600;
+    --hn-bg: #f6f6ef;
+    --hn-text: #000000;
+    --hn-secondary: #828282;
+    --hn-link: #000000;
+    --hn-border: #e0e0d0;
+}
+
+body {
+    background-color: var(--hn-bg);
+    color: var(--hn-text);
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 10pt;
+    margin: 0;
+    padding: 0;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+#navbar {
+    background-color: var(--hn-orange);
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#navbar a,
+#navbar span {
+    color: var(--hn-text);
+    text-decoration: none;
+    font-weight: bold;
+}
+
+#navbar .nav-links {
+    font-weight: normal;
+    display: flex;
+    gap: 8px;
+}
+
+#main-content {
+    background-color: var(--hn-bg);
+    padding: 10px 0;
+}
+
+/* Post List Styling */
+.posts-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.post-card {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 5px;
+}
+
+.post-title-row {
+    display: flex;
+    gap: 5px;
+    align-items: baseline;
+}
+
+.post-index {
+    color: var(--hn-secondary);
+    min-width: 20px;
+    text-align: right;
+}
+
+.post-title {
+    font-size: 10pt;
+    text-decoration: none;
+    color: var(--hn-text);
+}
+
+.post-meta {
+    font-size: 7pt;
+    color: var(--hn-secondary);
+    margin-left: 30px;
+}
+
+.post-meta a {
+    color: var(--hn-secondary);
+    text-decoration: none;
+}
+
+.post-meta a:hover {
+    text-decoration: underline;
+}
+
+/* Auth Forms */
+.auth-container {
+    padding: 20px;
+}
+
+.auth-form {
+    max-width: 400px;
+}
+
+.form-group {
+    margin-bottom: 10px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 2px;
+}
+
+.btn-primary {
+    background: #e0e0e0;
+    border: 1px solid #a0a0a0;
+    padding: 2px 10px;
+    cursor: pointer;
+}
+
+/* Chat Sidebar - Integrated like HN */
+#chat-sidebar {
+    background-color: var(--hn-bg);
+    border-top: 2px solid var(--hn-orange);
+    padding: 10px;
+    margin-top: 20px;
+}
+
+.status-online {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background-color: #00ff00;
+    border-radius: 50%;
+}
+
+.hidden {
+    display: none;
+}

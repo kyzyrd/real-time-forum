@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FORUM</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/x-icon" href="/static/img/favicon.ico">
+    <link rel="stylesheet" href="/static/css/reset.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/error.css">
+    <link rel="stylesheet" href="/static/css/typography.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/forms.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+    <link rel="stylesheet" href="/static/css/chat.css">
+</head>
+
+<body>
+    <div class="hn-wrapper" id="app">
+        <header class="hn-header" id="navbar">
+            <div class="header-content">
+                <h1 class="logo"><a href="/" class="logo-link" data-link>FORUM</a></h1>
+
+                <nav class="main-nav left-nav">
+                    <a href="/" class="nav-link" data-link>posts</a>
+                    <span class="separator">|</span>
+                    <a href="/categories" class="nav-link" data-link>categories</a>
+                    <span id="nav-user-links" class="hidden">
+                        <span class="separator">|</span>
+                        <a href="/notifications" class="nav-link" data-link>notifications</a>
+                        <span class="separator">|</span>
+                        <a href="/posts/create" class="nav-link" data-link>create post</a>
+                    </span>
+                </nav>
+
+                <nav class="main-nav right-nav">
+                    <span id="nav-guest">
+                        <a href="/login" class="nav-link login-info" data-link>login</a>
+                        <span class="separator">|</span>
+                        <a href="/register" class="nav-link login-info" data-link>register</a>
+                    </span>
+                    <span id="nav-user" class="hidden">
+                        <span id="nav-username" style="font-weight:bold; margin-right:5px;"></span>
+                        <a href="#" id="btn-logout" class="nav-link login-info">logout</a>
+                    </span>
+                </nav>
+            </div>
+        </header>
+
+        <main class="main-content" id="main-content">
+            <!-- Dynamic Content -->
+        </main>
+
+        <aside id="chat-sidebar" class="hidden" style="padding: 10px; border-top: 1px dotted #ccc;">
+            <!-- Real-time Chat sidebar integrated into layout -->
+        </aside>
+
+        <footer class="hn-footer">
+            <div class="footer-separator"></div>
+
+            <a href="https://tomorrow-school.ai/" class="footer-promo-text">
+                Consider applying for Tomorrow School's next Piscine
+            </a>
+
+            <div class="footer-links">
+                <a href="https://github.com/01-edu/public/tree/master/subjects/forum">forum</a>
+                |
+                <a href="https://github.com/01-edu/public/tree/master/subjects/forum/audit">forum audit</a>
+                |
+                <a href="https://news.ycombinator.com/">Hacker News</a>
+                |
+                <a href="https://github.com/kyzyrd">author's Github</a>
+            </div>
+        </footer>
+        <div id="active-chat-container"></div>
+    </div>
+    <script type="module" src="/static/js/app.js"></script>
+</body>
+
+</html>

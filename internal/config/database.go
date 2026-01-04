@@ -26,6 +26,18 @@ func Migrate(db *sql.DB, schemaPath string) error {
 	if err := addColumn(db, "users", "github_id"); err != nil {
 		return err
 	}
+	if err := addColumn(db, "users", "age"); err != nil {
+		return err
+	}
+	if err := addColumn(db, "users", "gender"); err != nil {
+		return err
+	}
+	if err := addColumn(db, "users", "first_name"); err != nil {
+		return err
+	}
+	if err := addColumn(db, "users", "last_name"); err != nil {
+		return err
+	}
 	if err := addColumn(db, "posts", "image_url"); err != nil {
 		return err
 	}

@@ -6,11 +6,14 @@ import (
 	"forum/internal/categories"
 	"forum/internal/comments"
 	"forum/internal/middleware"
+	"forum/internal/models"
 	"forum/internal/moderator"
 	"forum/internal/notifications"
 	"forum/internal/posts"
 	"forum/internal/web"
+	"forum/internal/websocket"
 	"net/http"
+	"strings"
 )
 
 //--------------------------------------------------------------------------------------|
@@ -26,9 +29,10 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 
 	mux.Handle("/static/", http.StripPrefix("/static/", web.FileServer(c.StaticDir)))
 
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
-	})
+	mux.HandleFunc("/ws", middleware.RequireLogin(func(w http.ResponseWriter, r *http.Request) {
+		identity := models.GetIdentity(r.Context())
+		websocket.ServeWs(c.Hub, w, r, identity.ID)
+	}))
 
 	authH := &auth.Handler{
 		Repo:       c.AuthRepo,
@@ -42,12 +46,14 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 		CategoriesRepo:    c.CategoriesRepo,
 		NotificationsRepo: c.NotificationsRepo,
 		Templates:         c.Templates,
+		Hub:               c.Hub,
 	}
 	commentH := &comments.Handler{
 		Repo:              c.CommentsRepo,
 		PostsRepo:         c.PostsRepo,
 		NotificationsRepo: c.NotificationsRepo,
 		Templates:         c.Templates,
+		Hub:               c.Hub,
 	}
 	categoryH := &categories.Handler{
 		Repo:      c.CategoriesRepo,
@@ -66,6 +72,10 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	notificationH := &notifications.Handler{
 		Repo:      c.NotificationsRepo,
 		Templates: c.Templates,
+	}
+	chatH := &websocket.ChatHandler{
+		Repo: c.ChatRepo,
+		Hub:  c.Hub,
 	}
 
 	// Auth routes
@@ -116,6 +126,20 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	mux.HandleFunc("/admin/reports/resolve", middleware.RequireModerator()(web.NewAppHandler(c.Templates, web.OnlyMethod(http.MethodPost, adminH.ResolveReport))))
 	mux.HandleFunc("/admin/comments/approve", middleware.RequireModerator()(web.NewAppHandler(c.Templates, web.OnlyMethod(http.MethodPost, adminH.ApproveComment))))
 	mux.HandleFunc("/admin/comments/reject", middleware.RequireModerator()(web.NewAppHandler(c.Templates, web.OnlyMethod(http.MethodPost, adminH.RejectComment))))
+
+	// Chat routes
+	mux.HandleFunc("/api/messages", middleware.RequireLogin(web.NewAppHandler(c.Templates, chatH.GetMessages)))
+	mux.HandleFunc("/api/online-users", middleware.RequireLogin(web.NewAppHandler(c.Templates, chatH.GetOnlineUsers)))
+
+	// SPA support: Fallback to index.html for all other routes
+	mux.Handle("/", web.NewAppHandler(c.Templates, func(w http.ResponseWriter, r *http.Request) error {
+		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/static/") {
+			http.NotFound(w, r)
+			return nil
+		}
+		http.ServeFile(w, r, "assets/static/index.html")
+		return nil
+	}))
 
 	return handler
 }

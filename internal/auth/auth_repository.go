@@ -18,13 +18,13 @@ import (
 //--------------------------------------------------------------------------------------|
 
 const (
-	userFields = "id, username, email, password_hash, google_id, github_id, created_at, role"
+	userFields = "id, username, email, password_hash, COALESCE(age, 0), COALESCE(gender, ''), COALESCE(first_name, ''), COALESCE(last_name, ''), google_id, github_id, created_at, role"
 )
 
 //--------------------------------------------------------------------------------------|
 
 type Repository interface {
-	Register(ctx context.Context, email, username, password string) (*models.User, error)
+	Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error)
 	Login(ctx context.Context, email, password string) (*models.User, error)
 	GetByOAuthID(ctx context.Context, provider, oauthID string) (*models.User, error)
 	GetByEmail(ctx context.Context, email string) (*models.User, error)
@@ -45,7 +45,7 @@ func NewRepository(db *sql.DB) Repository {
 
 //--------------------------------------------------------------------------------------|
 
-func (r *sqlRepository) Register(ctx context.Context, email, username, password string) (*models.User, error) {
+func (r *sqlRepository) Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, fmt.Errorf("failed to hash password: %w", err)
@@ -54,8 +54,8 @@ func (r *sqlRepository) Register(ctx context.Context, email, username, password 
 	now := time.Now().UTC().Truncate(time.Second)
 
 	result, err := r.db.ExecContext(ctx,
-		fmt.Sprintf(`INSERT INTO users (username, email, password_hash, created_at, role) 
-         VALUES (LOWER(?), LOWER(?), ?, ?, '%s')`, models.RoleUser), username, email, hash, now)
+		fmt.Sprintf(`INSERT INTO users (username, email, password_hash, age, gender, first_name, last_name, created_at, role) 
+         VALUES (LOWER(?), LOWER(?), ?, ?, ?, ?, ?, ?, '%s')`, models.RoleUser), username, email, hash, age, gender, firstName, lastName, now)
 
 	if err != nil {
 		log.Printf("User registration error for email %s: %v", email, err)
@@ -76,6 +76,10 @@ func (r *sqlRepository) Register(ctx context.Context, email, username, password 
 		Username:     username,
 		Email:        email,
 		PasswordHash: sql.NullString{String: string(hash), Valid: true},
+		Age:          age,
+		Gender:       gender,
+		FirstName:    firstName,
+		LastName:     lastName,
 		CreatedAt:    now,
 		Role:         models.RoleUser,
 	}, nil
@@ -88,7 +92,7 @@ func (r *sqlRepository) Login(ctx context.Context, email, password string) (*mod
 
 	err := r.db.QueryRowContext(ctx,
 		fmt.Sprintf(`SELECT %s FROM users WHERE email = LOWER(?)`, userFields), email).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, validator.ErrInvalidCredentials
@@ -121,7 +125,7 @@ func (r *sqlRepository) GetByOAuthID(ctx context.Context, provider, oauthID stri
 	query := fmt.Sprintf("SELECT %s FROM users WHERE %s_id = ?", userFields, provider)
 
 	err := r.db.QueryRowContext(ctx, query, oauthID).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -139,7 +143,7 @@ func (r *sqlRepository) GetByEmail(ctx context.Context, email string) (*models.U
 	query := fmt.Sprintf("SELECT %s FROM users WHERE email = LOWER(?)", userFields)
 
 	err := r.db.QueryRowContext(ctx, query, email).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -157,7 +161,7 @@ func (r *sqlRepository) GetByID(ctx context.Context, id int) (*models.User, erro
 	query := fmt.Sprintf("SELECT %s FROM users WHERE id = ?", userFields)
 
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -191,7 +195,7 @@ func (r *sqlRepository) CreateOAuthUser(ctx context.Context, username, email, pr
 	uniqueUsername := r.ensureUniqueUsername(ctx, username)
 
 	now := time.Now().UTC().Truncate(time.Second)
-	query := fmt.Sprintf("INSERT INTO users (username, email, %s_id, created_at, role) VALUES (LOWER(?), LOWER(?), ?, ?, '%s')", provider, models.RoleUser)
+	query := fmt.Sprintf("INSERT INTO users (username, email, %s_id, age, gender, first_name, last_name, created_at, role) VALUES (LOWER(?), LOWER(?), ?, 0, '', '', '', ?, '%s')", provider, models.RoleUser)
 
 	result, err := r.db.ExecContext(ctx, query, uniqueUsername, email, oauthID, now)
 	if err != nil {

@@ -24,7 +24,7 @@ import (
 
 // MockRepository implements Repository interface
 type MockRepository struct {
-	RegisterFunc        func(ctx context.Context, email, username, password string) (*models.User, error)
+	RegisterFunc        func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error)
 	LoginFunc           func(ctx context.Context, email, password string) (*models.User, error)
 	GetByOAuthIDFunc    func(ctx context.Context, provider, oauthID string) (*models.User, error)
 	GetByEmailFunc      func(ctx context.Context, email string) (*models.User, error)
@@ -35,8 +35,8 @@ type MockRepository struct {
 
 //--------------------------------------------------------------------------------------|
 
-func (m *MockRepository) Register(ctx context.Context, email, username, password string) (*models.User, error) {
-	return m.RegisterFunc(ctx, email, username, password)
+func (m *MockRepository) Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
+	return m.RegisterFunc(ctx, email, username, password, age, gender, firstName, lastName)
 }
 
 func (m *MockRepository) Login(ctx context.Context, email, password string) (*models.User, error) {
@@ -70,7 +70,7 @@ func setupTestHandler(t *testing.T, repo Repository) (*Handler, *sessions.Sessio
 	if err != nil {
 		t.Fatalf("Failed to open db: %v", err)
 	}
-	db.Exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, username TEXT, password_hash TEXT, role TEXT)`)
+	db.Exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, username TEXT, password_hash TEXT, age INTEGER, gender TEXT, first_name TEXT, last_name TEXT, role TEXT)`)
 	db.Exec(`CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id INTEGER, created_at DATETIME, expires_at DATETIME)`)
 	sm := sessions.NewSessionManager(db, time.Hour)
 
@@ -186,11 +186,11 @@ func TestHandler_Login(t *testing.T) {
 
 func TestHandler_Register(t *testing.T) {
 	mockRepo := &MockRepository{
-		RegisterFunc: func(ctx context.Context, email, username, password string) (*models.User, error) {
+		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
 			if email == "taken@example.com" {
 				return nil, validator.ErrUserAlreadyExists
 			}
-			return &models.User{ID: 2, Username: username, Email: email, Role: models.RoleUser}, nil
+			return &models.User{ID: 2, Username: username, Email: email, Age: age, Gender: gender, FirstName: firstName, LastName: lastName, Role: models.RoleUser}, nil
 		},
 		LoginFunc: func(ctx context.Context, email, password string) (*models.User, error) {
 			return &models.User{ID: 2, Role: models.RoleUser}, nil
