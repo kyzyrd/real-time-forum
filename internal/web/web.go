@@ -29,6 +29,19 @@ func JSONResponse(w http.ResponseWriter, code int, data any) {
 	json.NewEncoder(w).Encode(data)
 }
 
+// Respond handles both JSON and HTML responses based on the request's Accept header.
+func Respond(w http.ResponseWriter, r *http.Request, ts *TemplateStore, templateName string, code int, layoutData LayoutData) {
+	if r.Header.Get("Accept") == "application/json" {
+		JSONResponse(w, code, layoutData.Data)
+		return
+	}
+
+	w.WriteHeader(code)
+	if err := ts.RenderTemplate(w, templateName, layoutData); err != nil {
+		log.Printf("[error] failed to render template %s: %v", templateName, err)
+	}
+}
+
 //--------------------------------------------------------------------------------------|
 
 const (
@@ -72,18 +85,42 @@ func NewAppHandler(ts *TemplateStore, h AppHandler) http.HandlerFunc {
 		if err := h(w, r); err != nil {
 			var se StatusError
 			if errors.As(err, &se) {
+				if r.Header.Get("Accept") == "application/json" {
+					JSONResponse(w, se.Code, map[string]string{"error": se.Err.Error()})
+					return
+				}
+
 				if se.Code >= 500 {
 					InternalServerError(w, r, ts, se.Err)
 				} else {
-					// For client errors, we could also render a template if needed
-					http.Error(w, se.Err.Error(), se.Code)
+					// Render error page for client errors too
+					w.WriteHeader(se.Code)
+					identity := models.GetIdentity(r.Context())
+					ts.RenderTemplate(w, TemplateError, LayoutData{
+						UserID:   identity.ID,
+						UserRole: identity.Role,
+						Data: map[string]string{
+							"Error":       fmt.Sprintf("%d Error", se.Code),
+							"Description": se.Err.Error(),
+						},
+					})
 				}
 				return
 			}
+
 			if errors.Is(err, sql.ErrNoRows) ||
 				errors.Is(err, models.ErrPostNotFound) ||
 				errors.Is(err, models.ErrCommentNotFound) {
+				if r.Header.Get("Accept") == "application/json" {
+					JSONResponse(w, http.StatusNotFound, map[string]string{"error": "Not found"})
+					return
+				}
 				NotFound(w, r, ts)
+				return
+			}
+
+			if r.Header.Get("Accept") == "application/json" {
+				JSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error"})
 				return
 			}
 			InternalServerError(w, r, ts, err)

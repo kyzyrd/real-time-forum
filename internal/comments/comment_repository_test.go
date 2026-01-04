@@ -90,7 +90,7 @@ func TestCommentRepository(t *testing.T) {
 		body := "This is a comment"
 
 		// Test CreateComment
-		err := repo.CreateComment(ctx, userID, postID, true, body, sql.NullInt64{})
+		err := repo.CreateComment(ctx, userID, postID, true, body, nil)
 		if err != nil {
 			t.Fatalf("CreateComment() error = %v", err)
 		}
@@ -113,24 +113,24 @@ func TestCommentRepository(t *testing.T) {
 	})
 
 	t.Run("Nested Comments", func(t *testing.T) {
-		parentID := sql.NullInt64{Int64: 1, Valid: true}
+		parentID := 1
 		body := "This is a nested comment"
 
 		// Test CreateComment (nested)
-		err := repo.CreateComment(ctx, userID, postID, true, body, parentID)
+		err := repo.CreateComment(ctx, userID, postID, true, body, &parentID)
 		if err != nil {
 			t.Fatalf("CreateComment(nested) error = %v", err)
 		}
 
 		c, _ := repo.GetComment(ctx, 2)
-		if c.ParentID.Int64 != 1 || c.Depth != 1 {
-			t.Errorf("Nested comment: ParentID = %d, Depth = %d; want ParentID 1, Depth 1", c.ParentID.Int64, c.Depth)
+		if c.ParentID == nil || *c.ParentID != 1 || c.Depth != 1 {
+			t.Errorf("Nested comment: ParentID = %v, Depth = %d; want ParentID 1, Depth 1", c.ParentID, c.Depth)
 		}
 	})
 
 	t.Run("Moderation Flow", func(t *testing.T) {
 		// Create a pending comment
-		err := repo.CreateComment(ctx, userID, postID, false, "Pending", sql.NullInt64{})
+		err := repo.CreateComment(ctx, userID, postID, false, "Pending", nil)
 		if err != nil {
 			t.Fatalf("CreateComment(pending) error = %v", err)
 		}
@@ -171,7 +171,7 @@ func TestCommentRepository(t *testing.T) {
 	})
 
 	t.Run("Reject Comment", func(t *testing.T) {
-		repo.CreateComment(ctx, userID, postID, false, "To Reject", sql.NullInt64{})
+		repo.CreateComment(ctx, userID, postID, false, "To Reject", nil)
 		pending, _ := repo.GetPendingComments(ctx)
 		commentID := 0
 		for _, c := range pending {
@@ -204,14 +204,15 @@ func TestCommentRepository_Errors(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("Parent Not Found", func(t *testing.T) {
-		err := repo.CreateComment(ctx, 1, 1, false, "Test", sql.NullInt64{Int64: 999, Valid: true})
+		pID := 999
+		err := repo.CreateComment(ctx, 1, 1, false, "Test", &pID)
 		if err != models.ErrParentCommentNotFound {
 			t.Errorf("Expected ErrParentCommentNotFound, got %v", err)
 		}
 	})
 
 	t.Run("Foreign Key Post Not Found", func(t *testing.T) {
-		err := repo.CreateComment(ctx, 1, 999, false, "Test", sql.NullInt64{})
+		err := repo.CreateComment(ctx, 1, 999, false, "Test", nil)
 		if err == nil || !IsForeignKeyError(err) {
 			t.Errorf("Expected foreign key error, got %v", err)
 		}

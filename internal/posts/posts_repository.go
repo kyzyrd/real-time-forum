@@ -86,16 +86,26 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	posts := []models.Post{}
 	for rows.Next() {
 		var p models.Post
-		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &p.ImageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &p.UserLike, &p.ApprovalStatus, &p.Approved); err != nil {
+		var imageURL sql.NullString
+		var userLike sql.NullInt64
+		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &imageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &userLike, &p.ApprovalStatus, &p.Approved); err != nil {
+			rows.Close()
 			return nil, err
+		}
+		if imageURL.Valid {
+			p.ImageURL = &imageURL.String
+		}
+		if userLike.Valid {
+			val := int(userLike.Int64)
+			p.UserLike = &val
 		}
 		posts = append(posts, p)
 	}
+	rows.Close()
 
 	if err := r.fetchCategoriesForPosts(ctx, posts); err != nil {
 		return nil, err
@@ -108,6 +118,8 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 
 func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int) (*models.Post, error) {
 	var p models.Post
+	var imageURL sql.NullString
+	var userLike sql.NullInt64
 	query := fmt.Sprintf(`
 		SELECT %s
 		FROM posts p
@@ -117,9 +129,16 @@ func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int) (*model
 		GROUP BY p.id`, postSelectFields, models.TargetPost)
 
 	err := r.db.QueryRowContext(ctx, query, userID, postID).Scan(
-		&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &p.ImageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &p.UserLike, &p.ApprovalStatus, &p.Approved)
+		&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &imageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &userLike, &p.ApprovalStatus, &p.Approved)
 	if err != nil {
 		return nil, err
+	}
+	if imageURL.Valid {
+		p.ImageURL = &imageURL.String
+	}
+	if userLike.Valid {
+		val := int(userLike.Int64)
+		p.UserLike = &val
 	}
 	p.Categories, _ = r.getPostCategories(ctx, postID)
 	return &p, nil
@@ -164,13 +183,21 @@ func (r *sqlRepository) scanComments(rows *sql.Rows, userID int) ([]models.Comme
 	comments := []models.Comment{}
 	for rows.Next() {
 		var c models.Comment
-		var parentID sql.NullInt64
-		if err := rows.Scan(&c.ID, &c.UserID, &c.PostID, &c.Username, &c.Body, &c.CreatedAt, &parentID, &c.Depth, &c.Likes, &c.Dislikes, &c.UserLike, &c.ApprovalStatus, &c.Approved); err != nil {
+		var parentID, userLike sql.NullInt64
+		if err := rows.Scan(&c.ID, &c.UserID, &c.PostID, &c.Username, &c.Body, &c.CreatedAt, &parentID, &c.Depth, &c.Likes, &c.Dislikes, &userLike, &c.ApprovalStatus, &c.Approved); err != nil {
 			return nil, err
 		}
 
+		if parentID.Valid {
+			pID := int(parentID.Int64)
+			c.ParentID = &pID
+		}
+		if userLike.Valid {
+			uL := int(userLike.Int64)
+			c.UserLike = &uL
+		}
+
 		c.ViewerID = userID
-		c.ParentID = parentID
 		comments = append(comments, c)
 	}
 	return comments, nil
@@ -213,8 +240,12 @@ func (r *sqlRepository) CreatePost(ctx context.Context, userID int, isPrivileged
 		}
 	}
 
-	err = tx.Commit()
-	if err != nil {
+	var pImageURL *string
+	if imageURL != "" {
+		pImageURL = &imageURL
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
@@ -223,7 +254,7 @@ func (r *sqlRepository) CreatePost(ctx context.Context, userID int, isPrivileged
 		UserID:         userID,
 		Title:          title,
 		Body:           body,
-		ImageURL:       sqlImageURL,
+		ImageURL:       pImageURL,
 		ApprovalStatus: approvalStatus,
 		Approved:       approved == 1,
 	}, nil
@@ -355,8 +386,12 @@ func (r *sqlRepository) GetPendingPosts(ctx context.Context) ([]models.Post, err
 	var posts []models.Post
 	for rows.Next() {
 		var p models.Post
-		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &p.ImageURL, &p.CreatedAt, &p.ApprovalStatus, &p.Approved); err != nil {
+		var imageURL sql.NullString
+		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &imageURL, &p.CreatedAt, &p.ApprovalStatus, &p.Approved); err != nil {
 			return nil, err
+		}
+		if imageURL.Valid {
+			p.ImageURL = &imageURL.String
 		}
 		posts = append(posts, p)
 	}

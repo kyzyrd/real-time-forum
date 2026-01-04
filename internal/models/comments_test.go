@@ -1,7 +1,6 @@
 package models
 
 import (
-	"database/sql"
 	"testing"
 )
 
@@ -27,7 +26,7 @@ func TestOrganizeComments(t *testing.T) {
 			name: "Simple hierarchy",
 			comments: []Comment{
 				{ID: 1, Body: "root"},
-				{ID: 2, ParentID: sql.NullInt64{Int64: 1, Valid: true}, Body: "child"},
+				{ID: 2, ParentID: ptr(1), Body: "child"},
 			},
 			maxDepth: 3,
 			wantRoot: 1,
@@ -36,8 +35,8 @@ func TestOrganizeComments(t *testing.T) {
 			name: "Deep hierarchy with limits",
 			comments: []Comment{
 				{ID: 1, Body: "root"},
-				{ID: 2, ParentID: sql.NullInt64{Int64: 1, Valid: true}, Body: "child1"},
-				{ID: 3, ParentID: sql.NullInt64{Int64: 2, Valid: true}, Body: "child2"},
+				{ID: 2, ParentID: ptr(1), Body: "child1"},
+				{ID: 3, ParentID: ptr(2), Body: "child2"},
 			},
 			maxDepth: 3,
 			wantRoot: 1,
@@ -47,8 +46,8 @@ func TestOrganizeComments(t *testing.T) {
 			comments: []Comment{
 				{ID: 1, Body: "r1"},
 				{ID: 2, Body: "r2"},
-				{ID: 3, ParentID: sql.NullInt64{Int64: 1, Valid: true}, Body: "r1c1"},
-				{ID: 4, ParentID: sql.NullInt64{Int64: 2, Valid: true}, Body: "r2c1"},
+				{ID: 3, ParentID: ptr(1), Body: "r1c1"},
+				{ID: 4, ParentID: ptr(2), Body: "r2c1"},
 			},
 			maxDepth: 5,
 			wantRoot: 2,
@@ -56,7 +55,7 @@ func TestOrganizeComments(t *testing.T) {
 		{
 			name: "Orphaned child becomes root",
 			comments: []Comment{
-				{ID: 2, ParentID: sql.NullInt64{Int64: 1, Valid: true}, Body: "orphan"},
+				{ID: 2, ParentID: ptr(1), Body: "orphan"},
 			},
 			maxDepth: 3,
 			wantRoot: 1,
@@ -85,4 +84,7 @@ func TestOrganizeComments(t *testing.T) {
 			}
 		})
 	}
+}
+func ptr(i int) *int {
+	return &i
 }

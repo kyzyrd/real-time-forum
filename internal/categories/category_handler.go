@@ -28,11 +28,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	_ = h.Templates.RenderTemplate(w, web.TemplateCategories, web.LayoutData{
+	web.Respond(w, r, h.Templates, web.TemplateCategories, http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{
-			"Categories": categoriesList,
+			"categories": categoriesList,
 		},
 	})
 	return nil
@@ -44,7 +44,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
 	if r.Method == http.MethodGet {
-		_ = h.Templates.RenderTemplate(w, web.TemplateCategoryCreate, web.LayoutData{
+		web.Respond(w, r, h.Templates, web.TemplateCategoryCreate, http.StatusOK, web.LayoutData{
 			UserID:   identity.ID,
 			UserRole: identity.Role,
 			Data:     map[string]any{},

@@ -82,8 +82,12 @@ func TestHandler_MarkAllRead(t *testing.T) {
 		},
 	}
 
+	tempDir, ts := testutil.SetupTemplates(t)
+	defer os.RemoveAll(tempDir)
+
 	h := &Handler{
-		Repo: mockRepo,
+		Repo:      mockRepo,
+		Templates: ts,
 	}
 
 	req := httptest.NewRequest("POST", "/notifications/read-all", nil)
@@ -118,8 +122,12 @@ func TestHandler_MarkAsRead(t *testing.T) {
 		},
 	}
 
+	tempDir, ts := testutil.SetupTemplates(t)
+	defer os.RemoveAll(tempDir)
+
 	h := &Handler{
-		Repo: mockRepo,
+		Repo:      mockRepo,
+		Templates: ts,
 	}
 
 	form := url.Values{}
@@ -180,7 +188,10 @@ func TestHandler_GetUnreadCount(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_MarkAsRead_Errors(t *testing.T) {
-	h := &Handler{Repo: &MockRepository{}}
+	tempDir, ts := testutil.SetupTemplates(t)
+	defer os.RemoveAll(tempDir)
+
+	h := &Handler{Repo: &MockRepository{}, Templates: ts}
 
 	t.Run("Invalid ID", func(t *testing.T) {
 		form := url.Values{}
@@ -188,7 +199,7 @@ func TestHandler_MarkAsRead_Errors(t *testing.T) {
 		req := httptest.NewRequest("POST", "/read", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(nil, web.OnlyMethod(http.MethodPost, h.MarkAsRead))
+		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.MarkAsRead))
 		wrapped(w, req)
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("MarkAsRead(invalid ID) status = %v, want %v", w.Code, http.StatusBadRequest)
@@ -198,7 +209,7 @@ func TestHandler_MarkAsRead_Errors(t *testing.T) {
 	t.Run("Method Not Allowed", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/read", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(nil, web.OnlyMethod(http.MethodPost, h.MarkAsRead))
+		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.MarkAsRead))
 		wrapped(w, req)
 		if w.Code != http.StatusMethodNotAllowed {
 			t.Errorf("MarkAsRead GET status = %v, want %v", w.Code, http.StatusMethodNotAllowed)

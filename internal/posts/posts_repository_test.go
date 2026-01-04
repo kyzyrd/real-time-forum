@@ -16,6 +16,7 @@ func setupTestDB(t *testing.T) *sql.DB {
 	if err != nil {
 		t.Fatalf("Failed to open in-memory db: %v", err)
 	}
+	db.SetMaxOpenConns(1)
 
 	schema := `
 	CREATE TABLE users (
@@ -99,14 +100,14 @@ func setupTestDB(t *testing.T) *sql.DB {
 //--------------------------------------------------------------------------------------|
 
 func TestPostsRepository(t *testing.T) {
-	db := setupTestDB(t)
-	defer db.Close()
-
-	repo := NewRepository(db)
-	ctx := context.Background()
 	userID := 1
 
 	t.Run("Create and Get Post", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		title := "My first post"
 		body := "Hello world"
 		categoryIDs := []int{1, 2}
@@ -134,6 +135,11 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Vote and Filters", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		// Create a post
 		post, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
 
@@ -148,8 +154,8 @@ func TestPostsRepository(t *testing.T) {
 		if found.Likes != 1 {
 			t.Errorf("GetPost() likes = %d, want 1", found.Likes)
 		}
-		if found.UserLike.Int64 != 1 {
-			t.Errorf("GetPost() UserLike = %d, want 1", found.UserLike.Int64)
+		if found.UserLike == nil || *found.UserLike != 1 {
+			t.Errorf("GetPost() UserLike = %v, want 1", found.UserLike)
 		}
 
 		// Test Filtering: GetPosts by "liked"
@@ -166,7 +172,7 @@ func TestPostsRepository(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetPosts(multi-cat) error = %v", err)
 		}
-		
+
 		// Based on the test data setup, we should have at least the posts created above.
 		if len(posts) == 0 {
 			t.Errorf("GetPosts(multi-cat) count = 0, want > 0")
@@ -174,6 +180,11 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Moderation Flow", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		// Create a pending post
 		p, _ := repo.CreatePost(ctx, userID, false, "Pending", "Body", []int{1}, "")
 
@@ -195,6 +206,11 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Delete Post and Cascading", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		p, _ := repo.CreatePost(ctx, userID, true, "To Delete", "Body", []int{1}, "")
 
 		err := repo.DeletePost(ctx, p.ID)
@@ -209,6 +225,11 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Update Post", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		p, _ := repo.CreatePost(ctx, userID, true, "Old Title", "Old Body", []int{1}, "")
 		err := repo.UpdatePost(ctx, p.ID, "New Title", "New Body content that is updated.", []int{2})
 		if err != nil {
@@ -225,6 +246,11 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Reject Post", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		p, _ := repo.CreatePost(ctx, userID, false, "To Reject", "Body", []int{1}, "")
 		err := repo.RejectPost(ctx, p.ID)
 		if err != nil {
@@ -240,6 +266,11 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Post Comments", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		p, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
 		// Insert a comment directly into DB for testing repository method
 		if _, err := db.Exec("INSERT INTO comments (user_id, post_id, body, approved) VALUES (?, ?, ?, ?)", userID, p.ID, "Test Comment", 1); err != nil {
@@ -256,6 +287,11 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Helpers", func(t *testing.T) {
+		db := setupTestDB(t)
+		defer db.Close()
+		repo := NewRepository(db)
+		ctx := context.Background()
+
 		p, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
 
 		authorID, err := repo.GetTargetAuthor(ctx, p.ID, models.TargetPost)

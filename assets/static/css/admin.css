@@ -1,46 +1,95 @@
-.admin-dashboard section {
-    margin-bottom: 30px;
+.admin-dashboard {
+    padding: 10px 0;
 }
 
-.admin-dashboard table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 10px;
+.admin-section {
+    margin-bottom: 25px;
 }
 
-.admin-dashboard th,
-.admin-dashboard td {
-    text-align: left;
-    padding: 12px;
-    border-bottom: 1px solid #ddd;
+.admin-section h3 {
+    background-color: var(--hn-header-bg);
+    color: var(--hn-text);
+    padding: 2px 5px;
+    font-size: 10pt;
+    font-weight: bold;
+    margin-bottom: 10px;
+    text-transform: lowercase;
 }
 
-.btn-approve {
-    background: #28a745;
-    color: white;
-    border: none;
-    padding: 6px 12px;
-    border-radius: 4px;
-    cursor: pointer;
+.admin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.btn-reject {
-    background: #dc3545;
-    color: white;
-    border: none;
-    padding: 6px 12px;
-    border-radius: 4px;
-    cursor: pointer;
+.admin-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 5px;
+    background-color: #f6f6ef;
+    border-bottom: 1px dotted #ccc;
 }
 
-.action-buttons {
+.item-info {
+    flex: 1;
+    font-size: 9pt;
+}
+
+.item-info .meta {
+    display: block;
+    font-size: 8pt;
+    color: #828282;
+    margin-top: 2px;
+}
+
+.item-actions {
     display: flex;
     gap: 5px;
+    margin-left: 10px;
 }
 
-.comment-body {
-    max-width: 400px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.admin-item .button {
+    padding: 2px 6px;
+    font-size: 8pt;
+}
+
+.reason-tag {
+    background-color: #ffe8e8;
+    color: #c00;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-size: 8pt;
+    font-weight: bold;
+}
+
+.report-desc {
+    font-style: italic;
+    margin: 3px 0;
+    padding-left: 10px;
+    border-left: 2px solid #ccc;
+    font-size: 9pt;
+}
+
+.none-text {
+    font-size: 9pt;
+    color: #828282;
+    font-style: italic;
+    padding-left: 5px;
+}
+
+.success-msg {
+    color: #28a745;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.hn-form-explanation {
+    font-size: 10pt;
+    margin-bottom: 15px;
+    line-height: 1.4;
+}
+
+.hn-form-explanation ul {
+    margin: 10px 0 10px 20px;
 }

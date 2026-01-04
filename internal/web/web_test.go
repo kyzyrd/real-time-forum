@@ -390,29 +390,26 @@ func TestNewTemplateStore(t *testing.T) {
 	t.Run("Valid Template Directory", func(t *testing.T) {
 		tempDir := t.TempDir()
 
-		// Create all required template files
-		templates := []string{
-			"layout.html",
-			"error.html",
-			"posts.html",
-			"post.html",
-			"login.html",
-			"register.html",
-			"categories.html",
-			"create_post.html",
-			"edit_post.html",
-			"category_create.html",
-			"admin_dashboard.html",
-			"moderator_request.html",
-			"notifications.html",
-			"like_dislike.html",
-			"comments.html",
+		// NewTemplateStore expects layout.html in the root of the dir passed to it,
+		// and most other files in legacy/
+		legacyDir := filepath.Join(tempDir, "legacy")
+		if err := os.MkdirAll(legacyDir, 0755); err != nil {
+			t.Fatalf("Failed to create legacy dir: %v", err)
 		}
 
-		for _, tmpl := range templates {
+		rootFiles := []string{"layout.html", "create_post.html", "edit_post.html", "category_create.html", "admin_dashboard.html", "moderator_request.html", "notifications.html", "error.html"}
+		legacyFiles := []string{"post.html", "posts.html", "login.html", "register.html", "categories.html", "like_dislike.html", "comments.html"}
+
+		for _, f := range rootFiles {
 			content := `{{define "layout"}}<!DOCTYPE html><html><body>{{.}}</body></html>{{end}}`
-			if err := os.WriteFile(filepath.Join(tempDir, tmpl), []byte(content), 0644); err != nil {
-				t.Fatalf("Failed to create template file %s: %v", tmpl, err)
+			if err := os.WriteFile(filepath.Join(tempDir, f), []byte(content), 0644); err != nil {
+				t.Fatalf("Failed to create template file %s: %v", f, err)
+			}
+		}
+		for _, f := range legacyFiles {
+			content := `{{define "content"}}Child{{end}}`
+			if err := os.WriteFile(filepath.Join(legacyDir, f), []byte(content), 0644); err != nil {
+				t.Fatalf("Failed to create legacy template file %s: %v", f, err)
 			}
 		}
 

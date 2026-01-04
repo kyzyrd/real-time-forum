@@ -12,12 +12,12 @@ func OrganizeComments(comments []Comment, maxDepth int) []Comment {
 	var rootComments []*Comment
 	for i := range comments {
 		c := &comments[i]
-		if !c.ParentID.Valid {
+		if c.ParentID == nil {
 			rootComments = append(rootComments, c)
 			continue
 		}
 
-		parentID := int(c.ParentID.Int64)
+		parentID := *c.ParentID
 		parent, exists := commentMap[parentID]
 		if !exists {
 			rootComments = append(rootComments, c)

@@ -13,7 +13,7 @@ import (
 //--------------------------------------------------------------------------------------|
 
 type Repository interface {
-	CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID sql.NullInt64) error
+	CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error
 	DeleteComment(ctx context.Context, commentID int) (int, error)
 	GetComment(ctx context.Context, commentID int) (*models.Comment, error)
 	GetPendingComments(ctx context.Context) ([]models.Comment, error)
@@ -33,10 +33,10 @@ func NewRepository(db *sql.DB) Repository {
 
 //--------------------------------------------------------------------------------------|
 
-func (r *sqlRepository) CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID sql.NullInt64) error {
+func (r *sqlRepository) CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 	var depth int
-	if parentID.Valid {
-		err := r.db.QueryRowContext(ctx, `SELECT depth FROM comments WHERE id = ?`, parentID.Int64).Scan(&depth)
+	if parentID != nil {
+		err := r.db.QueryRowContext(ctx, `SELECT depth FROM comments WHERE id = ?`, *parentID).Scan(&depth)
 
 		if err == sql.ErrNoRows {
 			return models.ErrParentCommentNotFound
@@ -58,9 +58,14 @@ func (r *sqlRepository) CreateComment(ctx context.Context, userID, postID int, i
 		approved = 1
 	}
 
+	var sqlParentID sql.NullInt64
+	if parentID != nil {
+		sqlParentID = sql.NullInt64{Int64: int64(*parentID), Valid: true}
+	}
+
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO comments (user_id, post_id, parent_id, body, depth, approval_status, approved)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`, userID, postID, parentID, body, depth, approvalStatus, approved)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`, userID, postID, sqlParentID, body, depth, approvalStatus, approved)
 	if err != nil {
 		if strings.Contains(err.Error(), "FOREIGN KEY constraint failed") {
 			return models.ErrForeignKeyConstraint
@@ -104,7 +109,10 @@ func (r *sqlRepository) GetComment(ctx context.Context, commentID int) (*models.
 		}
 		return nil, fmt.Errorf("get comment failed: %w", err)
 	}
-	c.ParentID = parentID
+	if parentID.Valid {
+		pID := int(parentID.Int64)
+		c.ParentID = &pID
+	}
 	return &c, nil
 }
 
@@ -129,7 +137,10 @@ func (r *sqlRepository) GetPendingComments(ctx context.Context) ([]models.Commen
 		if err := rows.Scan(&c.ID, &c.UserID, &c.PostID, &c.Username, &c.Body, &c.CreatedAt, &parentID, &c.Depth, &c.ApprovalStatus, &c.Approved); err != nil {
 			return nil, err
 		}
-		c.ParentID = parentID
+		if parentID.Valid {
+			pID := int(parentID.Int64)
+			c.ParentID = &pID
+		}
 		comments = append(comments, c)
 	}
 	return comments, nil

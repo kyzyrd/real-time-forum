@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { Toast } from './components/Toast.js';
 
 export const Socket = {
     conn: null,
@@ -48,9 +49,13 @@ export const Socket = {
                 break;
             case 'private_message':
                 state.addMessage(event.data);
+                if (state.activeChat !== event.data.sender_id && event.data.sender_id !== state.user?.id) {
+                    Toast.show(`New message from ${event.data.username}`, 'info');
+                }
                 break;
             case 'notification':
                 state.incrementUnreadCount();
+                Toast.show(`${event.data.actor_username} ${event.data.type === 'comment' ? 'commented on' : 'liked'} your ${event.data.target_type}`, 'success');
                 break;
         }
     },

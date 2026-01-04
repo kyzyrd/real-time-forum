@@ -18,12 +18,12 @@ import (
 //--------------------------------------------------------------------------------------|
 
 type MockCommentsRepo struct {
-	CreateCommentFunc func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID sql.NullInt64) error
+	CreateCommentFunc func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error
 	GetCommentFunc    func(ctx context.Context, id int) (*models.Comment, error)
 	DeleteCommentFunc func(ctx context.Context, id int) (int, error)
 }
 
-func (m *MockCommentsRepo) CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID sql.NullInt64) error {
+func (m *MockCommentsRepo) CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 	return m.CreateCommentFunc(ctx, userID, postID, isPrivileged, body, parentID)
 }
 
@@ -95,7 +95,7 @@ func TestHandler_Create(t *testing.T) {
 	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockCommentsRepo{
-		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID sql.NullInt64) error {
+		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 			return nil
 		},
 	}
@@ -127,7 +127,7 @@ func TestHandler_Create(t *testing.T) {
 	}
 
 	t.Run("Post Not Found", func(t *testing.T) {
-		mockRepo.CreateCommentFunc = func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID sql.NullInt64) error {
+		mockRepo.CreateCommentFunc = func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 			return models.ErrForeignKeyConstraint
 		}
 		form := url.Values{}

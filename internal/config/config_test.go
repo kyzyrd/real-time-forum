@@ -107,30 +107,30 @@ func TestNewContainer_Success(t *testing.T) {
 		t.Fatalf("Failed to create template dir: %v", err)
 	}
 
-	// Create all required template files
-	templates := []string{
-		"layout.html",
-		"error.html",
-		"posts.html",
-		"post.html",
-		"login.html",
-		"register.html",
-		"categories.html",
-		"create_post.html",
-		"edit_post.html",
-		"category_create.html",
-		"admin_dashboard.html",
-		"moderator_request.html",
-		"notifications.html",
-		"like_dislike.html",
-		"comments.html",
+	// Create all required template files in correct structure
+	legacyDir := filepath.Join(templateDir, "legacy")
+	if err := os.MkdirAll(legacyDir, 0755); err != nil {
+		t.Fatalf("Failed to create legacy dir: %v", err)
 	}
 
-	for _, tmpl := range templates {
-		templateFile := filepath.Join(templateDir, tmpl)
-		content := `<!DOCTYPE html><html><body>{{.}}</body></html>`
-		if err := os.WriteFile(templateFile, []byte(content), 0644); err != nil {
-			t.Fatalf("Failed to create template file %s: %v", tmpl, err)
+	legacyFiles := []string{
+		"post.html", "posts.html", "login.html", "register.html",
+		"categories.html", "like_dislike.html", "comments.html",
+	}
+	rootFiles := []string{
+		"layout.html", "create_post.html", "edit_post.html", "category_create.html",
+		"admin_dashboard.html", "moderator_request.html", "notifications.html", "error.html",
+	}
+
+	content := `{{define "layout"}}{{.}}{{template "content" .}}{{end}}{{define "content"}}{{end}}{{define "like_dislike"}}{{end}}{{define "comments"}}{{end}}`
+	for _, f := range legacyFiles {
+		if err := os.WriteFile(filepath.Join(legacyDir, f), []byte(content), 0644); err != nil {
+			t.Fatalf("Failed to create legacy template file %s: %v", f, err)
+		}
+	}
+	for _, f := range rootFiles {
+		if err := os.WriteFile(filepath.Join(templateDir, f), []byte(content), 0644); err != nil {
+			t.Fatalf("Failed to create template file %s: %v", f, err)
 		}
 	}
 

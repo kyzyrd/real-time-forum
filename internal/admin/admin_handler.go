@@ -49,6 +49,16 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]any{
+			"requests":         requests,
+			"reports":          reports,
+			"pending_posts":    pendingPosts,
+			"pending_comments": pendingComments,
+		})
+		return nil
+	}
+
 	_ = h.Templates.RenderTemplate(w, web.TemplateAdminDashboard, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
@@ -77,6 +87,11 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) error {
 
 	if err := h.Repo.ResolveModRequest(r.Context(), targetUserID, models.StatusApproved); err != nil {
 		log.Printf("[warning] failed to resolve mod request for user %d: %v", targetUserID, err)
+	}
+
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
 	}
 
 	http.Redirect(w, r, web.RouteAdmin, http.StatusSeeOther)
@@ -140,6 +155,11 @@ func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
+	}
+
 	http.Redirect(w, r, web.RouteAdmin, http.StatusSeeOther)
 	return nil
 }
@@ -150,6 +170,11 @@ func (h *Handler) handleContentStatus(w http.ResponseWriter, r *http.Request, id
 	id := utils.ParseInt(r.FormValue(idParam))
 	if err := action(r.Context(), id); err != nil {
 		return err
+	}
+
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
 	}
 
 	http.Redirect(w, r, web.RouteAdmin, http.StatusSeeOther)

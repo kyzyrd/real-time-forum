@@ -7,6 +7,9 @@ export const PostView = {
 
         try {
             const { post, comments } = await API.getPost(id);
+            const isAuthor = state.user && state.user.id === post.user_id;
+            const isPrivileged = state.user && (state.user.role === 'admin' || state.user.role === 'moderator');
+
             container.innerHTML = `
                 <div class="main-post-content post-detail-layout">
                     <div class="votelink-container detail-votelink">
@@ -27,6 +30,10 @@ export const PostView = {
                     post.categories.map(c => `<a href="/?category=${c.id}" class="category-link" data-link>${escapeHTML(c.name)}</a>`).join(', ') :
                     'None'}
                             </span>
+
+                            ${isAuthor ? `<span class="separator">|</span> <a href="/posts/edit/${post.id}" class="nav-link" data-link>edit</a>` : ''}
+                            ${(isAuthor || isPrivileged) ? `<span class="separator">|</span> <a href="#" class="nav-link delete-post" data-id="${post.id}">delete</a>` : ''}
+                            ${state.user ? `<span class="separator">|</span> <a href="#" class="nav-link report-content" data-id="${post.id}" data-type="post">report</a>` : ''}
                         </div>
 
                         <div class="post-body">${escapeHTML(post.body)}</div>
@@ -42,7 +49,7 @@ export const PostView = {
                         </form>
 
                         <div class="comments-list">
-                            ${this.renderComments(comments)}
+                            ${this.renderComments(comments, state.user)}
                             ${(!comments || comments.length === 0) ? '<p class="none-text">No comments yet.</p>' : ''}
                         </div>
                     </div>
@@ -80,6 +87,47 @@ export const PostView = {
                 };
             });
 
+            container.querySelectorAll('.delete-post').forEach(btn => {
+                btn.onclick = async (e) => {
+                    e.preventDefault();
+                    if (!confirm('Are you sure you want to delete this post?')) return;
+                    try {
+                        await API.deletePost(btn.dataset.id);
+                        window.location.href = '/';
+                    } catch (err) {
+                        alert(err.message);
+                    }
+                };
+            });
+
+            container.querySelectorAll('.delete-comment').forEach(btn => {
+                btn.onclick = async (e) => {
+                    e.preventDefault();
+                    if (!confirm('Are you sure you want to delete this comment?')) return;
+                    try {
+                        await API.deleteComment(btn.dataset.id);
+                        window.dispatchEvent(new Event('popstate'));
+                    } catch (err) {
+                        alert(err.message);
+                    }
+                };
+            });
+
+            container.querySelectorAll('.report-content').forEach(btn => {
+                btn.onclick = async (e) => {
+                    e.preventDefault();
+                    const reason = prompt('Reason for reporting (irrelevant, obscene, illegal, insulting):');
+                    if (!reason) return;
+                    const description = prompt('Additional details (optional):') || '';
+                    try {
+                        await API.reportContent(btn.dataset.id, btn.dataset.type, reason, description);
+                        alert('Report submitted. Thank you.');
+                    } catch (err) {
+                        alert(err.message);
+                    }
+                };
+            });
+
         } catch (err) {
             container.innerHTML = `<div class="error-msg">Failed to load post: ${escapeHTML(err.message)}</div>`;
         }
@@ -87,24 +135,32 @@ export const PostView = {
         return { element: container };
     },
 
-    renderComments(comments) {
+    renderComments(comments, user) {
         if (!comments || comments.length === 0) return '';
-        return comments.map(c => `
-            <div class="comment-item" style="margin-left: ${c.depth * 40}px;">
-                <div class="votelink-container comment-votelink">
-                    <center>
-                        <a href="#" class="vote-button upvote ${c.user_like.Int64 === 1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="1"></a>
-                    </center>
-                </div>
-                <div class="comment-main">
-                    <div class="comment-meta-row">
-                        <span class="author"><strong>${escapeHTML(c.username)}</strong></span>
-                        <span class="score">${c.likes - c.dislikes} points</span>
-                        <span class="age">${formatDate(c.created_at)}</span>
+        const isPrivileged = user && (user.role === 'admin' || user.role === 'moderator');
+
+        return comments.map(c => {
+            const isOwner = user && user.id === c.user_id;
+            return `
+                <div class="comment-item" style="margin-left: ${c.depth * 40}px;">
+                    <div class="votelink-container comment-votelink">
+                        <center>
+                            <a href="#" class="vote-button upvote ${c.user_like.Int64 === 1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="1"></a>
+                        </center>
                     </div>
-                    <div class="comment-body">${escapeHTML(c.body)}</div>
+                    <div class="comment-main">
+                        <div class="comment-meta-row">
+                            <span class="author"><strong>${escapeHTML(c.username)}</strong></span>
+                            <span class="score">${c.likes - c.dislikes} points</span>
+                            <span class="age">${formatDate(c.created_at)}</span>
+
+                            ${(isOwner || isPrivileged) ? `<span class="separator">|</span> <a href="#" class="nav-link delete-comment" data-id="${c.id}">delete</a>` : ''}
+                            ${user ? `<span class="separator">|</span> <a href="#" class="nav-link report-content" data-id="${c.id}" data-type="comment">report</a>` : ''}
+                        </div>
+                        <div class="comment-body">${escapeHTML(c.body)}</div>
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     }
 };

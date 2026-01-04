@@ -200,7 +200,7 @@ func TestHandler_Like(t *testing.T) {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 
-	wrapped := web.NewAppHandler(ts, h.Like)
+	wrapped := web.NewAppHandler(h.Templates, h.Like)
 	wrapped(w, req)
 
 	if w.Code != http.StatusSeeOther {

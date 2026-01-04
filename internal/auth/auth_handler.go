@@ -43,9 +43,10 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) error {
 func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 	switch r.Method {
 	case http.MethodGet:
-		return h.Templates.RenderTemplate(w, web.TemplateRegister, web.LayoutData{
+		web.Respond(w, r, h.Templates, web.TemplateRegister, http.StatusOK, web.LayoutData{
 			Data: map[string]any{},
 		})
+		return nil
 	case http.MethodPost:
 		if r.Header.Get("Content-Type") == "application/json" {
 			var req struct {
@@ -67,9 +68,7 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 				if errors.Is(err, validator.ErrUserAlreadyExists) {
 					code = http.StatusConflict
 				}
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(code)
-				json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+				web.JSONResponse(w, code, map[string]string{"error": err.Error()})
 				return nil
 			}
 
@@ -78,8 +77,7 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 			SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(user)
+			web.JSONResponse(w, http.StatusCreated, user)
 			return nil
 		}
 
@@ -128,9 +126,10 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
 func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 	switch r.Method {
 	case http.MethodGet:
-		return h.Templates.RenderTemplate(w, web.TemplateLogin, web.LayoutData{
+		web.Respond(w, r, h.Templates, web.TemplateLogin, http.StatusOK, web.LayoutData{
 			Data: map[string]any{},
 		})
+		return nil
 	case http.MethodPost:
 		if r.Header.Get("Content-Type") == "application/json" {
 			var req struct {
@@ -143,9 +142,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 
 			user, err := h.Repo.Login(r.Context(), req.Email, req.Password)
 			if err != nil {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusUnauthorized)
-				json.NewEncoder(w).Encode(map[string]string{"error": "Invalid credentials"})
+				web.JSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "Invalid credentials"})
 				return nil
 			}
 
@@ -154,8 +151,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 			SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(user)
+			web.JSONResponse(w, http.StatusOK, user)
 			return nil
 		}
 
@@ -215,8 +211,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(user)
+	web.JSONResponse(w, http.StatusOK, user)
 	return nil
 }
 

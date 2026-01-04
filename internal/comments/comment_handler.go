@@ -5,7 +5,6 @@ package comments
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,10 +51,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 
-	var parentID sql.NullInt64
+	var parentID *int
 	if parentIDStr := r.FormValue("parent_id"); parentIDStr != "" {
-		if p := utils.ParseInt(parentIDStr); p != 0 {
-			parentID = sql.NullInt64{Int64: int64(p), Valid: true}
+		if p_val := utils.ParseInt(parentIDStr); p_val != 0 {
+			parentID = &p_val
 		}
 	}
 
@@ -94,9 +93,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
-	if r.Header.Get("Content-Type") == "application/json" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 		return nil
 	}
 
@@ -133,9 +131,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if r.Header.Get("Content-Type") == "application/json" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	if r.Header.Get("Content-Type") == "application/json" || r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 		return nil
 	}
 

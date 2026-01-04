@@ -10,6 +10,9 @@ import { ChatSidebar } from './views/ChatSidebar.js';
 import { NotificationsView } from './views/NotificationsView.js';
 
 import { CreatePostView } from './views/CreatePostView.js';
+import { AdminDashboardView } from './views/AdminDashboardView.js';
+import { ModeratorRequestView } from './views/ModeratorRequestView.js';
+import { EditPostView } from './views/EditPostView.js';
 
 async function init() {
     console.log('SPA Initializing...');
@@ -19,8 +22,11 @@ async function init() {
         '/login': () => LoginView.render(),
         '/register': () => RegisterView.render(),
         '/posts/create': () => CreatePostView.render(),
+        '/posts/edit/:id': (id) => EditPostView.render(id),
         '/posts/:id': (id) => PostView.render(id),
         '/notifications': () => NotificationsView.render(),
+        '/admin': () => AdminDashboardView.render(),
+        '/moderator/request': () => ModeratorRequestView.render(),
     };
 
     const router = new Router(routes);
@@ -30,6 +36,8 @@ async function init() {
         const navUser = document.getElementById('nav-user');
         const navUserLinks = document.getElementById('nav-user-links');
         const navUsername = document.getElementById('nav-username');
+        const navAdmin = document.getElementById('nav-admin');
+        const navModRequest = document.getElementById('nav-mod-request');
         const unreadBadge = document.getElementById('unread-count');
 
         if (state.user) {
@@ -37,6 +45,22 @@ async function init() {
             navUser?.classList.remove('hidden');
             navUserLinks?.classList.remove('hidden');
             if (navUsername) navUsername.textContent = state.user.username;
+
+            // Role-based visibility
+            if (navAdmin) {
+                if (state.user.role === 'admin' || state.user.role === 'moderator') {
+                    navAdmin.classList.remove('hidden');
+                } else {
+                    navAdmin.classList.add('hidden');
+                }
+            }
+            if (navModRequest) {
+                if (state.user.role === 'user') {
+                    navModRequest.classList.remove('hidden');
+                } else {
+                    navModRequest.classList.add('hidden');
+                }
+            }
 
             if (unreadBadge) {
                 if (state.unreadNotificationCount > 0) {
@@ -54,6 +78,11 @@ async function init() {
             navGuest?.classList.remove('hidden');
             navUser?.classList.add('hidden');
             navUserLinks?.classList.add('hidden');
+            navAdmin?.classList.add('hidden');
+            navModRequest?.classList.add('hidden');
+            Socket.disconnect();
+            ChatSidebar.render();
+            renderChat();
         }
     });
 

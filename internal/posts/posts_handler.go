@@ -70,21 +70,12 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 		selectedCatsMap[id] = true
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{
-			"posts":      posts,
-			"categories": categoriesList,
-		})
-		return nil
-	}
-
-	h.Templates.RenderTemplate(w, "posts.html", web.LayoutData{
+	web.Respond(w, r, h.Templates, "posts.html", http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{
-			"Posts":            posts,
-			"Categories":       categoriesList,
+			"posts":            posts,
+			"categories":       categoriesList,
 			"FilterCategories": selectedCatsMap,
 			"FilterType":       filter,
 			"UserID":           identity.ID,
@@ -120,21 +111,12 @@ func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request) error {
 
 	organizedComments := models.OrganizeComments(commentsList, models.MaxCommentDepth)
 
-	if r.Header.Get("Accept") == "application/json" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{
-			"post":     post,
-			"comments": organizedComments,
-		})
-		return nil
-	}
-
-	_ = h.Templates.RenderTemplate(w, web.TemplatePost, web.LayoutData{
+	web.Respond(w, r, h.Templates, web.TemplatePost, http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{
-			"Post":     post,
-			"Comments": organizedComments,
+			"post":     post,
+			"comments": organizedComments,
 		},
 	})
 	return nil
@@ -193,8 +175,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(post)
+		web.JSONResponse(w, http.StatusCreated, post)
 		return nil
 	}
 
@@ -241,13 +222,13 @@ func (h *Handler) handleEditPostGET(w http.ResponseWriter, r *http.Request, post
 		selectedCategories[c.ID] = true
 	}
 
-	h.Templates.RenderTemplate(w, "edit_post.html", web.LayoutData{
+	web.Respond(w, r, h.Templates, "edit_post.html", http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{
-			"Post":               post,
-			"Categories":         categoriesList,
-			"SelectedCategories": selectedCategories,
+			"post":                post,
+			"categories":          categoriesList,
+			"selected_categories": selectedCategories,
 		},
 	})
 	return nil
@@ -275,6 +256,11 @@ func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, pos
 
 	if err := h.Repo.UpdatePost(r.Context(), post.ID, title, body, categoryIDs); err != nil {
 		return err
+	}
+
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
 	}
 
 	http.Redirect(w, r, fmt.Sprintf("%s/%d", web.RoutePosts, post.ID), http.StatusSeeOther)
@@ -310,6 +296,12 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request) error {
 	if err := h.Repo.DeletePost(r.Context(), postID); err != nil {
 		return err
 	}
+
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
+	}
+
 	http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
 	return nil
 }
@@ -341,12 +333,6 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	if err := h.Repo.Vote(r.Context(), identity.ID, targetID, targetType, value); err != nil {
-		if r.Header.Get("Content-Type") == "application/json" {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
-			return nil
-		}
 		return err
 	}
 
@@ -375,9 +361,8 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
-	if r.Header.Get("Content-Type") == "application/json" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	if r.Header.Get("Content-Type") == "application/json" || r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 		return nil
 	}
 

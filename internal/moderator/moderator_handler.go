@@ -39,6 +39,11 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
+	}
+
 	http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
 	return nil
 }
@@ -62,6 +67,11 @@ func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request) error {
 	if redirectURL == "" {
 		redirectURL = web.RoutePosts
 	}
+	if r.Header.Get("Accept") == "application/json" {
+		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
+	}
+
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 	return nil
 }

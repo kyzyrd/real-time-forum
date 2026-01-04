@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -106,31 +107,34 @@ func TestConfigureTLS(t *testing.T) {
 func createTestTemplates(t *testing.T, dir string) {
 	t.Helper()
 
-	templates := []string{
-		"layout.html",
-		"error.html",
-		"posts.html",
-		"post.html",
-		"login.html",
-		"register.html",
-		"categories.html",
-		"create_post.html",
-		"edit_post.html",
-		"category_create.html",
-		"admin_dashboard.html",
-		"moderator_request.html",
-		"notifications.html",
-		"like_dislike.html",
-		"comments.html",
+	legacyDir := filepath.Join(dir, "legacy")
+	if err := os.MkdirAll(legacyDir, 0755); err != nil {
+		t.Fatalf("Failed to create legacy dir: %v", err)
 	}
 
-	for _, tmpl := range templates {
-		content := `{{define "layout"}}<!DOCTYPE html><html><body>{{.}}</body></html>{{end}}`
-		if err := createFile(dir+"/"+tmpl, content); err != nil {
-			t.Fatalf("Failed to create template %s: %v", tmpl, err)
+	legacyFiles := []string{
+		"post.html", "posts.html", "login.html", "register.html",
+		"categories.html", "like_dislike.html", "comments.html",
+	}
+	rootFiles := []string{
+		"layout.html", "create_post.html", "edit_post.html", "category_create.html",
+		"admin_dashboard.html", "moderator_request.html", "notifications.html", "error.html",
+	}
+
+	content := `{{define "layout"}}{{.}}{{template "content" .}}{{end}}{{define "content"}}{{end}}{{define "like_dislike"}}{{end}}{{define "comments"}}{{end}}`
+	for _, f := range legacyFiles {
+		if err := os.WriteFile(filepath.Join(legacyDir, f), []byte(content), 0644); err != nil {
+			t.Fatalf("Failed to create legacy template file %s: %v", f, err)
+		}
+	}
+	for _, f := range rootFiles {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte(content), 0644); err != nil {
+			t.Fatalf("Failed to create template file %s: %v", f, err)
 		}
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func createFile(path, content string) error {
 	return os.WriteFile(path, []byte(content), 0644)

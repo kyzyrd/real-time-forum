@@ -71,11 +71,12 @@ func (r *sqlRepository) Register(ctx context.Context, email, username, password 
 		return nil, fmt.Errorf("failed to retrieve last insert ID: %w", err)
 	}
 
+	passHash := string(hash)
 	return &models.User{
 		ID:           int(id),
 		Username:     username,
 		Email:        email,
-		PasswordHash: sql.NullString{String: string(hash), Valid: true},
+		PasswordHash: &passHash,
 		Age:          age,
 		Gender:       gender,
 		FirstName:    firstName,
@@ -89,10 +90,11 @@ func (r *sqlRepository) Register(ctx context.Context, email, username, password 
 
 func (r *sqlRepository) Login(ctx context.Context, email, password string) (*models.User, error) {
 	var user models.User
+	var passwordHash, googleID, githubID sql.NullString
 
 	err := r.db.QueryRowContext(ctx,
 		fmt.Sprintf(`SELECT %s FROM users WHERE email = LOWER(?)`, userFields), email).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &passwordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &googleID, &githubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, validator.ErrInvalidCredentials
@@ -101,11 +103,21 @@ func (r *sqlRepository) Login(ctx context.Context, email, password string) (*mod
 		return nil, fmt.Errorf("database query error: %w", err)
 	}
 
-	if !user.PasswordHash.Valid {
+	if passwordHash.Valid {
+		user.PasswordHash = &passwordHash.String
+	}
+	if googleID.Valid {
+		user.GoogleID = &googleID.String
+	}
+	if githubID.Valid {
+		user.GithubID = &githubID.String
+	}
+
+	if !passwordHash.Valid {
 		return nil, validator.ErrInvalidCredentials
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash.String), []byte(password)); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash.String), []byte(password)); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return nil, validator.ErrInvalidCredentials
 		}
@@ -122,10 +134,11 @@ func (r *sqlRepository) GetByOAuthID(ctx context.Context, provider, oauthID stri
 		return nil, fmt.Errorf("invalid oauth provider: %s", provider)
 	}
 	var user models.User
+	var passwordHash, googleID, githubID sql.NullString
 	query := fmt.Sprintf("SELECT %s FROM users WHERE %s_id = ?", userFields, provider)
 
 	err := r.db.QueryRowContext(ctx, query, oauthID).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &passwordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &googleID, &githubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -133,6 +146,17 @@ func (r *sqlRepository) GetByOAuthID(ctx context.Context, provider, oauthID stri
 	if err != nil {
 		return nil, fmt.Errorf("get user by oauth id failed: %w", err)
 	}
+
+	if passwordHash.Valid {
+		user.PasswordHash = &passwordHash.String
+	}
+	if googleID.Valid {
+		user.GoogleID = &googleID.String
+	}
+	if githubID.Valid {
+		user.GithubID = &githubID.String
+	}
+
 	return &user, nil
 }
 
@@ -140,16 +164,27 @@ func (r *sqlRepository) GetByOAuthID(ctx context.Context, provider, oauthID stri
 
 func (r *sqlRepository) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	var user models.User
+	var passwordHash, googleID, githubID sql.NullString
 	query := fmt.Sprintf("SELECT %s FROM users WHERE email = LOWER(?)", userFields)
 
 	err := r.db.QueryRowContext(ctx, query, email).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &passwordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &googleID, &githubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get user by email failed: %w", err)
+	}
+
+	if passwordHash.Valid {
+		user.PasswordHash = &passwordHash.String
+	}
+	if googleID.Valid {
+		user.GoogleID = &googleID.String
+	}
+	if githubID.Valid {
+		user.GithubID = &githubID.String
 	}
 	return &user, nil
 }
@@ -158,16 +193,27 @@ func (r *sqlRepository) GetByEmail(ctx context.Context, email string) (*models.U
 
 func (r *sqlRepository) GetByID(ctx context.Context, id int) (*models.User, error) {
 	var user models.User
+	var passwordHash, googleID, githubID sql.NullString
 	query := fmt.Sprintf("SELECT %s FROM users WHERE id = ?", userFields)
 
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
-		&user.ID, &user.Username, &user.Email, &user.PasswordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.GoogleID, &user.GithubID, &user.CreatedAt, &user.Role)
+		&user.ID, &user.Username, &user.Email, &passwordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &googleID, &githubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get user by id failed: %w", err)
+	}
+
+	if passwordHash.Valid {
+		user.PasswordHash = &passwordHash.String
+	}
+	if googleID.Valid {
+		user.GoogleID = &googleID.String
+	}
+	if githubID.Valid {
+		user.GithubID = &githubID.String
 	}
 	return &user, nil
 }
