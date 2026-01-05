@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"forum/internal/models"
+	"forum/internal/notifications"
 	"forum/internal/posts"
 	"forum/internal/validator"
 	"forum/internal/web"
@@ -105,9 +106,9 @@ func TestHandler_Create(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:              mockRepo,
-		PostsRepo:         mockPosts,
-		NotificationsRepo: &MockNotificationsRepo{},
+		Repo:                mockRepo,
+		PostsRepo:           mockPosts,
+		NotificationService: notifications.NewService(&MockNotificationsRepo{}, nil),
 	}
 
 	form := url.Values{}
@@ -280,9 +281,9 @@ func TestHandler_Create_JSON(t *testing.T) {
 	}
 
 	handler := &Handler{
-		Repo:              mockRepo,
-		PostsRepo:         mockPosts,
-		NotificationsRepo: mockNotifs,
+		Repo:                mockRepo,
+		PostsRepo:           mockPosts,
+		NotificationService: notifications.NewService(mockNotifs, nil),
 	}
 
 	t.Run("Valid JSON request", func(t *testing.T) {

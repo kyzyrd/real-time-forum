@@ -131,7 +131,8 @@ func TestHandleImageUpload(t *testing.T) {
 		body := &strings.Builder{}
 		writer := multipart.NewWriter(body)
 		part, _ := writer.CreateFormFile("image", "test.jpg")
-		part.Write([]byte("fake image data"))
+		// Minimal JPEG header to pass http.DetectContentType
+		part.Write([]byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01fake image data"))
 		writer.Close()
 
 		req := httptest.NewRequest("POST", "/upload", strings.NewReader(body.String()))

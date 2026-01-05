@@ -28,9 +28,9 @@
 }
 
 .button {
-    font-size: 8pt;
+    font-size: var(--font-size-sm);
     padding: 2px 4px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-border-medium);
     background-color: #fff;
     color: #000;
     text-transform: none;
@@ -46,7 +46,7 @@
 }
 
 .action-link {
-    font-size: 7pt;
+    font-size: var(--font-size-xs);
     color: var(--hn-meta-gray);
     text-decoration: none;
     padding: 0;
@@ -83,7 +83,7 @@
     gap: 8px;
     padding: 5px 0;
     margin-bottom: 10px;
-    font-size: 8pt;
+    font-size: var(--font-size-sm);
 }
 
 .category-filter-bar .filter-label {
@@ -97,7 +97,7 @@
     border: 1px solid var(--hn-meta-gray);
     padding: 1px 4px;
     border-radius: 3px;
-    background-color: #eee;
+    background-color: var(--color-border-light);
 }
 
 .category-link:hover {
@@ -117,9 +117,9 @@
     align-items: center;
     gap: 5px;
     padding: 4px 8px;
-    font-size: 8pt;
+    font-size: var(--font-size-sm);
     text-decoration: none;
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-border-medium);
     background-color: #fff;
     color: #000;
 }
@@ -175,7 +175,7 @@
 .badge {
     display: inline-block;
     padding: 1px 4px;
-    font-size: 7pt;
+    font-size: var(--font-size-xs);
     font-weight: bold;
     line-height: 1;
     color: #fff;
@@ -213,7 +213,7 @@
 }
 
 .notification-meta {
-    font-size: 7pt;
+    font-size: var(--font-size-xs);
     color: var(--hn-meta-gray);
 }
 
@@ -229,6 +229,7 @@
     height: auto;
     border-radius: 4px;
 }
+
 /* Posts Layout & Sidebar */
 .posts-layout {
     display: flex;
@@ -251,7 +252,7 @@
 }
 
 .sidebar-section h3 {
-    font-size: 8pt;
+    font-size: var(--font-size-sm);
     text-transform: uppercase;
     color: var(--hn-meta-gray);
     margin-bottom: 8px;
@@ -314,8 +315,8 @@
 
 .toast {
     background-color: #fff;
-    border: 1px solid #ccc;
-    box-shadow: 2px 2px 10px rgba(0,0,0,0.1);
+    border: 1px solid var(--color-border-medium);
+    box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
     padding: 10px 15px;
     min-width: 200px;
     max-width: 350px;
@@ -332,9 +333,17 @@
     transform: translateX(0);
 }
 
-.toast-info { border-left: 4px solid var(--hn-orange); }
-.toast-success { border-left: 4px solid #28a745; }
-.toast-error { border-left: 4px solid #dc3545; }
+.toast-info {
+    border-left: 4px solid var(--hn-orange);
+}
+
+.toast-success {
+    border-left: 4px solid #28a745;
+}
+
+.toast-error {
+    border-left: 4px solid #dc3545;
+}
 
 .toast-content {
     flex-grow: 1;

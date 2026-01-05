@@ -118,5 +118,3 @@ func (r *sqlRepository) MarkAllAsRead(ctx context.Context, userID int) error {
 	}
 	return nil
 }
-
-//--------------------------------------------------------------------------------------|

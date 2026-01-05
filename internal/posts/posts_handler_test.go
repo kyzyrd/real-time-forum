@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"forum/internal/models"
+	"forum/internal/notifications"
 	"forum/internal/web"
 	"mime/multipart"
 	"net/http"
@@ -106,9 +107,9 @@ func TestHandler_GetPosts(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:              mockPosts,
-		CategoriesRepo:    mockCats,
-		NotificationsRepo: &MockNotificationsRepo{},
+		Repo:                mockPosts,
+		CategoriesRepo:      mockCats,
+		NotificationService: notifications.NewService(&MockNotificationsRepo{}, nil),
 	}
 
 	req := httptest.NewRequest("GET", "/posts", nil)
@@ -179,8 +180,8 @@ func TestHandler_Like(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:              mockPosts,
-		NotificationsRepo: &MockNotificationsRepo{},
+		Repo:                mockPosts,
+		NotificationService: notifications.NewService(&MockNotificationsRepo{}, nil),
 	}
 
 	form := url.Values{}

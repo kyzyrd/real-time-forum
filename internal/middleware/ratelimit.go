@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"forum/internal/web"
 	"net"
 	"net/http"
 	"sync"
@@ -75,7 +76,7 @@ func (rl *RateLimiter) Limit(next http.Handler) http.Handler {
 		// Check if rate limit exceeded
 		if v.count >= rl.rate {
 			rl.mu.Unlock()
-			http.Error(w, "Rate limit exceeded. Please try again later.", http.StatusTooManyRequests)
+			web.JSONResponse(w, http.StatusTooManyRequests, map[string]string{"error": "Rate limit exceeded. Please try again later."})
 			return
 		}
 

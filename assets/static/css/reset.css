@@ -4,7 +4,18 @@
     --hn-meta-gray: #828282;
     --hn-text: #000000;
     --hn-font: Verdana, Geneva, sans-serif;
-    --hn-font-size: 10pt;
+    
+    /* Font Sizes */
+    --font-size-xs: 7pt;
+    --font-size-sm: 8pt;
+    --font-size-md: 10pt;
+    --font-size-lg: 12pt;
+    --hn-font-size: var(--font-size-md);
+
+    /* Common Colors */
+    --color-border-light: #eee;
+    --color-border-medium: #ddd;
+    --color-shadow: rgba(0,0,0,0.1);
 }
 
 * {

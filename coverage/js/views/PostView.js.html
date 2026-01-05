@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/145</span>
+                <span class='fraction'>0/146</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/145</span>
+                <span class='fraction'>0/146</span>
             </div>
         
             
@@ -230,7 +230,9 @@
 <a name='L165'></a><a href='#L165'>165</a>
 <a name='L166'></a><a href='#L166'>166</a>
 <a name='L167'></a><a href='#L167'>167</a>
-<a name='L168'></a><a href='#L168'>168</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -400,6 +402,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" >import { API } from '../api.js';<span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" ></span></span></span>
 <span class="cstat-no" title="statement not covered" >import { state } from '../state.js';</span>
 <span class="cstat-no" title="statement not covered" >import { escapeHTML, formatDate } from '../utils.js';</span>
+<span class="cstat-no" title="statement not covered" >import { Toast } from '../components/Toast.js';</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >export const PostView = {</span>
 <span class="cstat-no" title="statement not covered" >    async render(id) {</span>
@@ -463,7 +466,7 @@
 <span class="cstat-no" title="statement not covered" >                    await API.createComment({ post_id: parseInt(id), body });</span>
 <span class="cstat-no" title="statement not covered" >                    window.dispatchEvent(new Event('popstate'));</span>
 <span class="cstat-no" title="statement not covered" >                } catch (err) {</span>
-<span class="cstat-no" title="statement not covered" >                    alert(err.message);</span>
+<span class="cstat-no" title="statement not covered" >                    Toast.show(err.message, 'error');</span>
 <span class="cstat-no" title="statement not covered" >                }</span>
 <span class="cstat-no" title="statement not covered" >            };</span>
 &nbsp;
@@ -482,7 +485,7 @@
 <span class="cstat-no" title="statement not covered" >                        await API.vote(targetId, targetType, value);</span>
 <span class="cstat-no" title="statement not covered" >                        window.dispatchEvent(new Event('popstate'));</span>
 <span class="cstat-no" title="statement not covered" >                    } catch (err) {</span>
-<span class="cstat-no" title="statement not covered" >                        alert(err.message);</span>
+<span class="cstat-no" title="statement not covered" >                        Toast.show(err.message, 'error');</span>
 <span class="cstat-no" title="statement not covered" >                    }</span>
 <span class="cstat-no" title="statement not covered" >                };</span>
 <span class="cstat-no" title="statement not covered" >            });</span>
@@ -495,7 +498,7 @@
 <span class="cstat-no" title="statement not covered" >                        await API.deletePost(btn.dataset.id);</span>
 <span class="cstat-no" title="statement not covered" >                        window.location.href = '/';</span>
 <span class="cstat-no" title="statement not covered" >                    } catch (err) {</span>
-<span class="cstat-no" title="statement not covered" >                        alert(err.message);</span>
+<span class="cstat-no" title="statement not covered" >                        Toast.show(err.message, 'error');</span>
 <span class="cstat-no" title="statement not covered" >                    }</span>
 <span class="cstat-no" title="statement not covered" >                };</span>
 <span class="cstat-no" title="statement not covered" >            });</span>
@@ -508,7 +511,7 @@
 <span class="cstat-no" title="statement not covered" >                        await API.deleteComment(btn.dataset.id);</span>
 <span class="cstat-no" title="statement not covered" >                        window.dispatchEvent(new Event('popstate'));</span>
 <span class="cstat-no" title="statement not covered" >                    } catch (err) {</span>
-<span class="cstat-no" title="statement not covered" >                        alert(err.message);</span>
+<span class="cstat-no" title="statement not covered" >                        Toast.show(err.message, 'error');</span>
 <span class="cstat-no" title="statement not covered" >                    }</span>
 <span class="cstat-no" title="statement not covered" >                };</span>
 <span class="cstat-no" title="statement not covered" >            });</span>
@@ -521,9 +524,9 @@
 <span class="cstat-no" title="statement not covered" >                    const description = prompt('Additional details (optional):') || '';</span>
 <span class="cstat-no" title="statement not covered" >                    try {</span>
 <span class="cstat-no" title="statement not covered" >                        await API.reportContent(btn.dataset.id, btn.dataset.type, reason, description);</span>
-<span class="cstat-no" title="statement not covered" >                        alert('Report submitted. Thank you.');</span>
+<span class="cstat-no" title="statement not covered" >                        Toast.show('Report submitted. Thank you.', 'success');</span>
 <span class="cstat-no" title="statement not covered" >                    } catch (err) {</span>
-<span class="cstat-no" title="statement not covered" >                        alert(err.message);</span>
+<span class="cstat-no" title="statement not covered" >                        Toast.show(err.message, 'error');</span>
 <span class="cstat-no" title="statement not covered" >                    }</span>
 <span class="cstat-no" title="statement not covered" >                };</span>
 <span class="cstat-no" title="statement not covered" >            });</span>
@@ -571,7 +574,7 @@
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-01-05T12:02:18.597Z
+                at 2026-01-05T12:51:51.132Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

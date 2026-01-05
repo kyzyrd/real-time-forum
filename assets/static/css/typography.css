@@ -1,41 +1,44 @@
 h2 {
-    font-size: 10pt;
+    font-size: var(--font-size-md);
     font-weight: bold;
     margin-top: 10px;
 }
 
 .logo-link {
     color: var(--hn-text);
-    font-size: 12pt;
+    font-size: var(--font-size-lg);
     font-weight: bold;
 }
 
 h1.logo {
     margin: 0;
     padding: 0;
-    align-self: flex-start; 
+    align-self: flex-start;
 }
 
-.logo a, .logo-link {
+.logo a,
+.logo-link {
     vertical-align: middle;
 }
 
 /* --- POST LIST --- */
-.post-title-link, .titleline a {
-    font-size: 10pt;
+.post-title-link,
+.titleline a {
+    font-size: var(--font-size-md);
     font-weight: normal;
 
 }
 
-.sitebit, .sitebit a {
-    font-size: 8pt;
+.sitebit,
+.sitebit a {
+    font-size: var(--font-size-sm);
     color: var(--hn-meta-gray);
     margin-left: 5px;
     font-weight: normal;
 }
 
 .post-meta-row {
-    font-size: 7pt;
+    font-size: var(--font-size-xs);
     color: var(--hn-meta-gray);
     display: flex;
     align-items: center;
@@ -49,37 +52,41 @@ h1.logo {
     color: var(--hn-meta-gray);
 }
 
-.score, .author {
+.score,
+.author {
     font-weight: bold;
     color: var(--hn-meta-gray);
 }
 
 /* --- SINGLE POST & COMMENT VIEW --- */
 .main-post-content h2 {
-    font-size: 12pt;
+    font-size: var(--font-size-lg);
     margin-bottom: 5px;
     font-weight: normal;
 }
 
-.post-title-link, .titleline a {
-    font-size: 10pt;
+.post-title-link,
+.titleline a {
+    font-size: var(--font-size-md);
     font-weight: normal;
 
-    word-wrap: break-word; 
+    word-wrap: break-word;
     overflow-wrap: break-word;
 }
 
-.post-body, .comment-body, .toptext {
-    font-size: 10pt;
+.post-body,
+.comment-body,
+.toptext {
+    font-size: var(--font-size-md);
     margin: 10px 0;
     line-height: 1.5;
-    word-wrap: break-word; 
+    word-wrap: break-word;
     overflow-wrap: break-word;
     white-space: pre-wrap;
 }
 
 .comment-meta-row {
-    font-size: 7pt;
+    font-size: var(--font-size-xs);
     margin-bottom: 2px;
     display: flex;
     align-items: center;
@@ -89,31 +96,32 @@ h1.logo {
 }
 
 .comment-meta-row .author strong {
-    font-size: 8pt;
+    font-size: var(--font-size-sm);
     color: var(--hn-text);
 }
 
 .comment-body {
     font-size: 9pt;
+    /* Keeping 9pt for body if not in variables, or define var-sm-plus */
     line-height: 1.3;
     margin: 5px 0;
 }
 
 .login-prompt {
-    font-size: 8pt; 
-    margin: 10px 0; 
-    padding:0 8px 0 8px;
+    font-size: 8pt;
+    margin: 10px 0;
+    padding: 0 8px 0 8px;
 }
 
 .login-prompt a {
-    font-weight: bold; 
-    text-decoration: underline; 
+    font-weight: bold;
+    text-decoration: underline;
 }
 
 .main-nav .nav-link {
     color: var(--hn-text);
     text-decoration: none;
-    font-size: var(--hn-font-size); 
+    font-size: var(--hn-font-size);
     padding: 0;
     margin: 0;
     line-height: 1.2;
@@ -124,5 +132,5 @@ h1.logo {
 }
 
 .main-nav form.action-form {
-    display: inline; 
+    display: inline;
 }

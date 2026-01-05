@@ -1,5 +1,6 @@
 import { API } from '../api.js';
 import { escapeHTML, formatDate } from '../utils.js';
+import { Toast } from '../components/Toast.js';
 
 export const PostsView = {
     async render() {
@@ -108,7 +109,7 @@ export const PostsView = {
                         // Simple refresh: just re-render the view
                         window.dispatchEvent(new Event('popstate'));
                     } catch (err) {
-                        alert(err.message);
+                        Toast.show(err.message, 'error');
                     }
                 };
             });

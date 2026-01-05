@@ -202,6 +202,21 @@ func HandleImageUpload(r *http.Request, userID int) (string, error) {
 		return "", validator.ErrInvalidImageFormat
 	}
 
+	// Read first 512 bytes to detect content type
+	buff := make([]byte, 512)
+	if _, err := file.Read(buff); err != nil {
+		return "", fmt.Errorf("failed to read file header: %w", err)
+	}
+	// Seek back to beginning of file
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return "", fmt.Errorf("failed to seek file: %w", err)
+	}
+
+	contentType := http.DetectContentType(buff)
+	if !strings.HasPrefix(contentType, "image/") {
+		return "", validator.ErrInvalidImageFormat
+	}
+
 	if _, err := os.Stat(UploadDir); os.IsNotExist(err) {
 		if err := os.MkdirAll(UploadDir, 0755); err != nil {
 			return "", fmt.Errorf("failed to create upload directory: %w", err)

@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"forum/internal/models"
+	"forum/internal/web"
 	"log"
 	"net/http"
 )
@@ -14,9 +15,7 @@ func RequireRole(allowedRoles ...string) func(http.HandlerFunc) http.HandlerFunc
 			identity := models.GetIdentity(r.Context())
 
 			if identity.ID == 0 {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusUnauthorized)
-				w.Write([]byte(`{"error": "Unauthorized"}`))
+				web.JSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "Unauthorized"})
 				return
 			}
 
@@ -30,9 +29,7 @@ func RequireRole(allowedRoles ...string) func(http.HandlerFunc) http.HandlerFunc
 
 			if !isAllowed {
 				log.Printf("[security] user %d (role %s) attempted to access restricted resource", identity.ID, identity.Role)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusForbidden)
-				w.Write([]byte(`{"error": "Forbidden"}`))
+				web.JSONResponse(w, http.StatusForbidden, map[string]string{"error": "Forbidden"})
 				return
 			}
 

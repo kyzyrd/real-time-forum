@@ -145,18 +145,14 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) error {
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 	if identity.ID == 0 {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]string{"error": "Unauthorized"})
+		web.JSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "Unauthorized"})
 		return nil
 	}
 
 	// Fetch full user info if needed, or just return identity
 	user, err := h.Repo.GetByID(r.Context(), identity.ID)
 	if err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]string{"error": "User not found"})
+		web.JSONResponse(w, http.StatusNotFound, map[string]string{"error": "User not found"})
 		return nil
 	}
 
@@ -190,5 +186,3 @@ func clearAuthCookie(w http.ResponseWriter) {
 		HttpOnly: true,
 	})
 }
-
-//--------------------------------------------------------------------------------------|

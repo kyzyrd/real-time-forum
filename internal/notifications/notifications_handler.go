@@ -7,7 +7,6 @@ import (
 	"forum/internal/models"
 	"forum/internal/utils"
 	"forum/internal/web"
-	"log"
 	"net/http"
 )
 
@@ -72,14 +71,10 @@ func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
 
 func (h *Handler) MarkAllAsRead(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
-	log.Printf("MarkAllAsRead called for user %d", identity.ID)
 
 	if err := h.Repo.MarkAllAsRead(r.Context(), identity.ID); err != nil {
-		log.Printf("MarkAllAsRead error: %v", err)
 		return err
 	}
-
-	log.Printf("MarkAllAsRead success for user %d", identity.ID)
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil

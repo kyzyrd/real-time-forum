@@ -4,7 +4,6 @@
 package posts
 
 import (
-	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -16,16 +15,14 @@ import (
 	"forum/internal/utils"
 	"forum/internal/validator"
 	"forum/internal/web"
-	"forum/internal/websocket"
 )
 
 //--------------------------------------------------------------------------------------|
 
 type Handler struct {
-	Repo              Repository
-	CategoriesRepo    categories.Repository
-	NotificationsRepo notifications.Repository
-	Hub               *websocket.Hub
+	Repo                Repository
+	CategoriesRepo      categories.Repository
+	NotificationService *notifications.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -173,8 +170,6 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-//--------------------------------------------------------------------------------------|
-
 func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, post *models.Post, identity *models.UserIdentity) error {
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
@@ -273,21 +268,7 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 			if value == -1 {
 				notifType = models.NotificationTypeDislike
 			}
-			h.NotificationsRepo.CreateNotification(r.Context(), authorID, identity.ID, targetType, targetID, notifType)
-
-			// Real-time signal
-			if h.Hub != nil {
-				notif := map[string]interface{}{
-					"type": "notification",
-					"data": map[string]interface{}{
-						"type":           notifType,
-						"actor_username": identity.Username,
-						"target_type":    targetType,
-					},
-				}
-				b, _ := json.Marshal(notif)
-				h.Hub.SendToUser(authorID, b)
-			}
+			h.NotificationService.Notify(r.Context(), authorID, identity.ID, identity.Username, targetType, targetID, notifType)
 		}
 	}
 
@@ -313,6 +294,8 @@ func (h *Handler) parseFilterCategoryIDs(r *http.Request) []int {
 	}
 	return categoryIDs
 }
+
+//--------------------------------------------------------------------------------------|
 
 func parseCategoryIDs(ids []string) []int {
 	result := make([]int, 0, len(ids))

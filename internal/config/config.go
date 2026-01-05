@@ -51,19 +51,20 @@ type Config struct {
 
 // Container holds all application dependencies.
 type Container struct {
-	Sessions          *sessions.SessionManager
-	AuthRepo          auth.Repository
-	PostsRepo         posts.Repository
-	CategoriesRepo    categories.Repository
-	CommentsRepo      comments.Repository
-	AdminRepo         admin.Repository
-	ModeratorRepo     moderator.Repository
-	NotificationsRepo notifications.Repository
-	StaticDir         string
-	ForceHTTPS        bool
-	AuthCfg           auth.OAuthConfig
-	Hub               *websocket.Hub
-	ChatRepo          websocket.ChatRepository
+	Sessions            *sessions.SessionManager
+	AuthRepo            auth.Repository
+	PostsRepo           posts.Repository
+	CategoriesRepo      categories.Repository
+	CommentsRepo        comments.Repository
+	AdminRepo           admin.Repository
+	ModeratorRepo       moderator.Repository
+	NotificationsRepo   notifications.Repository
+	StaticDir           string
+	ForceHTTPS          bool
+	AuthCfg             auth.OAuthConfig
+	Hub                 *websocket.Hub
+	ChatRepo            websocket.ChatRepository
+	NotificationService *notifications.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -156,21 +157,23 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 	chatRepo := websocket.NewChatRepository(db)
 	notificationsRepo := notifications.NewRepository(db)
 	authRepo := auth.NewRepository(db)
+	hub := websocket.NewHub(chatRepo, notificationsRepo, authRepo)
 
 	return &Container{
-		Sessions:          sessions.NewSessionManager(db, sessions.DefaultSessionTTL),
-		AuthRepo:          authRepo,
-		PostsRepo:         posts.NewRepository(db),
-		CategoriesRepo:    categories.NewRepository(db),
-		CommentsRepo:      comments.NewRepository(db),
-		AdminRepo:         admin.NewRepository(db),
-		ModeratorRepo:     moderator.NewRepository(db),
-		NotificationsRepo: notificationsRepo,
-		StaticDir:         appCfg.StaticDir,
-		ForceHTTPS:        appCfg.ForceHTTPS,
-		AuthCfg:           authCfg,
-		Hub:               websocket.NewHub(chatRepo, notificationsRepo, authRepo),
-		ChatRepo:          chatRepo,
+		Sessions:            sessions.NewSessionManager(db, sessions.DefaultSessionTTL),
+		AuthRepo:            authRepo,
+		PostsRepo:           posts.NewRepository(db),
+		CategoriesRepo:      categories.NewRepository(db),
+		CommentsRepo:        comments.NewRepository(db),
+		AdminRepo:           admin.NewRepository(db),
+		ModeratorRepo:       moderator.NewRepository(db),
+		NotificationsRepo:   notificationsRepo,
+		StaticDir:           appCfg.StaticDir,
+		ForceHTTPS:          appCfg.ForceHTTPS,
+		AuthCfg:             authCfg,
+		Hub:                 hub,
+		ChatRepo:            chatRepo,
+		NotificationService: notifications.NewService(notificationsRepo, hub),
 	}, nil
 }
 

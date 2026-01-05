@@ -16,16 +16,14 @@ import (
 	"forum/internal/utils"
 	"forum/internal/validator"
 	"forum/internal/web"
-	"forum/internal/websocket"
 )
 
 //--------------------------------------------------------------------------------------|
 
 type Handler struct {
-	Repo              Repository
-	PostsRepo         posts.Repository
-	NotificationsRepo notifications.Repository
-	Hub               *websocket.Hub
+	Repo                Repository
+	PostsRepo           posts.Repository
+	NotificationService *notifications.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -103,22 +101,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 	// Create notification for the post author
 	post, err := h.PostsRepo.GetPost(r.Context(), postID, 0)
 	if err == nil && post.UserID > 0 {
-		h.NotificationsRepo.CreateNotification(r.Context(), post.UserID, identity.ID, models.TargetPost, postID, models.NotificationTypeComment)
-
-		// Real-time signal
-		if h.Hub != nil {
-			notif := map[string]interface{}{
-				"type": "notification",
-				"data": map[string]interface{}{
-					"type":           models.NotificationTypeComment,
-					"actor_username": identity.Username,
-					"target_type":    "post",
-					"target_id":      postID,
-				},
-			}
-			b, _ := json.Marshal(notif)
-			h.Hub.SendToUser(post.UserID, b)
-		}
+		h.NotificationService.Notify(r.Context(), post.UserID, identity.ID, identity.Username, models.TargetPost, postID, models.NotificationTypeComment)
 	}
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -157,5 +140,3 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
-
-//--------------------------------------------------------------------------------------|

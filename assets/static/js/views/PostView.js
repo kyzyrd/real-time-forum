@@ -1,6 +1,7 @@
 import { API } from '../api.js';
 import { state } from '../state.js';
 import { escapeHTML, formatDate } from '../utils.js';
+import { Toast } from '../components/Toast.js';
 
 export const PostView = {
     async render(id) {
@@ -64,7 +65,7 @@ export const PostView = {
                     await API.createComment({ post_id: parseInt(id), body });
                     window.dispatchEvent(new Event('popstate'));
                 } catch (err) {
-                    alert(err.message);
+                    Toast.show(err.message, 'error');
                 }
             };
 
@@ -83,7 +84,7 @@ export const PostView = {
                         await API.vote(targetId, targetType, value);
                         window.dispatchEvent(new Event('popstate'));
                     } catch (err) {
-                        alert(err.message);
+                        Toast.show(err.message, 'error');
                     }
                 };
             });
@@ -96,7 +97,7 @@ export const PostView = {
                         await API.deletePost(btn.dataset.id);
                         window.location.href = '/';
                     } catch (err) {
-                        alert(err.message);
+                        Toast.show(err.message, 'error');
                     }
                 };
             });
@@ -109,11 +110,10 @@ export const PostView = {
                         await API.deleteComment(btn.dataset.id);
                         window.dispatchEvent(new Event('popstate'));
                     } catch (err) {
-                        alert(err.message);
+                        Toast.show(err.message, 'error');
                     }
                 };
             });
-
             container.querySelectorAll('.report-content').forEach(btn => {
                 btn.onclick = async (e) => {
                     e.preventDefault();
@@ -122,10 +122,55 @@ export const PostView = {
                     const description = prompt('Additional details (optional):') || '';
                     try {
                         await API.reportContent(btn.dataset.id, btn.dataset.type, reason, description);
-                        alert('Report submitted. Thank you.');
+                        Toast.show('Report submitted. Thank you.', 'success');
                     } catch (err) {
-                        alert(err.message);
+                        Toast.show(err.message, 'error');
                     }
+                };
+            });
+
+            container.querySelectorAll('.reply-link').forEach(btn => {
+                btn.onclick = (e) => {
+                    e.preventDefault();
+                    const commentId = btn.dataset.id;
+                    const replyContainer = container.querySelector(`#reply-container-${commentId}`);
+
+                    if (replyContainer.innerHTML) {
+                        replyContainer.innerHTML = '';
+                        return;
+                    }
+
+                    // Remove any other open reply forms first for better UX
+                    container.querySelectorAll('.reply-container').forEach(c => c.innerHTML = '');
+
+                    replyContainer.innerHTML = `
+                        <form class="hn-form reply-form">
+                            <textarea name="body" required maxlength="1250" class="form-input comment-textarea" placeholder="reply to this comment..."></textarea>
+                            <div class="form-actions">
+                                <button type="submit" class="button primary-button">reply</button>
+                                <button type="button" class="button cancel-reply">cancel</button>
+                            </div>
+                        </form>
+                    `;
+
+                    replyContainer.querySelector('.cancel-reply').onclick = () => {
+                        replyContainer.innerHTML = '';
+                    };
+
+                    replyContainer.querySelector('form').onsubmit = async (se) => {
+                        se.preventDefault();
+                        const body = new FormData(se.target).get('body');
+                        try {
+                            await API.createComment({
+                                post_id: parseInt(id),
+                                parent_id: parseInt(commentId),
+                                body
+                            });
+                            window.dispatchEvent(new Event('popstate'));
+                        } catch (err) {
+                            Toast.show(err.message, 'error');
+                        }
+                    };
                 };
             });
 
@@ -157,8 +202,10 @@ export const PostView = {
 
                             ${(isOwner || isPrivileged) ? `<span class="separator">|</span> <a href="#" class="nav-link delete-comment" data-id="${c.id}">delete</a>` : ''}
                             ${user ? `<span class="separator">|</span> <a href="#" class="nav-link report-content" data-id="${c.id}" data-type="comment">report</a>` : ''}
+                            ${user ? `<span class="separator">|</span> <a href="#" class="nav-link reply-link" data-id="${c.id}">reply</a>` : ''}
                         </div>
                         <div class="comment-body">${escapeHTML(c.body)}</div>
+                        <div class="reply-container" id="reply-container-${c.id}"></div>
                     </div>
                 </div>
             `;
