@@ -49,7 +49,7 @@ func TestAuthRepository(t *testing.T) {
 	db := setupTestDB(t)
 	defer db.Close()
 
-	repo := NewRepository(db)
+	repo := NewRepository(db, NewHasher())
 	ctx := context.Background()
 
 	t.Run("Register and Login", func(t *testing.T) {

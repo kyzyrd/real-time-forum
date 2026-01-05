@@ -5,7 +5,6 @@ package moderator
 import (
 	"errors"
 	"forum/internal/models"
-	"forum/internal/utils"
 	"forum/internal/web"
 	"net/http"
 )
@@ -44,14 +43,14 @@ func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
 	targetType := r.FormValue("target_type")
-	targetID, err := utils.ParseInt(r.FormValue("target_id"))
-	if err != nil {
+	targetID := web.FormInt(r, "target_id", 0)
+	if targetID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid target ID")}
 	}
 	reason := r.FormValue("reason")
 	description := r.FormValue("description")
 
-	err = h.Repo.CreateReport(r.Context(), identity.ID, targetID, targetType, reason, description)
+	err := h.Repo.CreateReport(r.Context(), identity.ID, targetID, targetType, reason, description)
 	if err != nil {
 		return err
 	}

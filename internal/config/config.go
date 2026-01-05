@@ -156,7 +156,8 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 
 	chatRepo := websocket.NewChatRepository(db)
 	notificationsRepo := notifications.NewRepository(db)
-	authRepo := auth.NewRepository(db)
+	hasher := auth.NewHasher()
+	authRepo := auth.NewRepository(db, hasher)
 	hub := websocket.NewHub(chatRepo, notificationsRepo, authRepo)
 
 	return &Container{

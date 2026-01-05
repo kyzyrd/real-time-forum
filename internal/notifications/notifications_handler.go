@@ -5,7 +5,6 @@ package notifications
 import (
 	"errors"
 	"forum/internal/models"
-	"forum/internal/utils"
 	"forum/internal/web"
 	"net/http"
 )
@@ -21,7 +20,14 @@ type Handler struct {
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
-	limit, offset := web.GetLimitOffset(r)
+	limit := web.QueryInt(r, "limit", web.DefaultLimit)
+	if limit > web.MaxLimit {
+		limit = web.MaxLimit
+	}
+	offset := web.QueryInt(r, "offset", 0)
+	if offset < 0 {
+		offset = 0
+	}
 
 	notifications, err := h.Repo.GetUserNotifications(r.Context(), identity.ID, limit, offset)
 	if err != nil {
@@ -54,8 +60,8 @@ func (h *Handler) GetUnreadCountHandler(w http.ResponseWriter, r *http.Request) 
 func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
-	notificationID, err := utils.ParseInt(r.FormValue("notification_id"))
-	if err != nil || notificationID == 0 {
+	notificationID := web.FormInt(r, "notification_id", 0)
+	if notificationID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid notification ID")}
 	}
 

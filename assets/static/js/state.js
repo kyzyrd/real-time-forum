@@ -73,12 +73,14 @@ export const state = {
         }
 
         if (this.activeChat !== otherUserId && msg.sender_id !== this.user?.id) {
-            // Add to notifications if it's not the active chat
-            this.notifications.push({
-                type: 'new_message',
-                user_id: otherUserId,
-                username: msg.username
-            });
+            // Check if we already have a notification for this user
+            if (!this.notifications.find(n => n.type === 'new_message' && n.user_id === otherUserId)) {
+                this.notifications.push({
+                    type: 'new_message',
+                    user_id: otherUserId,
+                    username: msg.username
+                });
+            }
         }
 
         this.notify();

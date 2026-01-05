@@ -9,11 +9,34 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-
 	"forum/internal/models"
 	"forum/internal/validator"
+
+	"golang.org/x/crypto/bcrypt"
 )
+
+//--------------------------------------------------------------------------------------|
+
+// Hasher defines the interface for password hashing and comparison.
+type Hasher interface {
+	Hash(password string) (string, error)
+	Compare(hash, password string) error
+}
+
+type bcryptHasher struct{}
+
+func (bh *bcryptHasher) Hash(password string) (string, error) {
+	h, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	return string(h), err
+}
+
+func (bh *bcryptHasher) Compare(hash, password string) error {
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+}
+
+func NewHasher() Hasher {
+	return &bcryptHasher{}
+}
 
 //--------------------------------------------------------------------------------------|
 
@@ -37,17 +60,18 @@ type Repository interface {
 //--------------------------------------------------------------------------------------|
 
 type sqlRepository struct {
-	db *sql.DB
+	db     *sql.DB
+	hasher Hasher
 }
 
-func NewRepository(db *sql.DB) Repository {
-	return &sqlRepository{db: db}
+func NewRepository(db *sql.DB, hasher Hasher) Repository {
+	return &sqlRepository{db: db, hasher: hasher}
 }
 
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := r.hasher.Hash(password)
 	if err != nil {
 		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
@@ -118,7 +142,7 @@ func (r *sqlRepository) Login(ctx context.Context, email, password string) (*mod
 		return nil, validator.ErrInvalidCredentials
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash.String), []byte(password)); err != nil {
+	if err := r.hasher.Compare(passwordHash.String, password); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return nil, validator.ErrInvalidCredentials
 		}
@@ -269,12 +293,12 @@ func (r *sqlRepository) UpdateProfile(ctx context.Context, userID int, req *mode
 	args = append(args, req.Email, req.FirstName, req.LastName, req.Age, req.Gender)
 
 	if req.Password != "" {
-		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		hash, err := r.hasher.Hash(req.Password)
 		if err != nil {
 			return nil, fmt.Errorf("failed to hash password: %w", err)
 		}
 		query += ", password_hash = ?"
-		args = append(args, string(hash))
+		args = append(args, hash)
 	}
 
 	query += " WHERE id = ?"

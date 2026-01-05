@@ -38,15 +38,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
-
-	if r.Method == http.MethodGet {
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
-	}
-
-	if err := r.ParseForm(); err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
-	}
-
 	name := r.FormValue("name")
 	if err := validator.ValidateCategoryName(name); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}

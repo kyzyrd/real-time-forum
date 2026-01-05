@@ -67,12 +67,12 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) error {
-	targetUserID, err := utils.ParseInt(r.FormValue("user_id"))
-	if err != nil || targetUserID == 0 {
+	targetUserID := web.FormInt(r, "user_id", 0)
+	if targetUserID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid user ID")}
 	}
 
-	err = h.Repo.UpdateUserRole(r.Context(), targetUserID, models.RoleModerator)
+	err := h.Repo.UpdateUserRole(r.Context(), targetUserID, models.RoleModerator)
 	if err != nil {
 		return err
 	}
@@ -125,8 +125,8 @@ func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
 
 		// If accepted, we should also reject the reported content
 		targetType := r.FormValue("target_type")
-		targetID, err := utils.ParseInt(r.FormValue("target_id"))
-		if err != nil {
+		targetID := web.FormInt(r, "target_id", 0)
+		if targetID == 0 {
 			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid target ID")}
 		}
 
@@ -152,8 +152,8 @@ func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) handleContentStatus(w http.ResponseWriter, r *http.Request, idParam string, action func(context.Context, int) error) error {
-	id, err := utils.ParseInt(r.FormValue(idParam))
-	if err != nil || id == 0 {
+	id := web.FormInt(r, idParam, 0)
+	if id == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid ID")}
 	}
 	if err := action(r.Context(), id); err != nil {

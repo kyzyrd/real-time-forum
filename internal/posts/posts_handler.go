@@ -33,7 +33,15 @@ type Handler struct {
 
 func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
-	limit, offset := web.GetLimitOffset(r)
+	limit := web.QueryInt(r, "limit", web.DefaultLimit)
+	if limit > web.MaxLimit {
+		limit = web.MaxLimit
+	}
+	offset := web.QueryInt(r, "offset", 0)
+	if offset < 0 {
+		offset = 0
+	}
+
 	categoryIDs := h.parseFilterCategoryIDs(r)
 	filter := r.URL.Query().Get("filter")
 
@@ -69,7 +77,7 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request) error {
-	postID, err := web.ExtractIDFromPath(r.URL.Path, web.SegmentPost)
+	postID, err := web.RouteInt(r, web.SegmentPost)
 	if err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
@@ -147,7 +155,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
-	postID, err := web.ExtractIDFromPath(r.URL.Path, web.SegmentPostEdit)
+	postID, err := web.RouteInt(r, web.SegmentPostEdit)
 	if err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}

@@ -50,6 +50,9 @@ func TestRegisterRoutes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(tt.method, tt.path, nil)
+			if tt.path == "/posts" || tt.path == "/login" {
+				req.Header.Set("Accept", "application/json")
+			}
 			w := httptest.NewRecorder()
 
 			handler.ServeHTTP(w, req)

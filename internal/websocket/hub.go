@@ -121,22 +121,9 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 		return
 	}
 
-	// Prepare payload for delivery
-	payload := map[string]interface{}{
-		"type": "private_message",
-		"data": msg,
-	}
-	b, err := json.Marshal(payload)
-	if err != nil {
-		log.Printf("Failed to marshal message payload: %v", err)
-		return
-	}
-
-	// Send to receiver
-	h.SendToUser(data.ReceiverID, b)
-
-	// Send echo to sender
-	h.SendToUser(wsMsg.Sender, b)
+	// Send to receiver and sender
+	h.sendJSON(data.ReceiverID, "private_message", msg)
+	h.sendJSON(wsMsg.Sender, "private_message", msg)
 }
 
 func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
@@ -151,6 +138,9 @@ func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
 		}
 	}
 
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
 	update := map[string]interface{}{
 		"type": "status_update",
 		"data": map[string]interface{}{
@@ -160,15 +150,26 @@ func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
 		},
 	}
 	b, _ := json.Marshal(update)
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+
 	for _, client := range h.clients {
 		select {
 		case client.send <- b:
 		default:
-			// Client's buffer is full, they are likely a slow client or disconnected.
 		}
 	}
+}
+
+func (h *Hub) sendJSON(userID int, msgType string, data interface{}) {
+	payload := map[string]interface{}{
+		"type": msgType,
+		"data": data,
+	}
+	b, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("Failed to marshal %s: %v", msgType, err)
+		return
+	}
+	h.SendToUser(userID, b)
 }
 
 func (h *Hub) SendToUser(userID int, message []byte) {

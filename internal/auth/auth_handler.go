@@ -39,46 +39,40 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
-	switch r.Method {
-	case http.MethodGet:
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
-	case http.MethodPost:
-		if r.Header.Get("Content-Type") == "application/json" {
-			var req struct {
-				Email     string `json:"email"`
-				Username  string `json:"username"`
-				Password  string `json:"password"`
-				Age       int    `json:"age"`
-				Gender    string `json:"gender"`
-				FirstName string `json:"first_name"`
-				LastName  string `json:"last_name"`
-			}
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid JSON")}
-			}
-
-			user, err := h.Repo.Register(r.Context(), req.Email, req.Username, req.Password, req.Age, req.Gender, req.FirstName, req.LastName)
-			if err != nil {
-				code := http.StatusInternalServerError
-				if errors.Is(err, validator.ErrUserAlreadyExists) {
-					code = http.StatusConflict
-				}
-				web.JSONResponse(w, code, map[string]string{"error": err.Error()})
-				return nil
-			}
-
-			session, err := h.Sessions.CreateSession(r.Context(), user.ID)
-			if err != nil {
-				return err
-			}
-			SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
-			web.JSONResponse(w, http.StatusCreated, user)
-			return nil
-		}
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Content-Type must be application/json")}
-	default:
+	if r.Method != http.MethodPost {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
 	}
+
+	var req struct {
+		Email     string `json:"email"`
+		Username  string `json:"username"`
+		Password  string `json:"password"`
+		Age       int    `json:"age"`
+		Gender    string `json:"gender"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
+	}
+	if err := web.ParseJSON(r, &req); err != nil {
+		return err
+	}
+
+	user, err := h.Repo.Register(r.Context(), req.Email, req.Username, req.Password, req.Age, req.Gender, req.FirstName, req.LastName)
+	if err != nil {
+		code := http.StatusInternalServerError
+		if errors.Is(err, validator.ErrUserAlreadyExists) {
+			code = http.StatusConflict
+		}
+		web.JSONResponse(w, code, map[string]string{"error": err.Error()})
+		return nil
+	}
+
+	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
+	if err != nil {
+		return err
+	}
+	SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
+	web.JSONResponse(w, http.StatusCreated, user)
+	return nil
 }
 
 //--------------------------------------------------------------------------------------|
@@ -90,37 +84,31 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
-	switch r.Method {
-	case http.MethodGet:
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
-	case http.MethodPost:
-		if r.Header.Get("Content-Type") == "application/json" {
-			var req struct {
-				Email    string `json:"email"`
-				Password string `json:"password"`
-			}
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid JSON")}
-			}
-
-			user, err := h.Repo.Login(r.Context(), req.Email, req.Password)
-			if err != nil {
-				web.JSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "Invalid credentials"})
-				return nil
-			}
-
-			session, err := h.Sessions.CreateSession(r.Context(), user.ID)
-			if err != nil {
-				return err
-			}
-			SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
-			web.JSONResponse(w, http.StatusOK, user)
-			return nil
-		}
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Content-Type must be application/json")}
-	default:
+	if r.Method != http.MethodPost {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
 	}
+
+	var req struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := web.ParseJSON(r, &req); err != nil {
+		return err
+	}
+
+	user, err := h.Repo.Login(r.Context(), req.Email, req.Password)
+	if err != nil {
+		web.JSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "Invalid credentials"})
+		return nil
+	}
+
+	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
+	if err != nil {
+		return err
+	}
+	SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
+	web.JSONResponse(w, http.StatusOK, user)
+	return nil
 }
 
 //--------------------------------------------------------------------------------------|
