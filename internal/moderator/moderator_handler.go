@@ -54,11 +54,14 @@ func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
 	targetType := r.FormValue("target_type")
-	targetID := utils.ParseInt(r.FormValue("target_id"))
+	targetID, err := utils.ParseInt(r.FormValue("target_id"))
+	if err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid target ID")}
+	}
 	reason := r.FormValue("reason")
 	description := r.FormValue("description")
 
-	err := h.Repo.CreateReport(r.Context(), identity.ID, targetID, targetType, reason, description)
+	err = h.Repo.CreateReport(r.Context(), identity.ID, targetID, targetType, reason, description)
 	if err != nil {
 		return err
 	}

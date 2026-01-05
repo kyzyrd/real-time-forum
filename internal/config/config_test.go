@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"database/sql"
 	"os"
 	"path/filepath"
@@ -222,7 +223,7 @@ func TestSetup_InvalidDBPath(t *testing.T) {
 	os.Setenv("SCHEMA_PATH", "/invalid/schema.sql")
 	defer os.Clearenv()
 
-	_, _, err := Setup()
+	_, _, err := Setup(context.Background())
 
 	if err == nil {
 		t.Fatal("Setup error = nil, want error for invalid DB path")

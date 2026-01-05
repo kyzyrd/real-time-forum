@@ -8,16 +8,17 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 
 *   **Core Engine:** Go (Golang) 1.24+
 *   **Framework:** Standard Library (`net/http`) — zero external web frameworks for maximum performance.
+*   **Real-time:** WebSocket Hub for instant private messaging and notifications.
 *   **Storage:** SQLite3 with sophisticated schema constraints and CGO-enabled drivers.
-*   **Architecture:** **Clean Architecture** with a strict Repository Pattern to decouple database operations from HTTP handlers.
-*   **UI/UX:** Vanilla CSS with a modular design system (Reset, Typography, Components, Forms).
+*   **Architecture:** **Single Page Application (SPA)** with a Go backend.
+*   **UI/UX:** Vanilla JavaScript with a custom router and component-based view system. Scoped CSS with a modular design system (Reset, Typography, Components, Forms).
 *   **Security:** 
     *   Industry-standard `bcrypt` for cryptographic password hashing.
     *   Database-backed session management with UTC-accurate expiration.
     *   **Tiered RBAC (Role-Based Access Control):** Granular permissions for Admins, Moderators, and Users.
     *   **OAuth2 Integration:** Seamless login via Google and GitHub.
     *   **Hardened HTTPS:** Mandatory TLS/SSL with HSTS (Strict-Transport-Security).
-    *   **Rate Limiting:** Sliding-window rate limiter to prevent brute-force and DoS attacks.
+    *   **Rate Limiting:** Fixed-window rate limiter to prevent brute-force and DoS attacks.
     *   **Secure Headers:** CSP, XSS-Protection, and X-Frame-Options enforced.
 
 ---
@@ -27,16 +28,18 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 The codebase follows a modular, package-based architecture designed for high maintainability and definitive separation of concerns.
 
 ```text
-forum/
-├── assets/          # Templates, Static files, Database & Schema
+real-time-forum/
+├── assets/          # Templates, Static files (SPA logic), Database & Schema
+│   ├── static/      # JavaScript components, views, and styles
+│   └── templates/   # Go HTML templates (Server-side & SPA layout)
 ├── certs/           # SSL Certificates
 ├── cmd/             # Application entrypoints (main.go)
-├── internal/        # Private application code (business logic)
+├── internal/        # Private Go application code (business logic)
 ├── .env             # Environment configuration
+├── package.json     # Node.js dependencies and scripts
+├── vitest.config.js # Frontend testing configuration
 ├── go.mod           # Go module definition
-├── go.sum           # Go dependencies checksum
 ├── Dockerfile       # Containerization setup
-├── runserver.sh     # Docker development automation script
 └── README.md        # Documentation
 ```
 
@@ -56,6 +59,10 @@ erDiagram
         string role
         string google_id
         string github_id
+        int age
+        string gender
+        string first_name
+        string last_name
         datetime created_at
     }
     SESSIONS {
@@ -197,6 +204,32 @@ chmod +x runserver.sh
 
 ---
 
+## Testing
+
+The project maintains high standards for both backend and frontend quality.
+
+### Backend (Go)
+Comprehensive unit and integration tests for repository and handler layers.
+```bash
+go test ./...
+```
+
+### Frontend (JavaScript/SPA)
+Unit tests for the SPA logic using **Vitest** and **JSDOM**.
+```bash
+# Install dependencies
+npm install
+
+# Run tests
+npm test
+
+# Generate coverage report
+npm run coverage
+```
+The coverage report is generated in the `coverage/` directory.
+
+---
+
 ## Features
 
 ### Secure Permission Engine
@@ -210,6 +243,7 @@ chmod +x runserver.sh
 *   **Community Reporting:** Integrated reporting system allowing users to flag inappropriate content for moderation.
 *   **Staff Dashboard:** Centralized hub for admins and moderators to approve content, promote users, and resolve reports.
 *   **Nested Discussions:** Deeply recursive comment engine with visual threading and depth limitations.
+*   **Real-time Chat:** Instant private messaging system between online users via WebSocket synchronization.
 
 ### Modern Minimalist Aesthetic
 *   **Scoped Styling:** Separation of concerns between component-level CSS and template structure.
@@ -217,7 +251,7 @@ chmod +x runserver.sh
 *   **User Feedback:** Dynamic error handling and standardized layout data passing.
 
 ### Advanced User Engagement
-*   **Engagement Notifications:** Users receive alerts for likes, dislikes, or comments on their content.
+*   **Real-time Notifications:** Users receive instant alerts for likes, dislikes, or comments on their content via WebSockets.
 *   **Activity Tracking:** Dedicated views for users to track their own interaction history.
 *   **Self-Correction:** Integrated editing and deletion tools for user-owned content.
 *   **Notification Center:** A central hub for managing unread notifications and quick navigation.

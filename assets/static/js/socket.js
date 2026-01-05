@@ -40,12 +40,7 @@ export const Socket = {
         switch (event.type) {
             case 'status_update':
                 const { user_id, online } = event.data;
-                if (online) {
-                    state.onlineUsers.add(user_id);
-                } else {
-                    state.onlineUsers.delete(user_id);
-                }
-                state.notify();
+                state.updateOnlineStatus(user_id, online);
                 break;
             case 'private_message':
                 state.addMessage(event.data);

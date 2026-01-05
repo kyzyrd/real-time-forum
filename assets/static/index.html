@@ -4,15 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FORUM</title>
+    <title>Real-Time Forum</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/x-icon" href="/static/img/favicon.ico">
     <link rel="stylesheet" href="/static/css/reset.css">
     <link rel="stylesheet" href="/static/css/layout.css">
-    <link rel="stylesheet" href="/static/css/error.css">
     <link rel="stylesheet" href="/static/css/typography.css">
     <link rel="stylesheet" href="/static/css/components.css">
     <link rel="stylesheet" href="/static/css/forms.css">
+    <link rel="stylesheet" href="/static/css/error.css">
     <link rel="stylesheet" href="/static/css/admin.css">
     <link rel="stylesheet" href="/static/css/chat.css">
 </head>
@@ -51,7 +51,7 @@
                         <a href="/register" class="nav-link login-info" data-link>register</a>
                     </span>
                     <span id="nav-user" class="hidden">
-                        <span id="nav-username" style="font-weight:bold; margin-right:5px;"></span>
+                        <span id="nav-username"></span>
                         <a href="#" id="btn-logout" class="nav-link login-info">logout</a>
                     </span>
                 </nav>
@@ -62,7 +62,7 @@
             <!-- Dynamic Content -->
         </main>
 
-        <aside id="chat-sidebar" class="hidden" style="padding: 10px; border-top: 1px dotted #ccc;">
+        <aside id="chat-sidebar" class="hidden">
             <!-- Real-time Chat sidebar integrated into layout -->
         </aside>
 

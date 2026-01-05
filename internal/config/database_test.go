@@ -66,7 +66,7 @@ func TestAddColumn(t *testing.T) {
 	}
 
 	t.Run("Add Simple Column", func(t *testing.T) {
-		err := addColumn(db, "test_table", "new_col")
+		err := addColumn(db, "test_table", "new_col", "TEXT")
 		if err != nil {
 			t.Errorf("addColumn() failed: %v", err)
 		}
@@ -79,7 +79,7 @@ func TestAddColumn(t *testing.T) {
 	})
 
 	t.Run("Add Column with Default", func(t *testing.T) {
-		err := addColumn(db, "test_table", "default_col", "some_default")
+		err := addColumn(db, "test_table", "default_col", "TEXT", "some_default")
 		if err != nil {
 			t.Errorf("addColumn() failed with default: %v", err)
 		}
@@ -99,14 +99,14 @@ func TestAddColumn(t *testing.T) {
 	})
 
 	t.Run("Idempotency", func(t *testing.T) {
-		err := addColumn(db, "test_table", "new_col")
+		err := addColumn(db, "test_table", "new_col", "TEXT")
 		if err != nil {
 			t.Errorf("addColumn() failed on second run (duplicate column): %v", err)
 		}
 	})
 
 	t.Run("Non-existent Table", func(t *testing.T) {
-		err := addColumn(db, "missing_table", "some_col")
+		err := addColumn(db, "missing_table", "some_col", "TEXT")
 		if err == nil {
 			t.Errorf("Expected error for non-existent table, got nil")
 		}

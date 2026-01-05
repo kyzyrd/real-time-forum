@@ -36,6 +36,11 @@ func Respond(w http.ResponseWriter, r *http.Request, ts *TemplateStore, template
 		return
 	}
 
+	if ts == nil || !ts.HasTemplate(templateName) {
+		http.ServeFile(w, r, filepath.Join(defaultStaticDir, "index.html"))
+		return
+	}
+
 	w.WriteHeader(code)
 	if err := ts.RenderTemplate(w, templateName, layoutData); err != nil {
 		log.Printf("[error] failed to render template %s: %v", templateName, err)
@@ -57,6 +62,8 @@ var (
 const (
 	DefaultLimit = 10
 	MaxLimit     = 100
+
+	MaxImageSize = 20 * 1024 * 1024
 
 	// Path segments for ID extraction
 	SegmentPost         = 2 // /posts/{id}
@@ -148,7 +155,15 @@ func NewTemplateStore(dir string) (*TemplateStore, error) {
 	if dir == "" {
 		dir = defaultTemplateDir
 	}
+
+	if _, err := os.Stat(dir); err != nil {
+		return nil, fmt.Errorf("template directory not found: %s", dir)
+	}
+
 	layout := filepath.Join(dir, "layout.html")
+	if _, err := os.Stat(layout); err != nil {
+		return nil, fmt.Errorf("layout template not found: %s", layout)
+	}
 
 	templates := map[string][]string{
 		"post.html":              {layout, filepath.Join(dir, "legacy", "post.html"), filepath.Join(dir, "legacy", "like_dislike.html"), filepath.Join(dir, "legacy", "comments.html")},
@@ -167,6 +182,19 @@ func NewTemplateStore(dir string) (*TemplateStore, error) {
 
 	parsed := make(map[string]*template.Template)
 	for name, files := range templates {
+		// Check if all files exist before trying to parse
+		missing := false
+		for _, f := range files {
+			if _, err := os.Stat(f); err != nil {
+				missing = true
+				break
+			}
+		}
+
+		if missing {
+			continue
+		}
+
 		t, err := template.ParseFiles(files...)
 		if err != nil {
 			return nil, err
@@ -175,6 +203,15 @@ func NewTemplateStore(dir string) (*TemplateStore, error) {
 	}
 
 	return &TemplateStore{templates: parsed}, nil
+}
+
+// HasTemplate checks if a template exists in the store.
+func (ts *TemplateStore) HasTemplate(name string) bool {
+	if ts == nil {
+		return false
+	}
+	_, ok := ts.templates[name]
+	return ok
 }
 
 //--------------------------------------------------------------------------------------|
@@ -243,7 +280,7 @@ func NotFound(w http.ResponseWriter, r *http.Request, ts *TemplateStore) {
 //--------------------------------------------------------------------------------------|
 
 func GetLimitOffset(r *http.Request) (int, int) {
-	limit := utils.ParseInt(r.URL.Query().Get("limit"))
+	limit, _ := utils.ParseInt(r.URL.Query().Get("limit"))
 
 	if limit <= 0 {
 		limit = DefaultLimit
@@ -252,7 +289,7 @@ func GetLimitOffset(r *http.Request) (int, int) {
 		limit = MaxLimit
 	}
 
-	offset := utils.ParseInt(r.URL.Query().Get("offset"))
+	offset, _ := utils.ParseInt(r.URL.Query().Get("offset"))
 
 	if offset < 0 {
 		offset = 0
@@ -269,9 +306,13 @@ func ExtractIDFromPath(path string, segmentIndex int) (int, error) {
 		return 0, errors.New("invalid URL structure")
 	}
 
-	id := utils.ParseInt(parts[segmentIndex])
+	id, err := utils.ParseInt(parts[segmentIndex])
+	if err != nil {
+		return 0, fmt.Errorf("invalid ID: %w", err)
+	}
+
 	if id == 0 {
-		return 0, errors.New("invalid ID")
+		return 0, errors.New("invalid ID: cannot be zero")
 	}
 
 	return id, nil
@@ -284,8 +325,6 @@ func ExtractIDFromPath(path string, segmentIndex int) (int, error) {
 // Saves the image to the uploads directory with a unique filename.
 // Returns the URL path to the uploaded image or an error.
 func HandleImageUpload(r *http.Request, userID int) (string, error) {
-	const maxFileSize = 20 * 1024 * 1024
-
 	file, header, err := r.FormFile("image")
 	if err != nil {
 		if errors.Is(err, http.ErrNotMultipart) {
@@ -295,7 +334,7 @@ func HandleImageUpload(r *http.Request, userID int) (string, error) {
 	}
 	defer file.Close()
 
-	if header.Size > maxFileSize {
+	if header.Size > MaxImageSize {
 		return "", validator.ErrImageTooBig
 	}
 

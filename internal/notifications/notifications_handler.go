@@ -62,8 +62,8 @@ func (h *Handler) GetUnreadCountHandler(w http.ResponseWriter, r *http.Request) 
 func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
-	notificationID := utils.ParseInt(r.FormValue("notification_id"))
-	if notificationID == 0 {
+	notificationID, err := utils.ParseInt(r.FormValue("notification_id"))
+	if err != nil || notificationID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid notification ID")}
 	}
 

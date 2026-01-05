@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"forum/internal/validator"
 	"net/http"
 	"net/http/httptest"
@@ -298,6 +299,71 @@ func TestHandler_Logout(t *testing.T) {
 		}
 		if !found {
 			t.Error("Session cookie not cleared after logout")
+		}
+	})
+}
+func TestHandler_Me(t *testing.T) {
+	t.Run("Unauthorized", func(t *testing.T) {
+		h, _, cleanup := setupTestHandler(t, nil)
+		defer cleanup()
+
+		req := httptest.NewRequest("GET", "/api/me", nil)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.Templates, h.Me)
+		wrapped(w, req)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("GET /api/me unauthorized status = %v, want %v", w.Code, http.StatusUnauthorized)
+		}
+	})
+
+	t.Run("Authorized Success", func(t *testing.T) {
+		mockRepo := &MockRepository{
+			GetByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
+				return &models.User{ID: 1, Username: "testuser"}, nil
+			},
+		}
+		h, _, cleanup := setupTestHandler(t, mockRepo)
+		defer cleanup()
+
+		req := httptest.NewRequest("GET", "/api/me", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+
+		wrapped := web.NewAppHandler(h.Templates, h.Me)
+		wrapped(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("GET /api/me success status = %v, want %v", w.Code, http.StatusOK)
+		}
+
+		var user models.User
+		json.NewDecoder(w.Body).Decode(&user)
+		if user.Username != "testuser" {
+			t.Errorf("Incorrect user returned: %s", user.Username)
+		}
+	})
+
+	t.Run("User Not Found", func(t *testing.T) {
+		mockRepo := &MockRepository{
+			GetByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
+				return nil, sql.ErrNoRows
+			},
+		}
+		h, _, cleanup := setupTestHandler(t, mockRepo)
+		defer cleanup()
+
+		req := httptest.NewRequest("GET", "/api/me", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+
+		wrapped := web.NewAppHandler(h.Templates, h.Me)
+		wrapped(w, req)
+
+		if w.Code != http.StatusNotFound {
+			t.Errorf("GET /api/me not found status = %v, want %v", w.Code, http.StatusNotFound)
 		}
 	})
 }

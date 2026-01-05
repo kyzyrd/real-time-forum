@@ -14,7 +14,7 @@ export const PostView = {
                 <div class="main-post-content post-detail-layout">
                     <div class="votelink-container detail-votelink">
                         <center>
-                            <a href="#" class="vote-button upvote ${post.user_like.Int64 === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
+                            <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
                         </center>
                     </div>
                     <div class="post-detail-main">
@@ -38,9 +38,9 @@ export const PostView = {
 
                         <div class="post-body">${escapeHTML(post.body)}</div>
 
-                        ${post.image_url.Valid ? `
+                        ${post.image_url ? `
                         <div class="post-image">
-                            <img src="${post.image_url.String}" alt="Post image">
+                            <img src="${post.image_url}" alt="Post image">
                         </div>` : ''}
 
                         <form id="comment-form" class="hn-form comment-create-form">
@@ -142,10 +142,10 @@ export const PostView = {
         return comments.map(c => {
             const isOwner = user && user.id === c.user_id;
             return `
-                <div class="comment-item" style="margin-left: ${c.depth * 40}px;">
+                <div class="comment-item" style="--depth: ${c.depth}">
                     <div class="votelink-container comment-votelink">
                         <center>
-                            <a href="#" class="vote-button upvote ${c.user_like.Int64 === 1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="1"></a>
+                            <a href="#" class="vote-button upvote ${c.user_like === 1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="1"></a>
                         </center>
                     </div>
                     <div class="comment-main">

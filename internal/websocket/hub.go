@@ -9,6 +9,10 @@ import (
 	"time"
 )
 
+const (
+	dbTimeout = 5 * time.Second
+)
+
 // Hub maintains the set of active clients and broadcasts messages to the clients.
 type Hub struct {
 	// Registered clients by UserID.
@@ -46,9 +50,17 @@ type wsMessage struct {
 	Data   json.RawMessage `json:"data"`
 }
 
-func (h *Hub) Run() {
+func (h *Hub) Run(ctx context.Context) {
 	for {
 		select {
+		case <-ctx.Done():
+			h.mu.Lock()
+			for _, client := range h.clients {
+				close(client.send)
+				delete(h.clients, client.UserID)
+			}
+			h.mu.Unlock()
+			return
 		case client := <-h.register:
 			h.mu.Lock()
 			h.clients[client.UserID] = client
@@ -93,11 +105,12 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 		Body       string `json:"body"`
 	}
 	if err := json.Unmarshal(wsMsg.Data, &data); err != nil {
+		log.Printf("HandlePrivateMessage unmarshal error: %v", err)
 		return
 	}
 
 	// Persist to database
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
 
 	msg, err := h.ChatRepo.SaveMessage(ctx, wsMsg.Sender, data.ReceiverID, data.Body)
@@ -111,7 +124,11 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 		"type": "private_message",
 		"data": msg,
 	}
-	b, _ := json.Marshal(payload)
+	b, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("Failed to marshal message payload: %v", err)
+		return
+	}
 
 	// Send to receiver
 	h.SendToUser(data.ReceiverID, b)

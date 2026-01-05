@@ -41,7 +41,7 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 	limit, offset := web.GetLimitOffset(r)
 	categoryIDs := parseCategoryIDs(r.URL.Query()["categories"])
-	if singleID := utils.ParseInt(r.URL.Query().Get("category")); singleID != 0 {
+	if singleID, err := utils.ParseInt(r.URL.Query().Get("category")); err == nil && singleID != 0 {
 		found := false
 		for _, id := range categoryIDs {
 			if id == singleID {
@@ -278,8 +278,8 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request) error {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
 
-	postID := utils.ParseInt(r.FormValue("post_id"))
-	if postID == 0 {
+	postID, err := utils.ParseInt(r.FormValue("post_id"))
+	if err != nil || postID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 
@@ -317,12 +317,15 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
 
-	targetID := utils.ParseInt(r.FormValue("target_id"))
-	if targetID == 0 {
+	targetID, err := utils.ParseInt(r.FormValue("target_id"))
+	if err != nil || targetID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid target ID")}
 	}
 	targetType := r.FormValue("target_type")
-	value := utils.ParseInt(r.FormValue("value"))
+	value, err := utils.ParseInt(r.FormValue("value"))
+	if err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid vote value")}
+	}
 
 	if value != 1 && value != -1 && value != 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid vote value")}
@@ -435,7 +438,7 @@ func (h *Handler) renderEditForm(w http.ResponseWriter, identity *models.UserIde
 func parseCategoryIDs(ids []string) []int {
 	result := make([]int, 0, len(ids))
 	for _, idStr := range ids {
-		if id := utils.ParseInt(idStr); id != 0 {
+		if id, err := utils.ParseInt(idStr); err == nil && id != 0 {
 			result = append(result, id)
 		}
 	}

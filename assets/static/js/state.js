@@ -27,6 +27,15 @@ export const state = {
         this.notify();
     },
 
+    updateOnlineStatus(userId, online) {
+        if (online) {
+            this.onlineUsers.add(userId);
+        } else {
+            this.onlineUsers.delete(userId);
+        }
+        this.notify();
+    },
+
     addMessage(msg) {
         // Determine which userId this message belongs to (sent to or received from)
         const otherUserId = msg.sender_id === this.user?.id ? msg.receiver_id : msg.sender_id;
@@ -70,5 +79,16 @@ export const state = {
     incrementUnreadCount() {
         this.unreadNotificationCount++;
         this.notify();
+    },
+
+    reset() {
+        this.user = null;
+        this.posts = [];
+        this.onlineUsers = new Set();
+        this.activeChat = null;
+        this.conversations = new Map();
+        this.notifications = [];
+        this.unreadNotificationCount = 0;
+        this.listeners = [];
     }
 };

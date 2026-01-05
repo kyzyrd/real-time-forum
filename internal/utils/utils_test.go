@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"context"
+	"forum/internal/models"
 	"os"
 	"testing"
 )
@@ -55,18 +57,23 @@ func TestGetIntEnv(t *testing.T) {
 
 func TestParseInt(t *testing.T) {
 	tests := []struct {
-		input    string
-		expected int
+		input     string
+		expected  int
+		expectErr bool
 	}{
-		{"123", 123},
-		{"-456", -456},
-		{"0", 0},
-		{"invalid", 0},
-		{"", 0},
+		{"123", 123, false},
+		{"-456", -456, false},
+		{"0", 0, false},
+		{"invalid", 0, true},
+		{"", 0, true},
 	}
 
 	for _, tt := range tests {
-		if val := ParseInt(tt.input); val != tt.expected {
+		val, err := ParseInt(tt.input)
+		if (err != nil) != tt.expectErr {
+			t.Errorf("ParseInt(%s) unexpected error status: %v", tt.input, err)
+		}
+		if val != tt.expected {
 			t.Errorf("ParseInt(%s) = %d, want %d", tt.input, val, tt.expected)
 		}
 	}
@@ -97,5 +104,37 @@ func TestLoadEnv(t *testing.T) {
 	}
 	if val := os.Getenv("KEY3"); val != "VALUE3" {
 		t.Errorf("KEY3 = %s, want VALUE3", val)
+	}
+
+	// Test non-existent file
+	err = LoadEnv("non_existent.env")
+	if err == nil {
+		t.Error("LoadEnv() expected error for non-existent file, got nil")
+	}
+}
+
+func TestGetUserID(t *testing.T) {
+	// Identity in context case
+	identity := &models.UserIdentity{ID: 42}
+	ctx := context.WithValue(context.Background(), models.UserKey, identity)
+	if id := GetUserID(ctx, nil, nil); id != 42 {
+		t.Errorf("GetUserID with identity context = %d, want 42", id)
+	}
+
+	// Empty context
+	if id := GetUserID(context.Background(), nil, nil); id != 0 {
+		t.Errorf("GetUserID with empty context = %d, want 0", id)
+	}
+}
+
+func TestIsLoggedIn(t *testing.T) {
+	identity := &models.UserIdentity{ID: 42}
+	ctx := context.WithValue(context.Background(), models.UserKey, identity)
+	if !IsLoggedIn(ctx, nil, nil) {
+		t.Error("IsLoggedIn expected true for user in context")
+	}
+
+	if IsLoggedIn(context.Background(), nil, nil) {
+		t.Error("IsLoggedIn expected false for empty context")
 	}
 }

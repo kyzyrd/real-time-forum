@@ -75,12 +75,12 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) error {
-	targetUserID := utils.ParseInt(r.FormValue("user_id"))
-	if targetUserID == 0 {
+	targetUserID, err := utils.ParseInt(r.FormValue("user_id"))
+	if err != nil || targetUserID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid user ID")}
 	}
 
-	err := h.Repo.UpdateUserRole(r.Context(), targetUserID, models.RoleModerator)
+	err = h.Repo.UpdateUserRole(r.Context(), targetUserID, models.RoleModerator)
 	if err != nil {
 		return err
 	}
@@ -125,10 +125,10 @@ func (h *Handler) RejectComment(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
-	reportID := utils.ParseInt(r.FormValue("report_id"))
+	reportID, err := utils.ParseInt(r.FormValue("report_id"))
 	action := r.FormValue("action") // "accept" or "dismiss"
 
-	if reportID == 0 {
+	if err != nil || reportID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid report ID")}
 	}
 
@@ -138,7 +138,10 @@ func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
 
 		// If accepted, we should also reject the reported content
 		targetType := r.FormValue("target_type")
-		targetID := utils.ParseInt(r.FormValue("target_id"))
+		targetID, err := utils.ParseInt(r.FormValue("target_id"))
+		if err != nil {
+			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid target ID")}
+		}
 
 		if targetType == models.TargetPost {
 			if err := h.PostsRepo.RejectPost(r.Context(), targetID); err != nil {
@@ -167,7 +170,10 @@ func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) handleContentStatus(w http.ResponseWriter, r *http.Request, idParam string, action func(context.Context, int) error) error {
-	id := utils.ParseInt(r.FormValue(idParam))
+	id, err := utils.ParseInt(r.FormValue(idParam))
+	if err != nil || id == 0 {
+		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid ID")}
+	}
 	if err := action(r.Context(), id); err != nil {
 		return err
 	}

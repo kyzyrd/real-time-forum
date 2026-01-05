@@ -2,8 +2,10 @@ export const API = {
     async request(url, options = {}) {
         const { params, ...fetchOptions } = options;
 
+        const isGetRequest = !fetchOptions.method || ['GET', 'HEAD'].includes(fetchOptions.method.toUpperCase());
+
         let finalUrl = url;
-        if (params) {
+        if (params && isGetRequest) {
             const query = new URLSearchParams();
             for (const [key, value] of Object.entries(params)) {
                 if (Array.isArray(value)) {
@@ -23,7 +25,20 @@ export const API = {
             ...fetchOptions.headers,
         };
 
-        if (fetchOptions.body && !(fetchOptions.body instanceof FormData)) {
+        if (params && !isGetRequest && !fetchOptions.body) {
+            const bodyParams = new URLSearchParams();
+            for (const [key, value] of Object.entries(params)) {
+                if (Array.isArray(value)) {
+                    value.forEach(v => bodyParams.append(key, v));
+                } else if (value !== undefined && value !== null && value !== '') {
+                    bodyParams.append(key, value);
+                }
+            }
+            fetchOptions.body = bodyParams.toString();
+            headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        }
+
+        if (fetchOptions.body && !(fetchOptions.body instanceof FormData) && !headers['Content-Type']) {
             headers['Content-Type'] = 'application/json';
         }
 
@@ -65,17 +80,8 @@ export const API = {
         return fetch('/logout', { method: 'POST' });
     },
 
-    async getPosts(params = {}) {
-        const query = new URLSearchParams();
-        for (const [key, value] of Object.entries(params)) {
-            if (Array.isArray(value)) {
-                value.forEach(v => query.append(key, v));
-            } else if (value !== undefined && value !== null && value !== '') {
-                query.append(key, value);
-            }
-        }
-        const queryString = query.toString();
-        return this.request(`/posts${queryString ? `?${queryString}` : ''}`);
+    getPosts(params = {}) {
+        return this.request('/posts', { params });
     },
 
     getPost(id) {
@@ -113,8 +119,7 @@ export const API = {
     markNotificationRead(id) {
         return this.request('/notifications/mark-read', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `notification_id=${id}`
+            params: { notification_id: id }
         });
     },
 
@@ -125,14 +130,15 @@ export const API = {
     },
 
     getMessages(userId, limit = 10, offset = 0) {
-        return this.request(`/api/messages?user_id=${userId}&limit=${limit}&offset=${offset}`);
+        return this.request('/api/messages', {
+            params: { user_id: userId, limit, offset }
+        });
     },
 
     vote(targetId, targetType, value) {
         return this.request('/likes', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `target_id=${targetId}&target_type=${targetType}&value=${value}`
+            params: { target_id: targetId, target_type: targetType, value }
         });
     },
 
@@ -143,48 +149,42 @@ export const API = {
     async approvePost(postId) {
         return this.request('/admin/posts/approve', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `post_id=${postId}`
+            params: { post_id: postId }
         });
     },
 
     async rejectPost(postId) {
         return this.request('/admin/posts/reject', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `post_id=${postId}`
+            params: { post_id: postId }
         });
     },
 
     async approveComment(commentId) {
         return this.request('/admin/comments/approve', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `comment_id=${commentId}`
+            params: { comment_id: commentId }
         });
     },
 
     async rejectComment(commentId) {
         return this.request('/admin/comments/reject', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `comment_id=${commentId}`
+            params: { comment_id: commentId }
         });
     },
 
     async resolveReport(reportId, action, targetType, targetId) {
         return this.request('/admin/reports/resolve', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `report_id=${reportId}&action=${action}&target_type=${targetType}&target_id=${targetId}`
+            params: { report_id: reportId, action, target_type: targetType, target_id: targetId }
         });
     },
 
     async promoteUser(userId) {
         return this.request('/admin/users/promote', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `user_id=${userId}`
+            params: { user_id: userId }
         });
     },
 
@@ -197,8 +197,7 @@ export const API = {
     async reportContent(targetId, targetType, reason, description) {
         return this.request('/report', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `target_id=${targetId}&target_type=${targetType}&reason=${reason}&description=${description}`
+            params: { target_id: targetId, target_type: targetType, reason, description }
         });
     },
 
@@ -207,32 +206,23 @@ export const API = {
     },
 
     async updatePost(id, data) {
-        const params = new URLSearchParams();
-        params.append('title', data.title);
-        params.append('body', data.body);
-        if (data.category_ids) {
-            data.category_ids.forEach(cid => params.append('category_ids', cid));
-        }
         return this.request(`/posts/edit/${id}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: params.toString()
+            params: data
         });
     },
 
     async deletePost(id) {
         return this.request('/posts/delete', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `post_id=${id}`
+            params: { post_id: id }
         });
     },
 
     async deleteComment(id) {
         return this.request('/comments/delete', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `comment_id=${id}`
+            params: { comment_id: id }
         });
     },
 

@@ -75,6 +75,10 @@ func GetUserID(ctx context.Context, r *http.Request, sm *sessions.SessionManager
 		return identity.ID
 	}
 
+	if r == nil {
+		return 0
+	}
+
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
 		return 0
@@ -95,9 +99,6 @@ func IsLoggedIn(ctx context.Context, r *http.Request, sm *sessions.SessionManage
 
 //--------------------------------------------------------------------------------------|
 
-func ParseInt(s string) int {
-	v, _ := strconv.Atoi(s)
-	return v
+func ParseInt(s string) (int, error) {
+	return strconv.Atoi(s)
 }
-
-//--------------------------------------------------------------------------------------|

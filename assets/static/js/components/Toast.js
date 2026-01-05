@@ -1,3 +1,5 @@
+import { escapeHTML } from '../utils.js';
+
 export const Toast = {
     show(message, type = 'info', duration = 5000) {
         let container = document.getElementById('toast-container');
@@ -10,7 +12,7 @@ export const Toast = {
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
         toast.innerHTML = `
-            <div class="toast-content">${this.escapeHTML(message)}</div>
+            <div class="toast-content">${escapeHTML(message)}</div>
             <button class="toast-close">&times;</button>
         `;
 
@@ -46,11 +48,5 @@ export const Toast = {
                 toast.parentNode.removeChild(toast);
             }
         });
-    },
-
-    escapeHTML(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
     }
 };

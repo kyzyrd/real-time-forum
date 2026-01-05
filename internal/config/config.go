@@ -3,6 +3,7 @@
 package config
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"forum/internal/admin"
@@ -18,6 +19,7 @@ import (
 	"forum/internal/websocket"
 	"log"
 	"net/http"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -29,6 +31,12 @@ const (
 	defaultDBPath     = "./assets/database/forum.db"
 	defaultSchemaPath = "./assets/database/schema.sql"
 	DefaultStaticDir  = "./assets/static/"
+
+	ReadTimeout     = 15 * time.Second
+	WriteTimeout    = 15 * time.Second
+	IdleTimeout     = 60 * time.Second
+	ShutdownTimeout = 5 * time.Second
+	DatabaseTimeout = 5 * time.Second
 )
 
 //--------------------------------------------------------------------------------------|
@@ -75,7 +83,7 @@ type appConfig struct {
 
 //--------------------------------------------------------------------------------------|
 
-func Setup() (*Config, http.Handler, error) {
+func Setup(ctx context.Context) (*Config, http.Handler, error) {
 	appCfg := loadAppConfig()
 
 	db, err := initDB(appCfg.DBPath, appCfg.SchemaPath)
@@ -93,7 +101,7 @@ func Setup() (*Config, http.Handler, error) {
 	handler := RegisterRoutes(mux, container)
 
 	// Start WebSocket Hub
-	go container.Hub.Run()
+	go container.Hub.Run(ctx)
 
 	cfg := &Config{
 		DB:       db,
@@ -109,9 +117,6 @@ func Setup() (*Config, http.Handler, error) {
 
 func loadAppConfig() appConfig {
 	_ = utils.LoadEnv(".env")
-	// if cwd, err := os.Getwd(); err == nil {
-	// 	log.Printf("[server] working directory: %s", cwd)
-	// }
 
 	return appConfig{
 		Port:        utils.GetIntEnv("PORT", defaultPort),
@@ -128,7 +133,6 @@ func loadAppConfig() appConfig {
 //--------------------------------------------------------------------------------------|
 
 func initDB(dbPath, schemaPath string) (*sql.DB, error) {
-	// log.Printf("[database] opening connection to: %s", dbPath)
 	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %v", err)

@@ -2,36 +2,24 @@ import { Router } from './router.js';
 import { API } from './api.js';
 import { state } from './state.js';
 import { Socket } from './socket.js';
-import { LoginView, RegisterView } from './views/AuthViews.js';
-import { PostsView } from './views/PostsView.js';
-import { PostView } from './views/PostView.js';
 import { ChatSidebar } from './views/ChatSidebar.js';
 
-import { NotificationsView } from './views/NotificationsView.js';
-
-import { CreatePostView } from './views/CreatePostView.js';
-import { AdminDashboardView } from './views/AdminDashboardView.js';
-import { ModeratorRequestView } from './views/ModeratorRequestView.js';
-import { EditPostView } from './views/EditPostView.js';
-
 async function init() {
-    console.log('SPA Initializing...');
-
     const routes = {
-        '/': () => PostsView.render(),
-        '/login': () => LoginView.render(),
-        '/register': () => RegisterView.render(),
-        '/posts/create': () => CreatePostView.render(),
-        '/posts/edit/:id': (id) => EditPostView.render(id),
-        '/posts/:id': (id) => PostView.render(id),
-        '/notifications': () => NotificationsView.render(),
-        '/admin': () => AdminDashboardView.render(),
-        '/moderator/request': () => ModeratorRequestView.render(),
+        '/': async () => (await import('./views/PostsView.js')).PostsView.render(),
+        '/login': async () => (await import('./views/AuthViews.js')).LoginView.render(),
+        '/register': async () => (await import('./views/AuthViews.js')).RegisterView.render(),
+        '/posts/create': async () => (await import('./views/CreatePostView.js')).CreatePostView.render(),
+        '/posts/edit/:id': async (id) => (await import('./views/EditPostView.js')).EditPostView.render(id),
+        '/posts/:id': async (id) => (await import('./views/PostView.js')).PostView.render(id),
+        '/notifications': async () => (await import('./views/NotificationsView.js')).NotificationsView.render(),
+        '/admin': async () => (await import('./views/AdminDashboardView.js')).AdminDashboardView.render(),
+        '/moderator/request': async () => (await import('./views/ModeratorRequestView.js')).ModeratorRequestView.render(),
     };
 
     const router = new Router(routes);
 
-    state.subscribe(async () => {
+    const updateUI = async () => {
         const navGuest = document.getElementById('nav-guest');
         const navUser = document.getElementById('nav-user');
         const navUserLinks = document.getElementById('nav-user-links');
@@ -39,6 +27,7 @@ async function init() {
         const navAdmin = document.getElementById('nav-admin');
         const navModRequest = document.getElementById('nav-mod-request');
         const unreadBadge = document.getElementById('unread-count');
+        const chatContainer = document.getElementById('active-chat-container');
 
         if (state.user) {
             navGuest?.classList.add('hidden');
@@ -46,34 +35,31 @@ async function init() {
             navUserLinks?.classList.remove('hidden');
             if (navUsername) navUsername.textContent = state.user.username;
 
-            // Role-based visibility
             if (navAdmin) {
-                if (state.user.role === 'admin' || state.user.role === 'moderator') {
-                    navAdmin.classList.remove('hidden');
-                } else {
-                    navAdmin.classList.add('hidden');
-                }
+                const isStaff = state.user.role === 'admin' || state.user.role === 'moderator';
+                navAdmin.classList.toggle('hidden', !isStaff);
             }
             if (navModRequest) {
-                if (state.user.role === 'user') {
-                    navModRequest.classList.remove('hidden');
-                } else {
-                    navModRequest.classList.add('hidden');
-                }
+                navModRequest.classList.toggle('hidden', state.user.role !== 'user');
             }
 
             if (unreadBadge) {
-                if (state.unreadNotificationCount > 0) {
-                    unreadBadge.textContent = state.unreadNotificationCount;
-                    unreadBadge.classList.remove('hidden');
-                } else {
-                    unreadBadge.classList.add('hidden');
-                }
+                const hasUnread = state.unreadNotificationCount > 0;
+                unreadBadge.classList.toggle('hidden', !hasUnread);
+                if (hasUnread) unreadBadge.textContent = state.unreadNotificationCount;
             }
 
             Socket.connect();
             ChatSidebar.render();
-            renderChat();
+
+            if (state.activeChat) {
+                const { ChatView } = await import('./views/ChatView.js');
+                const content = await ChatView.render();
+                chatContainer.innerHTML = '';
+                if (content) chatContainer.appendChild(content);
+            } else {
+                chatContainer.innerHTML = '';
+            }
         } else {
             navGuest?.classList.remove('hidden');
             navUser?.classList.add('hidden');
@@ -82,9 +68,11 @@ async function init() {
             navModRequest?.classList.add('hidden');
             Socket.disconnect();
             ChatSidebar.render();
-            renderChat();
+            chatContainer.innerHTML = '';
         }
-    });
+    };
+
+    state.subscribe(updateUI);
 
     const fetchInitialData = async () => {
         if (!state.user) {
@@ -92,7 +80,6 @@ async function init() {
                 const user = await API.getMe();
                 state.setUser(user);
             } catch (err) {
-                // Not logged in, that's fine
                 return;
             }
         }
@@ -121,25 +108,12 @@ async function init() {
         router.navigateTo('/');
     });
 
-    router.handleRoute();
-    fetchInitialData();
-
     window.addEventListener('unauthorized', () => {
         router.navigateTo('/login');
     });
 
-    const chatContainer = document.getElementById('active-chat-container');
-    const renderChat = async () => {
-        if (state.activeChat) {
-            const chatView = await import('./views/ChatView.js').then(m => m.ChatView);
-            const content = await chatView.render();
-            chatContainer.innerHTML = '';
-            if (content) chatContainer.appendChild(content);
-        } else {
-            chatContainer.innerHTML = '';
-        }
-    };
-    init.renderChat = renderChat; // Attach for usage in listener
+    router.handleRoute();
+    fetchInitialData();
 }
 
 document.addEventListener('DOMContentLoaded', init);

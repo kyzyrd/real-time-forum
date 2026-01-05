@@ -20,37 +20,37 @@ func Migrate(db *sql.DB, schemaPath string) error {
 		return err
 	}
 
-	if err := addColumn(db, "users", "google_id"); err != nil {
+	if err := addColumn(db, "users", "google_id", "TEXT"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "users", "github_id"); err != nil {
+	if err := addColumn(db, "users", "github_id", "TEXT"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "users", "age"); err != nil {
+	if err := addColumn(db, "users", "age", "INTEGER"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "users", "gender"); err != nil {
+	if err := addColumn(db, "users", "gender", "TEXT"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "users", "first_name"); err != nil {
+	if err := addColumn(db, "users", "first_name", "TEXT"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "users", "last_name"); err != nil {
+	if err := addColumn(db, "users", "last_name", "TEXT"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "posts", "image_url"); err != nil {
+	if err := addColumn(db, "posts", "image_url", "TEXT"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "posts", "approval_status", "pending"); err != nil {
+	if err := addColumn(db, "posts", "approval_status", "TEXT", "pending"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "posts", "approved", "0"); err != nil {
+	if err := addColumn(db, "posts", "approved", "INTEGER", "0"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "comments", "approval_status", "pending"); err != nil {
+	if err := addColumn(db, "comments", "approval_status", "TEXT", "pending"); err != nil {
 		return err
 	}
-	if err := addColumn(db, "comments", "approved", "0"); err != nil {
+	if err := addColumn(db, "comments", "approved", "INTEGER", "0"); err != nil {
 		return err
 	}
 
@@ -64,10 +64,10 @@ func Migrate(db *sql.DB, schemaPath string) error {
 
 //--------------------------------------------------------------------------------------|
 
-func addColumn(db *sql.DB, table, column string, defaultValue ...string) error {
-	query := fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s TEXT", table, column)
+func addColumn(db *sql.DB, table, column, colType string, defaultValue ...string) error {
+	query := fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, colType)
 	if len(defaultValue) > 0 {
-		query = fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s TEXT NOT NULL DEFAULT '%s'", table, column, defaultValue[0])
+		query = fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s NOT NULL DEFAULT '%s'", table, column, colType, defaultValue[0])
 	}
 	_, err := db.Exec(query)
 	if err != nil {

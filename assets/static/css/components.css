@@ -72,20 +72,8 @@
     display: none;
 }
 
-.comment-depth-1 {
-    margin-left: 20px;
-}
-
-.comment-depth-2 {
-    margin-left: 40px;
-}
-
-.comment-depth-3 {
-    margin-left: 60px;
-}
-
-.comment-depth-4 {
-    margin-left: 80px;
+.comment-item {
+    margin-left: calc(var(--depth, 0) * 20px);
 }
 
 .category-filter-bar {

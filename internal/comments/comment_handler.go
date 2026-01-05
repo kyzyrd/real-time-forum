@@ -40,8 +40,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
 
-	postID := utils.ParseInt(r.FormValue("post_id"))
-	if postID == 0 {
+	postID, err := utils.ParseInt(r.FormValue("post_id"))
+	if err != nil || postID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 	body := r.FormValue("body")
@@ -53,7 +53,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 
 	var parentID *int
 	if parentIDStr := r.FormValue("parent_id"); parentIDStr != "" {
-		if p_val := utils.ParseInt(parentIDStr); p_val != 0 {
+		if p_val, err := utils.ParseInt(parentIDStr); err == nil && p_val != 0 {
 			parentID = &p_val
 		}
 	}
@@ -111,8 +111,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
 
-	commentID := utils.ParseInt(r.FormValue("comment_id"))
-	if commentID == 0 {
+	commentID, err := utils.ParseInt(r.FormValue("comment_id"))
+	if err != nil || commentID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid comment ID")}
 	}
 

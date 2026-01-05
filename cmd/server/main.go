@@ -3,12 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
+	"forum/internal/config"
 	"log"
 	"net/http"
 	"os/signal"
-	"forum/internal/config"
 	"syscall"
-	"time"
 )
 
 //--------------------------------------------------------------------------------------|
@@ -17,7 +16,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	cfg, handler, err := config.Setup()
+	cfg, handler, err := config.Setup(ctx)
 	if err != nil {
 		log.Fatalf("Failed to setup: %v", err)
 	}
@@ -31,15 +30,15 @@ func main() {
 		Addr:         httpsAddr,
 		Handler:      handler,
 		TLSConfig:    tlsConfig,
-		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 15 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		ReadTimeout:  config.ReadTimeout,
+		WriteTimeout: config.WriteTimeout,
+		IdleTimeout:  config.IdleTimeout,
 	}
 
 	// Graceful shutdown handler
 	go func() {
 		<-ctx.Done()
-		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), config.ShutdownTimeout)
 		defer shutdownCancel()
 
 		log.Println("[server] shutting down...")

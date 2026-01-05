@@ -10,7 +10,7 @@ export const PostsView = {
             const selectedCategories = urlParams.getAll('categories').map(id => parseInt(id));
             const activeFilter = urlParams.get('filter') || 'all';
 
-            const data = await API.getPosts(params);
+            const data = await API.getPosts({ categories: selectedCategories, filter: activeFilter });
 
             container.innerHTML = `
                 <div class="posts-layout">
@@ -51,15 +51,15 @@ export const PostsView = {
                                     <div class="post-rank">${index + 1}.</div>
                                     <div class="votelink-container">
                                         <center>
-                                            <a href="#" class="vote-button upvote ${post.user_like.Int64 === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
+                                            <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
                                         </center>
                                     </div>
                                     <div class="post-content">
                                         <div class="title-row">
-                                            ${post.image_url.Valid ? `<img src="${post.image_url.String}" alt="thumbnail" class="post-thumbnail">` : ''}
+                                            ${post.image_url ? `<img src="${post.image_url}" alt="thumbnail" class="post-thumbnail">` : ''}
                                             <a href="/posts/${post.id}" class="post-title-link" data-link>${escapeHTML(post.title)}</a>
                                             <span class="sitebit">
-                                                (${post.categories && post.categories.length > 0 ? post.categories.map(c => escapeHTML(c.name)).join('; ') : 'forum.local'})
+                                                (${post.categories && post.categories.length > 0 ? post.categories.map(c => escapeHTML(c.name)).join('; ') : window.location.hostname})
                                             </span>
                                         </div>
                                         <div class="post-meta-row">

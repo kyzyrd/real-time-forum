@@ -20,24 +20,25 @@ func NewChatRepository(db *sql.DB) ChatRepository {
 }
 
 func (r *sqlChatRepository) SaveMessage(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error) {
-	result, err := r.db.ExecContext(ctx,
-		`INSERT INTO messages (sender_id, receiver_id, body) VALUES (?, ?, ?)`,
-		senderID, receiverID, body)
-	if err != nil {
-		return nil, err
-	}
-	id, _ := result.LastInsertId()
-
 	msg := &models.Message{
-		ID:         int(id),
 		SenderID:   senderID,
 		ReceiverID: receiverID,
 		Body:       body,
 	}
 
-	// Fetch sender username
-	err = r.db.QueryRowContext(ctx, "SELECT username FROM users WHERE id = ?", senderID).Scan(&msg.Username)
-	return msg, err
+	query := `
+		INSERT INTO messages (sender_id, receiver_id, body) 
+		VALUES (?, ?, ?) 
+		RETURNING id, created_at, (SELECT username FROM users WHERE id = sender_id)`
+
+	err := r.db.QueryRowContext(ctx, query, senderID, receiverID, body).
+		Scan(&msg.ID, &msg.CreatedAt, &msg.Username)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return msg, nil
 }
 
 func (r *sqlChatRepository) GetMessages(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error) {
