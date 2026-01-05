@@ -15,9 +15,8 @@ export const PostView = {
             container.innerHTML = `
                 <div class="main-post-content post-detail-layout">
                     <div class="votelink-container detail-votelink">
-                        <center>
-                            <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
-                        </center>
+                        <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
+                        <a href="#" class="vote-button downvote ${post.user_like === -1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="-1"></a>
                     </div>
                     <div class="post-detail-main">
                         <h2 class="post-detail-title">${escapeHTML(post.title)}</h2>
@@ -190,9 +189,8 @@ export const PostView = {
             return `
                 <div class="comment-item" style="--depth: ${c.depth}">
                     <div class="votelink-container comment-votelink">
-                        <center>
-                            <a href="#" class="vote-button upvote ${c.user_like === 1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="1"></a>
-                        </center>
+                        <a href="#" class="vote-button upvote ${c.user_like === 1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="1"></a>
+                        <a href="#" class="vote-button downvote ${c.user_like === -1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="-1"></a>
                     </div>
                     <div class="comment-main">
                         <div class="comment-meta-row">
@@ -208,6 +206,7 @@ export const PostView = {
                         <div class="reply-container" id="reply-container-${c.id}"></div>
                     </div>
                 </div>
+                ${this.renderComments(c.children, user)}
             `;
         }).join('');
     }

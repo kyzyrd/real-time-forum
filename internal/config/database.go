@@ -3,7 +3,6 @@ package config
 import (
 	"database/sql"
 	"fmt"
-	"log"
 	"os"
 	"strings"
 )
@@ -77,10 +76,5 @@ func addColumn(db *sql.DB, table, column, colType string, defaultValue ...string
 		return fmt.Errorf("adding %s to %s: %v", column, table, err)
 	}
 
-	if table == "users" {
-		if _, err := db.Exec(fmt.Sprintf("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_%s ON users(%s)", column, column)); err != nil {
-			log.Printf("[warning] Failed to create index for %s.%s: %v", table, column, err)
-		}
-	}
 	return nil
 }

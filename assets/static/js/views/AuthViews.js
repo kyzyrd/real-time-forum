@@ -24,10 +24,10 @@ export const LoginView = {
 
             <div class="oauth-buttons">
                 <a href="/auth/google/login" class="button oauth-btn google-btn">
-                    login with google
+                    <i class="fab fa-google"></i> Google
                 </a>
                 <a href="/auth/github/login" class="button oauth-btn github-btn">
-                    login with github
+                    <i class="fab fa-github"></i> GitHub
                 </a>
             </div>
         `;

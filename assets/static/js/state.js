@@ -23,12 +23,25 @@ export const state = {
     },
 
     setOnlineUsers(users) {
-        // users is now an array of {id, username} objects
-        this.onlineUsers = new Map();
-        users.forEach(user => {
-            this.onlineUsers.set(user.id, user);
-        });
-        this.notify();
+        const newMap = new Map();
+        users.forEach(user => newMap.set(user.id, user));
+
+        // Simple check: if sizes differ, it changed
+        if (newMap.size !== this.onlineUsers.size) {
+            this.onlineUsers = newMap;
+            this.notify();
+            return;
+        }
+
+        // Check each user
+        for (const [id, user] of newMap) {
+            const existing = this.onlineUsers.get(id);
+            if (!existing || existing.username !== user.username) {
+                this.onlineUsers = newMap;
+                this.notify();
+                return;
+            }
+        }
     },
 
     updateOnlineStatus(userId, online, username = null) {
@@ -120,6 +133,6 @@ export const state = {
         this.conversations = new Map();
         this.notifications = [];
         this.unreadNotificationCount = 0;
-        this.listeners = [];
+        this.notify();
     }
 };

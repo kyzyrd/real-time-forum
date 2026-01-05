@@ -56,19 +56,24 @@
     font-style: italic;
 }
 
-/* Chat Window Styles */
 #active-chat-container {
     position: fixed;
     bottom: 20px;
     right: 20px;
     width: 300px;
-    max-height: 400px;
+    height: 450px;
+    max-height: 80vh;
     background: #f6f6ef;
     border: 1px solid #828282;
-    display: flex;
-    flex-direction: column;
     box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
     z-index: 1000;
+}
+
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
 }
 
 .chat-header {

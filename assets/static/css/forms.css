@@ -122,27 +122,25 @@ legend {
     gap: 10px;
 }
 
-.category-checkboxes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+.create-post-categories {
     grid-column: 2 / 3;
-    padding: 2px 0;
+    border: 1px solid #ccc;
+    padding: 5px;
+    background-color: #fff;
+    max-height: 150px;
 }
 
 .checkbox-label {
-    display: flex !important;
+    display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 8.5pt !important;
-    text-align: left !important;
-    white-space: nowrap;
+    font-size: 8.5pt;
     cursor: pointer;
-    padding: 0 !important;
+    margin-bottom: 2px;
 }
 
 .checkbox-label input {
-    width: auto !important;
+    width: auto;
     margin: 0;
 }
 
@@ -175,17 +173,21 @@ legend {
 
 .oauth-buttons {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-direction: row;
+    gap: 10px;
     max-width: 500px;
 }
 
 .oauth-btn {
+    flex: 1;
     text-align: center;
     text-decoration: none;
-    display: block;
-    width: 100%;
     box-sizing: border-box;
+    font-size: 9pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
 .google-btn {
@@ -199,4 +201,39 @@ legend {
     background-color: #f6f6ef;
     border: 1px solid #999;
     color: #000;
+}
+
+/* User Profile Styles */
+.username-nav-link {
+    text-decoration: none !important;
+    color: var(--primary-color) !important;
+    font-weight: 600;
+}
+
+.username-nav-link:hover {
+    text-decoration: underline !important;
+}
+
+.readonly-input {
+    background-color: #f8f9fa;
+    cursor: default;
+    border-color: #ddd;
+    color: #6c757d;
+}
+
+.form-divider {
+    margin: 20px 0;
+    border: 0;
+    border-top: 1px solid #eee;
+}
+
+.success-message {
+    color: #155724;
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    text-align: center;
+    border: 1px solid transparent;
 }

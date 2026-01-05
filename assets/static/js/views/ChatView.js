@@ -27,6 +27,7 @@ export const ChatView = {
 
         const container = document.createElement('div');
         container.className = 'chat-container';
+        container.dataset.userId = userId;
         container.innerHTML = `
             <div class="chat-header">
                 <h3>chat with ${escapeHTML(state.getUsername(userId))}</h3>
@@ -35,7 +36,7 @@ export const ChatView = {
             <div class="chat-messages" id="chat-messages">
                 <button id="load-more" class="load-more-chat ${messages.length < 10 ? 'hidden' : ''}">load more...</button>
                 <div id="messages-list">
-                    ${this.renderMessages(state.conversations.get(userId) || [])}
+                    ${this.renderMessages(messages)}
                 </div>
             </div>
             <form id="chat-form" class="chat-input-row">
@@ -44,7 +45,6 @@ export const ChatView = {
             </form>
         `;
 
-        const messagesList = container.querySelector('#messages-list');
         const chatForm = container.querySelector('#chat-form');
         const loadMoreBtn = container.querySelector('#load-more');
 
@@ -76,7 +76,52 @@ export const ChatView = {
             }
         };
 
+        // Scroll to bottom after render
+        setTimeout(() => {
+            const chatMessages = container.querySelector('#chat-messages');
+            if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+        }, 0);
+
         return container;
+    },
+
+    update(container) {
+        const userId = state.activeChat;
+        if (!userId) return;
+
+        const messages = state.conversations.get(userId) || [];
+        const messagesList = container.querySelector('#messages-list');
+        const loadMoreBtn = container.querySelector('#load-more');
+        const headerTitle = container.querySelector('.chat-header h3');
+
+        if (headerTitle) {
+            headerTitle.textContent = `chat with ${state.getUsername(userId)}`;
+        }
+
+        if (messagesList) {
+            const newContent = this.renderMessages(messages);
+            if (messagesList.innerHTML !== newContent) {
+                const shouldScroll = this.isScrolledToBottom(container.querySelector('#chat-messages'));
+                messagesList.innerHTML = newContent;
+                if (shouldScroll) {
+                    this.scrollToBottom(container.querySelector('#chat-messages'));
+                }
+            }
+        }
+
+        if (loadMoreBtn) {
+            loadMoreBtn.classList.toggle('hidden', messages.length < 10);
+        }
+    },
+
+    isScrolledToBottom(el) {
+        if (!el) return false;
+        return el.scrollHeight - el.scrollTop <= el.clientHeight + 50;
+    },
+
+    scrollToBottom(el) {
+        if (!el) return;
+        el.scrollTop = el.scrollHeight;
     },
 
     renderMessages(messages) {

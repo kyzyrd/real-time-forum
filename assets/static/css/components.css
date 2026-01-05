@@ -1,17 +1,18 @@
 .votelink-container {
     display: flex;
-    justify-content: center;
-    align-items: flex-start;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 2px;
 }
 
 .vote-button {
     width: 10px;
     height: 10px;
     overflow: hidden;
-    margin-top: 2px;
 }
 
-.vote-button::before {
+.vote-button.upvote::before {
     content: '';
     display: block;
     border-left: 5px solid transparent;
@@ -22,9 +23,25 @@
     transition: border-bottom-color 0.1s;
 }
 
-.vote-button:hover::before,
-.vote-button.active::before {
+.vote-button.downvote::before {
+    content: '';
+    display: block;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 8px solid #999999;
+    height: 0;
+    width: 0;
+    transition: border-top-color 0.1s;
+}
+
+.vote-button:hover.upvote::before,
+.vote-button.active.upvote::before {
     border-bottom-color: var(--hn-orange);
+}
+
+.vote-button:hover.downvote::before,
+.vote-button.active.downvote::before {
+    border-top-color: var(--hn-orange);
 }
 
 .button {
@@ -251,13 +268,19 @@
     margin-bottom: 20px;
 }
 
+.sidebar-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #efefef;
+    padding-bottom: 4px;
+}
+
 .sidebar-section h3 {
     font-size: var(--font-size-sm);
     text-transform: uppercase;
     color: var(--hn-meta-gray);
-    margin-bottom: 8px;
-    border-bottom: 1px solid #efefef;
-    padding-bottom: 4px;
 }
 
 .filter-links {
@@ -281,25 +304,42 @@
     color: var(--hn-orange);
 }
 
+.sidebar-header-row h3 {
+    margin: 0;
+    border: none;
+    padding: 0;
+}
+
 .category-list-scroll {
     max-height: 250px;
     overflow-y: auto;
     padding-right: 5px;
+    padding-left: 2px;
 }
 
 .checkbox-label {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 5px;
     font-size: 8.5pt;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.filter-apply-btn {
-    margin-top: 8px;
-    width: 100%;
+.filter-apply-btn-mini {
+    font-size: 8pt;
+    padding: 1px 6px;
+    background-color: #f6f6ef;
+    cursor: pointer;
+}
+
+.filter-apply-btn-mini:hover {
+    background-color: var(--hn-orange);
+    color: white;
+    border-color: var(--hn-orange);
 }
 
 /* Toast Styles */

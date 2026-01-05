@@ -25,7 +25,7 @@ export const CreatePostView = {
 
                     <div class="form-group">
                         <label>categories:</label>
-                        <div class="category-checkboxes">
+                        <div class="category-list-scroll create-post-categories">
                             ${categories.map(c => `
                                 <label class="checkbox-label">
                                     <input type="checkbox" name="category_ids" value="${c.id}">

@@ -56,6 +56,17 @@ type User struct {
 
 //--------------------------------------------------------------------------------------|
 
+type UpdateProfileRequest struct {
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Age       int    `json:"age"`
+	Gender    string `json:"gender"`
+	Password  string `json:"password,omitempty"`
+}
+
+//--------------------------------------------------------------------------------------|
+
 type Message struct {
 	ID         int       `db:"id" json:"id"`
 	SenderID   int       `db:"sender_id" json:"sender_id"`

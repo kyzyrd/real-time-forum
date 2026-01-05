@@ -28,9 +28,14 @@ type Handler struct {
 func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
-	requests, err := h.Repo.GetPendingModRequests(r.Context())
-	if err != nil {
-		return err
+	var requests []models.ModeratorRequest
+	var err error
+
+	if identity.Role == models.RoleAdmin {
+		requests, err = h.Repo.GetPendingModRequests(r.Context())
+		if err != nil {
+			return err
+		}
 	}
 
 	reports, err := h.Repo.GetPendingReports(r.Context())

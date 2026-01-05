@@ -31,6 +31,7 @@ type Repository interface {
 	GetByID(ctx context.Context, id int) (*models.User, error)
 	LinkOAuth(ctx context.Context, userID int, provider, oauthID string) error
 	CreateOAuthUser(ctx context.Context, username, email, provider, oauthID string) (*models.User, error)
+	UpdateProfile(ctx context.Context, userID int, req *models.UpdateProfileRequest) (*models.User, error)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -256,6 +257,38 @@ func (r *sqlRepository) CreateOAuthUser(ctx context.Context, username, email, pr
 		CreatedAt: now,
 		Role:      models.RoleUser,
 	}, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (r *sqlRepository) UpdateProfile(ctx context.Context, userID int, req *models.UpdateProfileRequest) (*models.User, error) {
+	var query string
+	var args []interface{}
+
+	query = "UPDATE users SET email = LOWER(?), first_name = ?, last_name = ?, age = ?, gender = ?"
+	args = append(args, req.Email, req.FirstName, req.LastName, req.Age, req.Gender)
+
+	if req.Password != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, fmt.Errorf("failed to hash password: %w", err)
+		}
+		query += ", password_hash = ?"
+		args = append(args, string(hash))
+	}
+
+	query += " WHERE id = ?"
+	args = append(args, userID)
+
+	_, err := r.db.ExecContext(ctx, query, args...)
+	if err != nil {
+		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
+			return nil, validator.ErrUserAlreadyExists
+		}
+		return nil, fmt.Errorf("update user profile failed: %w", err)
+	}
+
+	return r.GetByID(ctx, userID)
 }
 
 //--------------------------------------------------------------------------------------|

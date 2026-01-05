@@ -30,6 +30,7 @@ type MockRepository struct {
 	GetByIDFunc         func(ctx context.Context, id int) (*models.User, error)
 	LinkOAuthFunc       func(ctx context.Context, userID int, provider, oauthID string) error
 	CreateOAuthUserFunc func(ctx context.Context, username, email, provider, oauthID string) (*models.User, error)
+	UpdateProfileFunc   func(ctx context.Context, userID int, req *models.UpdateProfileRequest) (*models.User, error)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -60,6 +61,10 @@ func (m *MockRepository) LinkOAuth(ctx context.Context, userID int, provider, oa
 
 func (m *MockRepository) CreateOAuthUser(ctx context.Context, username, email, provider, oauthID string) (*models.User, error) {
 	return m.CreateOAuthUserFunc(ctx, username, email, provider, oauthID)
+}
+
+func (m *MockRepository) UpdateProfile(ctx context.Context, userID int, req *models.UpdateProfileRequest) (*models.User, error) {
+	return m.UpdateProfileFunc(ctx, userID, req)
 }
 
 //--------------------------------------------------------------------------------------|

@@ -26,7 +26,10 @@ export const PostsView = {
                         </section>
 
                         <section class="sidebar-section">
-                            <h3>categories</h3>
+                            <div class="sidebar-header-row">
+                                <h3>categories</h3>
+                                <button type="submit" form="category-filter-form" class="button secondary-button filter-apply-btn-mini">apply</button>
+                            </div>
                             <form id="category-filter-form" class="category-filter-form">
                                 <div class="category-list-scroll">
                                     ${data.categories.map(c => `
@@ -36,7 +39,6 @@ export const PostsView = {
                                         </label>
                                     `).join('')}
                                 </div>
-                                <button type="submit" class="button secondary-button filter-apply-btn">apply categories</button>
                             </form>
                         </section>
                     </aside>
@@ -51,9 +53,8 @@ export const PostsView = {
                                 <div class="post-item">
                                     <div class="post-rank">${index + 1}.</div>
                                     <div class="votelink-container">
-                                        <center>
-                                            <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
-                                        </center>
+                                        <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
+                                        <a href="#" class="vote-button downvote ${post.user_like === -1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="-1"></a>
                                     </div>
                                     <div class="post-content">
                                         <div class="title-row">

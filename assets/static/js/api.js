@@ -228,6 +228,13 @@ export const API = {
         });
     },
 
+    async updateProfile(data) {
+        return this.request('/api/profile', {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    },
+
     getOnlineUsers() {
         return this.request('/api/online-users');
     }

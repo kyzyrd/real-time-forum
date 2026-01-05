@@ -75,6 +75,7 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	mux.HandleFunc("/register", web.NewAppHandler(web.SPAOrAPI(authH.Register)))
 	mux.HandleFunc("/logout", web.NewAppHandler(web.OnlyMethod(http.MethodPost, authH.Logout)))
 	mux.HandleFunc("/api/me", web.NewAppHandler(authH.Me))
+	mux.HandleFunc("/api/profile", middleware.RequireLogin(web.NewAppHandler(authH.UpdateProfile)))
 
 	// OAuth routes
 	mux.HandleFunc("/auth/google/login", web.NewAppHandler(authH.GoogleLogin))

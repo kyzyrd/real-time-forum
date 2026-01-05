@@ -1,4 +1,5 @@
 import { API } from '../api.js';
+import { state } from '../state.js';
 import { escapeHTML, formatDate } from '../utils.js';
 
 export const AdminDashboardView = {
@@ -8,6 +9,7 @@ export const AdminDashboardView = {
 
         try {
             const data = await API.getAdminDashboard();
+            const isAdmin = state.user && state.user.role === 'admin';
 
             // Ensure all arrays exist with defaults
             const pendingPosts = data.pending_posts || [];
@@ -17,7 +19,7 @@ export const AdminDashboardView = {
 
             container.innerHTML = `
                 <div class="top-row">
-                    <h2>admin dashboard</h2>
+                    <h2>${isAdmin ? 'admin' : 'moderator'} dashboard</h2>
                 </div>
 
                 <div class="admin-sections">
@@ -42,12 +44,14 @@ export const AdminDashboardView = {
                         </div>
                     </section>
 
+                    ${isAdmin ? `
                     <section class="admin-section">
                         <h3>moderator requests (${requests.length})</h3>
                         <div class="admin-list">
                             ${this.renderModRequests(requests)}
                         </div>
                     </section>
+                    ` : ''}
                 </div>
             `;
 

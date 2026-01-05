@@ -186,3 +186,35 @@ func clearAuthCookie(w http.ResponseWriter) {
 		HttpOnly: true,
 	})
 }
+
+//--------------------------------------------------------------------------------------|
+
+func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) error {
+	if r.Method != http.MethodPut {
+		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
+	}
+
+	identity := models.GetIdentity(r.Context())
+	if identity.ID == 0 {
+		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("Unauthorized")}
+	}
+
+	var req models.UpdateProfileRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid JSON")}
+	}
+
+	// Basic validation could be added here or in the repo
+	user, err := h.Repo.UpdateProfile(r.Context(), identity.ID, &req)
+	if err != nil {
+		code := http.StatusInternalServerError
+		if errors.Is(err, validator.ErrUserAlreadyExists) {
+			code = http.StatusConflict
+		}
+		web.JSONResponse(w, code, map[string]string{"error": err.Error()})
+		return nil
+	}
+
+	web.JSONResponse(w, http.StatusOK, user)
+	return nil
+}

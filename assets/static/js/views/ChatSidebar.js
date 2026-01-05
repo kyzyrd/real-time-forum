@@ -12,7 +12,8 @@ export const ChatSidebar = {
         }
         container.classList.remove('hidden');
 
-        const onlineCount = state.onlineUsers.size;
+        const onlineUsers = Array.from(state.onlineUsers.values()).filter(u => u.id !== state.user.id);
+        const onlineCount = onlineUsers.length;
         const chats = Array.from(state.conversations.keys());
 
         // Notification counts per user
@@ -27,7 +28,7 @@ export const ChatSidebar = {
             <div class="sidebar-section">
                 <div class="sidebar-title">online users (${onlineCount})</div>
                 <div class="user-list">
-                    ${Array.from(state.onlineUsers.values()).map(user => {
+                    ${onlineUsers.map(user => {
             const count = notificationMap.get(user.id) || 0;
             return `
                             <div class="user-item clickable ${state.activeChat === user.id ? 'active' : ''}" data-user-id="${user.id}">

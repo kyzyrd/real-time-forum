@@ -15,6 +15,11 @@ async function init() {
         '/notifications': async () => (await import('./views/NotificationsView.js')).NotificationsView.render(),
         '/admin': async () => (await import('./views/AdminDashboardView.js')).AdminDashboardView.render(),
         '/moderator/request': async () => (await import('./views/ModeratorRequestView.js')).ModeratorRequestView.render(),
+        '/profile': async () => {
+            const { default: ProfileView } = await import('./views/ProfileView.js');
+            const view = new ProfileView();
+            return view.getHtml();
+        },
     };
 
     const router = new Router(routes);
@@ -33,11 +38,21 @@ async function init() {
             navGuest?.classList.add('hidden');
             navUser?.classList.remove('hidden');
             navUserLinks?.classList.remove('hidden');
-            if (navUsername) navUsername.textContent = state.user.username;
+            if (navUsername) {
+                navUsername.textContent = state.user.username;
+                navUsername.href = '/profile';
+                navUsername.setAttribute('data-link', '');
+                navUsername.classList.add('username-nav-link');
+            }
 
             if (navAdmin) {
                 const isStaff = state.user.role === 'admin' || state.user.role === 'moderator';
                 navAdmin.classList.toggle('hidden', !isStaff);
+
+                const adminLink = navAdmin.querySelector('a');
+                if (adminLink) {
+                    adminLink.textContent = state.user.role === 'admin' ? 'admin' : 'moderate';
+                }
             }
             if (navModRequest) {
                 navModRequest.classList.toggle('hidden', state.user.role !== 'user');
@@ -54,11 +69,18 @@ async function init() {
 
             if (state.activeChat) {
                 const { ChatView } = await import('./views/ChatView.js');
-                const content = await ChatView.render();
-                chatContainer.innerHTML = '';
-                if (content) chatContainer.appendChild(content);
+                const existingChat = chatContainer.querySelector('.chat-container');
+                if (existingChat && existingChat.dataset.userId === String(state.activeChat)) {
+                    ChatView.update(existingChat);
+                } else {
+                    const content = await ChatView.render();
+                    chatContainer.innerHTML = '';
+                    if (content) chatContainer.appendChild(content);
+                }
+                chatContainer?.classList.remove('hidden');
             } else {
                 chatContainer.innerHTML = '';
+                chatContainer?.classList.add('hidden');
             }
         } else {
             navGuest?.classList.remove('hidden');
@@ -69,6 +91,7 @@ async function init() {
             Socket.disconnect();
             ChatSidebar.render();
             chatContainer.innerHTML = '';
+            chatContainer?.classList.add('hidden');
         }
     };
 
@@ -96,7 +119,7 @@ async function init() {
         e.preventDefault();
         try {
             await API.logout();
-            state.setUser(null);
+            state.reset();
             router.navigateTo('/login');
         } catch (err) {
             console.error('Logout failed:', err);
@@ -109,6 +132,7 @@ async function init() {
     });
 
     window.addEventListener('unauthorized', () => {
+        state.reset();
         router.navigateTo('/login');
     });
 
