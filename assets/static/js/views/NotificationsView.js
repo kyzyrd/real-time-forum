@@ -8,8 +8,9 @@ export const NotificationsView = {
         container.className = 'notifications-container';
 
         try {
-            let notifications = await API.getNotifications();
-            if (!notifications) notifications = [];
+            const data = await API.getNotifications();
+            let notifications = data.notifications || data || [];
+            if (!Array.isArray(notifications)) notifications = [];
 
             // Once viewed, we should probably mark all as read or at least clear the count
             await API.markAllNotificationsRead();

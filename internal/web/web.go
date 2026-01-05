@@ -165,19 +165,11 @@ func NewTemplateStore(dir string) (*TemplateStore, error) {
 		return nil, fmt.Errorf("layout template not found: %s", layout)
 	}
 
+	// Only register templates that actually exist in the root of the template directory
+	// and are still needed for server-side rendering (e.g. errors).
+	// Functional routes (posts, create, etc.) will fallback to index.html (SPA).
 	templates := map[string][]string{
-		"post.html":              {layout, filepath.Join(dir, "legacy", "post.html"), filepath.Join(dir, "legacy", "like_dislike.html"), filepath.Join(dir, "legacy", "comments.html")},
-		"posts.html":             {layout, filepath.Join(dir, "legacy", "posts.html"), filepath.Join(dir, "legacy", "like_dislike.html")},
-		"login.html":             {layout, filepath.Join(dir, "legacy", "login.html")},
-		"register.html":          {layout, filepath.Join(dir, "legacy", "register.html")},
-		"categories.html":        {layout, filepath.Join(dir, "legacy", "categories.html")},
-		"create_post.html":       {layout, filepath.Join(dir, "create_post.html")},
-		"edit_post.html":         {layout, filepath.Join(dir, "edit_post.html")},
-		"category_create.html":   {layout, filepath.Join(dir, "category_create.html")},
-		"admin_dashboard.html":   {layout, filepath.Join(dir, "admin_dashboard.html")},
-		"moderator_request.html": {layout, filepath.Join(dir, "moderator_request.html")},
-		"notifications.html":     {layout, filepath.Join(dir, "notifications.html")},
-		"error.html":             {layout, filepath.Join(dir, "error.html")},
+		TemplateError: {layout, filepath.Join(dir, "error.html")},
 	}
 
 	parsed := make(map[string]*template.Template)

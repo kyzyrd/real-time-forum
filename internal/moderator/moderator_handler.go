@@ -27,11 +27,12 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) error
 	}
 
 	if r.Method == http.MethodGet {
-		return h.Templates.RenderTemplate(w, web.TemplateModeratorRequest, web.LayoutData{
+		web.Respond(w, r, h.Templates, web.TemplateModeratorRequest, http.StatusOK, web.LayoutData{
 			UserID:   identity.ID,
 			UserRole: identity.Role,
 			Data:     map[string]any{},
 		})
+		return nil
 	}
 
 	err := h.Repo.CreateModRequest(r.Context(), identity.ID)
@@ -39,12 +40,11 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
+	web.Respond(w, r, h.Templates, web.TemplateModeratorRequest, http.StatusOK, web.LayoutData{
+		UserID:   identity.ID,
+		UserRole: identity.Role,
+		Data:     map[string]string{"status": "ok"},
+	})
 	return nil
 }
 

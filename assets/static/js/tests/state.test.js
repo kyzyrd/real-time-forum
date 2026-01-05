@@ -8,7 +8,7 @@ describe('state.js', () => {
     it('should initialize with default values', () => {
         expect(state.user).toBeNull();
         expect(state.posts).toEqual([]);
-        expect(state.onlineUsers).toBeInstanceOf(Set);
+        expect(state.onlineUsers).toBeInstanceOf(Map);
     });
 
     it('should notify subscribers on user change', () => {

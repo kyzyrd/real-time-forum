@@ -128,7 +128,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
 	if r.Method == http.MethodGet {
-		h.renderPostForm(w, identity, "", "", "", nil)
+		h.renderPostForm(w, r, identity, "", "", "", nil)
 		return nil
 	}
 
@@ -142,11 +142,11 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
 	if err := validator.ValidatePostTitle(title); err != nil {
-		h.renderPostForm(w, identity, err.Error(), title, body, categoryIDs)
+		h.renderPostForm(w, r, identity, err.Error(), title, body, categoryIDs)
 		return nil
 	}
 	if err := validator.ValidatePostBody(body); err != nil {
-		h.renderPostForm(w, identity, err.Error(), title, body, categoryIDs)
+		h.renderPostForm(w, r, identity, err.Error(), title, body, categoryIDs)
 		return nil
 	}
 
@@ -155,7 +155,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 		if errors.Is(err, http.ErrMissingFile) {
 			// No file uploaded, that's fine
 		} else if errors.Is(err, validator.ErrImageTooBig) || errors.Is(err, validator.ErrInvalidImageFormat) {
-			h.renderPostForm(w, identity, err.Error(), title, body, categoryIDs)
+			h.renderPostForm(w, r, identity, err.Error(), title, body, categoryIDs)
 			return nil
 		} else {
 			return err
@@ -246,11 +246,11 @@ func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, pos
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
 	if err := validator.ValidatePostTitle(title); err != nil {
-		h.renderEditForm(w, identity, post, err.Error(), title, body, categoryIDs)
+		h.renderEditForm(w, r, identity, post, err.Error(), title, body, categoryIDs)
 		return nil
 	}
 	if err := validator.ValidatePostBody(body); err != nil {
-		h.renderEditForm(w, identity, post, err.Error(), title, body, categoryIDs)
+		h.renderEditForm(w, r, identity, post, err.Error(), title, body, categoryIDs)
 		return nil
 	}
 
@@ -381,7 +381,7 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) renderPostForm(w http.ResponseWriter, identity *models.UserIdentity, errorMsg, title, body string, categoryIDs []int) {
+func (h *Handler) renderPostForm(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, errorMsg, title, body string, categoryIDs []int) {
 	categoriesList, err := h.CategoriesRepo.GetCategories(context.Background())
 	if err != nil {
 		log.Printf("Template error: failed to get categories: %v", err)
@@ -392,7 +392,7 @@ func (h *Handler) renderPostForm(w http.ResponseWriter, identity *models.UserIde
 		selectedCategories[id] = true
 	}
 
-	_ = h.Templates.RenderTemplate(w, web.TemplatePostCreate, web.LayoutData{
+	web.Respond(w, r, h.Templates, web.TemplatePostCreate, http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{
@@ -407,7 +407,7 @@ func (h *Handler) renderPostForm(w http.ResponseWriter, identity *models.UserIde
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) renderEditForm(w http.ResponseWriter, identity *models.UserIdentity, post *models.Post, errorMsg, title, body string, categoryIDs []int) {
+func (h *Handler) renderEditForm(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, post *models.Post, errorMsg, title, body string, categoryIDs []int) {
 	categoriesList, err := h.CategoriesRepo.GetCategories(context.Background())
 	if err != nil {
 		log.Printf("Template error: failed to get categories: %v", err)
@@ -421,7 +421,7 @@ func (h *Handler) renderEditForm(w http.ResponseWriter, identity *models.UserIde
 	post.Title = title
 	post.Body = body
 
-	_ = h.Templates.RenderTemplate(w, web.TemplatePostEdit, web.LayoutData{
+	web.Respond(w, r, h.Templates, web.TemplatePostEdit, http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{

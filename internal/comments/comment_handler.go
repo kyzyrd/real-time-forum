@@ -47,7 +47,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 	body := r.FormValue("body")
 
 	if err := validator.ValidateCommentBody(body); err != nil {
-		h.renderPostWithCommentError(w, identity, postID, body, err.Error())
+		h.renderPostWithCommentError(w, r, identity, postID, body, err.Error())
 		return nil
 	}
 
@@ -142,7 +142,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) renderPostWithCommentError(w http.ResponseWriter, identity *models.UserIdentity, postID int, body, errorMsg string) {
+func (h *Handler) renderPostWithCommentError(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, postID int, body, errorMsg string) {
 	ctx := context.Background()
 	post, err := h.PostsRepo.GetPost(ctx, postID, identity.ID)
 	if err != nil {
@@ -157,7 +157,7 @@ func (h *Handler) renderPostWithCommentError(w http.ResponseWriter, identity *mo
 	}
 
 	organized := models.OrganizeComments(commentsList, models.MaxCommentDepth)
-	_ = h.Templates.RenderTemplate(w, web.TemplatePost, web.LayoutData{
+	web.Respond(w, r, h.Templates, web.TemplatePost, http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{

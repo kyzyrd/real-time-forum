@@ -9,9 +9,26 @@ import (
 	"testing"
 )
 
+// MockUserRepo implements UserRepository for testing
+type MockUserRepo struct {
+	getByIDFunc func(ctx context.Context, id int) (*models.User, error)
+}
+
+func (m *MockUserRepo) GetByID(ctx context.Context, id int) (*models.User, error) {
+	if m.getByIDFunc != nil {
+		return m.getByIDFunc(ctx, id)
+	}
+	return &models.User{ID: id, Username: "testuser"}, nil
+}
+
 func TestChatHandler_GetOnlineUsers(t *testing.T) {
 	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{})
-	handler := &ChatHandler{Hub: hub}
+	mockUserRepo := &MockUserRepo{
+		getByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
+			return &models.User{ID: id, Username: "user" + string(rune('0'+id))}, nil
+		},
+	}
+	handler := &ChatHandler{Hub: hub, UserRepo: mockUserRepo}
 
 	hub.clients[1] = &Client{UserID: 1}
 	hub.clients[2] = &Client{UserID: 2}
@@ -27,7 +44,10 @@ func TestChatHandler_GetOnlineUsers(t *testing.T) {
 		t.Errorf("Expected status 200, got %d", w.Code)
 	}
 
-	var online []int
+	var online []struct {
+		ID       int    `json:"id"`
+		Username string `json:"username"`
+	}
 	json.NewDecoder(w.Body).Decode(&online)
 	if len(online) != 2 {
 		t.Errorf("Expected 2 online users, got %d", len(online))

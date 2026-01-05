@@ -19,30 +19,13 @@ func SetupTemplates(t *testing.T) (string, *web.TemplateStore) {
 		t.Fatalf("Failed to create temp dir: %v", err)
 	}
 
-	legacyDir := filepath.Join(tempDir, "legacy")
-	if err := os.MkdirAll(legacyDir, 0755); err != nil {
-		t.Fatalf("Failed to create legacy dir: %v", err)
-	}
-
-	// Files expected in legacy/
-	legacyFiles := []string{
-		"post.html", "posts.html", "login.html", "register.html",
-		"categories.html", "like_dislike.html", "comments.html",
-	}
 	// Files expected in root/
 	rootFiles := []string{
-		"layout.html", "create_post.html", "edit_post.html", "category_create.html",
-		"admin_dashboard.html", "moderator_request.html", "notifications.html", "error.html",
+		"layout.html", "error.html",
 	}
 
-	content := `{{define "layout"}}{{.}}{{template "content" .}}{{end}}{{define "content"}}{{end}}{{define "like_dislike"}}{{end}}{{define "comments"}}{{end}}`
+	content := `{{define "layout"}}{{.}}{{template "content" .}}{{end}}{{define "content"}}{{end}}`
 
-	for _, f := range legacyFiles {
-		err = os.WriteFile(filepath.Join(legacyDir, f), []byte(content), 0644)
-		if err != nil {
-			t.Fatalf("Failed to write legacy/%s: %v", f, err)
-		}
-	}
 	for _, f := range rootFiles {
 		err = os.WriteFile(filepath.Join(tempDir, f), []byte(content), 0644)
 		if err != nil {

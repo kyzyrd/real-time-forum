@@ -27,12 +27,12 @@ export const ChatSidebar = {
             <div class="sidebar-section">
                 <div class="sidebar-title">online users (${onlineCount})</div>
                 <div class="user-list">
-                    ${Array.from(state.onlineUsers).map(userId => {
-            const count = notificationMap.get(userId) || 0;
+                    ${Array.from(state.onlineUsers.values()).map(user => {
+            const count = notificationMap.get(user.id) || 0;
             return `
-                            <div class="user-item clickable ${state.activeChat === userId ? 'active' : ''}" data-user-id="${userId}">
+                            <div class="user-item clickable ${state.activeChat === user.id ? 'active' : ''}" data-user-id="${user.id}">
                                 <span class="status-dot online">•</span>
-                                <span class="username">user ${escapeHTML(userId)}</span>
+                                <span class="username">${escapeHTML(user.username)}</span>
                                 ${count > 0 ? `<span class="unread-badge">(${count})</span>` : ''}
                             </div>
                         `;
@@ -46,10 +46,12 @@ export const ChatSidebar = {
                 <div class="user-list">
                     ${chats.filter(id => !state.onlineUsers.has(id)).map(userId => {
             const count = notificationMap.get(userId) || 0;
+            // For offline users, we might not have their username stored
+            const username = `user ${userId}`;
             return `
                             <div class="user-item clickable ${state.activeChat === userId ? 'active' : ''}" data-user-id="${userId}">
                                 <span class="status-dot offline">•</span>
-                                <span class="username">user ${escapeHTML(userId)}</span>
+                                <span class="username">${escapeHTML(username)}</span>
                                 ${count > 0 ? `<span class="unread-badge">(${count})</span>` : ''}
                             </div>
                         `;

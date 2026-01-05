@@ -106,6 +106,7 @@ func TestHandler_Dashboard(t *testing.T) {
 	}
 
 	req := httptest.NewRequest("GET", "/admin", nil)
+	req.Header.Set("Accept", "application/json")
 	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleAdmin})
 	req = req.WithContext(ctx)
 

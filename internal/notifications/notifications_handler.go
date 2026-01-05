@@ -29,16 +29,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, notifications)
-		return nil
-	}
-
-	_ = h.Templates.RenderTemplate(w, web.TemplateNotifications, web.LayoutData{
+	web.Respond(w, r, h.Templates, web.TemplateNotifications, http.StatusOK, web.LayoutData{
 		UserID:   identity.ID,
 		UserRole: identity.Role,
 		Data: map[string]any{
-			"Notifications": notifications,
+			"notifications": notifications,
 		},
 	})
 	return nil

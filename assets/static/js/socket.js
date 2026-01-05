@@ -1,8 +1,10 @@
 import { state } from './state.js';
+import { API } from './api.js';
 import { Toast } from './components/Toast.js';
 
 export const Socket = {
     conn: null,
+    onlineUsersInterval: null,
 
     connect() {
         if (this.conn) return;
@@ -10,8 +12,25 @@ export const Socket = {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         this.conn = new WebSocket(`${proto}//${window.location.host}/ws`);
 
-        this.conn.onopen = () => {
+        this.conn.onopen = async () => {
             console.log('WebSocket Connected');
+            // Fetch initial online users list with usernames
+            try {
+                const onlineUsers = await API.getOnlineUsers();
+                state.setOnlineUsers(onlineUsers);
+            } catch (err) {
+                console.error('Failed to fetch online users:', err);
+            }
+
+            // Refresh online users every 30 seconds to keep usernames updated
+            this.onlineUsersInterval = setInterval(async () => {
+                try {
+                    const onlineUsers = await API.getOnlineUsers();
+                    state.setOnlineUsers(onlineUsers);
+                } catch (err) {
+                    console.error('Failed to refresh online users:', err);
+                }
+            }, 30000);
         };
 
         this.conn.onmessage = (e) => {
@@ -30,10 +49,25 @@ export const Socket = {
         this.conn.onclose = () => {
             console.log('WebSocket Disconnected');
             this.conn = null;
+            if (this.onlineUsersInterval) {
+                clearInterval(this.onlineUsersInterval);
+                this.onlineUsersInterval = null;
+            }
             if (state.user) {
                 setTimeout(() => this.connect(), 5000);
             }
         };
+    },
+
+    disconnect() {
+        if (this.conn) {
+            this.conn.close();
+            this.conn = null;
+        }
+        if (this.onlineUsersInterval) {
+            clearInterval(this.onlineUsersInterval);
+            this.onlineUsersInterval = null;
+        }
     },
 
     handleEvent(event) {

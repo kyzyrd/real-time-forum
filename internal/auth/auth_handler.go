@@ -95,7 +95,7 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 
 		// Simplified validation for MPA fallback
 		if err := validator.ValidateEmail(email); err != nil {
-			h.renderRegisterForm(w, email, username, err.Error())
+			h.renderRegisterForm(w, r, email, username, err.Error())
 			return nil
 		}
 
@@ -105,7 +105,7 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 			if errors.Is(err, validator.ErrUserAlreadyExists) {
 				errMsg = "Email or username is already taken"
 			}
-			h.renderRegisterForm(w, email, username, errMsg)
+			h.renderRegisterForm(w, r, email, username, errMsg)
 			return nil
 		}
 
@@ -164,7 +164,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 
 		user, err := h.Repo.Login(r.Context(), email, password)
 		if err != nil {
-			h.renderLoginForm(w, email, "Invalid credentials")
+			h.renderLoginForm(w, r, email, "Invalid credentials")
 			return nil
 		}
 
@@ -257,8 +257,8 @@ func (h *Handler) handleSuccessfulLogin(w http.ResponseWriter, r *http.Request, 
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) renderLoginForm(w http.ResponseWriter, email, errorMsg string) {
-	_ = h.Templates.RenderTemplate(w, web.TemplateLogin, web.LayoutData{
+func (h *Handler) renderLoginForm(w http.ResponseWriter, r *http.Request, email, errorMsg string) {
+	web.Respond(w, r, h.Templates, web.TemplateLogin, http.StatusOK, web.LayoutData{
 		Data: map[string]any{
 			"Error": errorMsg,
 			"Email": email,
@@ -268,8 +268,8 @@ func (h *Handler) renderLoginForm(w http.ResponseWriter, email, errorMsg string)
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) renderRegisterForm(w http.ResponseWriter, email, username, errorMsg string) {
-	_ = h.Templates.RenderTemplate(w, web.TemplateRegister, web.LayoutData{
+func (h *Handler) renderRegisterForm(w http.ResponseWriter, r *http.Request, email, username, errorMsg string) {
+	web.Respond(w, r, h.Templates, web.TemplateRegister, http.StatusOK, web.LayoutData{
 		Data: map[string]any{
 			"Error":    errorMsg,
 			"Email":    email,

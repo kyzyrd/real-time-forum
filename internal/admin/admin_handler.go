@@ -49,24 +49,14 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]any{
+	web.Respond(w, r, h.Templates, web.TemplateAdminDashboard, http.StatusOK, web.LayoutData{
+		UserID:   identity.ID,
+		UserRole: identity.Role,
+		Data: map[string]any{
 			"requests":         requests,
 			"reports":          reports,
 			"pending_posts":    pendingPosts,
 			"pending_comments": pendingComments,
-		})
-		return nil
-	}
-
-	_ = h.Templates.RenderTemplate(w, web.TemplateAdminDashboard, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"Requests":        requests,
-			"Reports":         reports,
-			"PendingPosts":    pendingPosts,
-			"PendingComments": pendingComments,
 		},
 	})
 	return nil

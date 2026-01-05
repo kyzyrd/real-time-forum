@@ -7,7 +7,8 @@ export const CreatePostView = {
         container.className = 'create-post-container';
 
         try {
-            const categories = await API.getCategories();
+            const data = await API.getCategories();
+            const categories = data.categories || data;
 
             container.innerHTML = `
                 <h2>create post</h2>

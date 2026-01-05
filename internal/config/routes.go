@@ -74,8 +74,9 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 		Templates: c.Templates,
 	}
 	chatH := &websocket.ChatHandler{
-		Repo: c.ChatRepo,
-		Hub:  c.Hub,
+		Repo:     c.ChatRepo,
+		Hub:      c.Hub,
+		UserRepo: c.AuthRepo,
 	}
 
 	// Auth routes

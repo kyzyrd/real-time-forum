@@ -61,6 +61,7 @@ func TestHandler_List(t *testing.T) {
 	}
 
 	req := httptest.NewRequest("GET", "/notifications", nil)
+	req.Header.Set("Accept", "application/json")
 	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 

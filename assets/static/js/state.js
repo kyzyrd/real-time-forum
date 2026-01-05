@@ -1,7 +1,7 @@
 export const state = {
     user: null,
     posts: [],
-    onlineUsers: new Set(),
+    onlineUsers: new Map(), // userId -> {id, username}
     activeChat: null, // userId of the user we are currently chatting with
     conversations: new Map(), // userId -> message[]
     notifications: [],
@@ -23,13 +23,21 @@ export const state = {
     },
 
     setOnlineUsers(users) {
-        this.onlineUsers = new Set(users);
+        // users is now an array of {id, username} objects
+        this.onlineUsers = new Map();
+        users.forEach(user => {
+            this.onlineUsers.set(user.id, user);
+        });
         this.notify();
     },
 
     updateOnlineStatus(userId, online) {
         if (online) {
-            this.onlineUsers.add(userId);
+            // We don't have username here, so just store the ID for now
+            // The full user list will be fetched periodically
+            if (!this.onlineUsers.has(userId)) {
+                this.onlineUsers.set(userId, { id: userId, username: `user ${userId}` });
+            }
         } else {
             this.onlineUsers.delete(userId);
         }
@@ -84,7 +92,7 @@ export const state = {
     reset() {
         this.user = null;
         this.posts = [];
-        this.onlineUsers = new Set();
+        this.onlineUsers = new Map();
         this.activeChat = null;
         this.conversations = new Map();
         this.notifications = [];

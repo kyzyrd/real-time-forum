@@ -51,6 +51,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 	}
 
 	req := httptest.NewRequest("POST", "/moderator/request", nil)
+	req.Header.Set("Accept", "application/json")
 	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
@@ -58,8 +59,8 @@ func TestHandler_RequestModerator(t *testing.T) {
 	wrapped := web.NewAppHandler(h.Templates, h.RequestModerator)
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("RequestModerator status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("RequestModerator status = %v, want %v", w.Code, http.StatusOK)
 	}
 
 	t.Run("Unauthenticated", func(t *testing.T) {

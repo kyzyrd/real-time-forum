@@ -166,6 +166,7 @@ func TestHandler_Create(t *testing.T) {
 
 		req := httptest.NewRequest("POST", "/comments", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Accept", "application/json")
 		w := httptest.NewRecorder()
 		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Create))
 		wrapped(w, req)

@@ -1,4 +1,5 @@
 import { API } from '../api.js';
+import { state } from '../state.js';
 import { escapeHTML, formatDate } from '../utils.js';
 
 export const PostView = {

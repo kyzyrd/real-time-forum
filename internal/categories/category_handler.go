@@ -58,7 +58,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 
 	name := r.FormValue("name")
 	if err := validator.ValidateCategoryName(name); err != nil {
-		_ = h.Templates.RenderTemplate(w, web.TemplateCategoryCreate, web.LayoutData{
+		web.Respond(w, r, h.Templates, web.TemplateCategoryCreate, http.StatusOK, web.LayoutData{
 			UserID:   identity.ID,
 			UserRole: identity.Role,
 			Data: map[string]any{
@@ -67,11 +67,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 		})
 		return nil
 	}
-
 	_, err := h.Repo.CreateCategory(r.Context(), name)
 	if err != nil {
 		if errors.Is(err, models.ErrUniqueConstraint) {
-			_ = h.Templates.RenderTemplate(w, web.TemplateCategoryCreate, web.LayoutData{
+			web.Respond(w, r, h.Templates, web.TemplateCategoryCreate, http.StatusOK, web.LayoutData{
 				UserID:   identity.ID,
 				UserRole: identity.Role,
 				Data: map[string]any{

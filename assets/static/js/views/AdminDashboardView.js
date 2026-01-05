@@ -9,6 +9,12 @@ export const AdminDashboardView = {
         try {
             const data = await API.getAdminDashboard();
 
+            // Ensure all arrays exist with defaults
+            const pendingPosts = data.pending_posts || [];
+            const pendingComments = data.pending_comments || [];
+            const reports = data.reports || [];
+            const requests = data.requests || [];
+
             container.innerHTML = `
                 <div class="top-row">
                     <h2>admin dashboard</h2>
@@ -16,30 +22,30 @@ export const AdminDashboardView = {
 
                 <div class="admin-sections">
                     <section class="admin-section">
-                        <h3>pending posts (${data.pending_posts.length})</h3>
+                        <h3>pending posts (${pendingPosts.length})</h3>
                         <div class="admin-list">
-                            ${this.renderPendingPosts(data.pending_posts)}
+                            ${this.renderPendingPosts(pendingPosts)}
                         </div>
                     </section>
 
                     <section class="admin-section">
-                        <h3>pending comments (${data.pending_comments.length})</h3>
+                        <h3>pending comments (${pendingComments.length})</h3>
                         <div class="admin-list">
-                            ${this.renderPendingComments(data.pending_comments)}
+                            ${this.renderPendingComments(pendingComments)}
                         </div>
                     </section>
 
                     <section class="admin-section">
-                        <h3>active reports (${data.reports.length})</h3>
+                        <h3>active reports (${reports.length})</h3>
                         <div class="admin-list">
-                            ${this.renderReports(data.reports)}
+                            ${this.renderReports(reports)}
                         </div>
                     </section>
 
                     <section class="admin-section">
-                        <h3>moderator requests (${data.requests.length})</h3>
+                        <h3>moderator requests (${requests.length})</h3>
                         <div class="admin-list">
-                            ${this.renderModRequests(data.requests)}
+                            ${this.renderModRequests(requests)}
                         </div>
                     </section>
                 </div>
