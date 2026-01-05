@@ -17,6 +17,19 @@ export const LoginView = {
                 <button type="submit" class="button primary-button">login</button>
             </form>
             <div id="auth-error" class="error-message"></div>
+            
+            <div class="oauth-separator">
+                <span>or</span>
+            </div>
+
+            <div class="oauth-buttons">
+                <a href="/auth/google/login" class="button oauth-btn google-btn">
+                    login with google
+                </a>
+                <a href="/auth/github/login" class="button oauth-btn github-btn">
+                    login with github
+                </a>
+            </div>
         `;
 
         container.querySelector('form').onsubmit = async (e) => {

@@ -4,13 +4,11 @@ import (
 	"bytes"
 	"context"
 	"forum/internal/models"
-	"forum/internal/testutil"
 	"forum/internal/web"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 )
@@ -95,8 +93,6 @@ func (m *MockNotificationsRepo) MarkAllAsRead(ctx context.Context, userID int) e
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_GetPosts(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockPosts := &MockPostsRepo{
 		GetPostsFunc: func(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error) {
@@ -113,14 +109,13 @@ func TestHandler_GetPosts(t *testing.T) {
 		Repo:              mockPosts,
 		CategoriesRepo:    mockCats,
 		NotificationsRepo: &MockNotificationsRepo{},
-		Templates:         ts,
 	}
 
 	req := httptest.NewRequest("GET", "/posts", nil)
 	req.Header.Set("Accept", "application/json")
 	w := httptest.NewRecorder()
 
-	wrapped := web.NewAppHandler(ts, h.GetPosts)
+	wrapped := web.NewAppHandler(h.GetPosts)
 	wrapped(w, req)
 
 	if w.Code != http.StatusOK {
@@ -131,8 +126,6 @@ func TestHandler_GetPosts(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_GetPost(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockPosts := &MockPostsRepo{
 		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
@@ -144,15 +137,14 @@ func TestHandler_GetPost(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockPosts,
-		Templates: ts,
+		Repo: mockPosts,
 	}
 
 	t.Run("Existing Post", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/1", nil)
 		req.Header.Set("Accept", "application/json")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.GetPost)
+		wrapped := web.NewAppHandler(h.GetPost)
 		wrapped(w, req)
 
 		if w.Code != http.StatusOK {
@@ -164,7 +156,7 @@ func TestHandler_GetPost(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/999", nil)
 		req.Header.Set("Accept", "application/json")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.GetPost)
+		wrapped := web.NewAppHandler(h.GetPost)
 		wrapped(w, req)
 
 		if w.Code != http.StatusNotFound {
@@ -176,8 +168,6 @@ func TestHandler_GetPost(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Like(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockPosts := &MockPostsRepo{
 		VoteFunc: func(ctx context.Context, userID, targetID int, targetType string, value int) error {
@@ -191,7 +181,6 @@ func TestHandler_Like(t *testing.T) {
 	h := &Handler{
 		Repo:              mockPosts,
 		NotificationsRepo: &MockNotificationsRepo{},
-		Templates:         ts,
 	}
 
 	form := url.Values{}
@@ -203,19 +192,17 @@ func TestHandler_Like(t *testing.T) {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 
-	wrapped := web.NewAppHandler(h.Templates, h.Like)
+	wrapped := web.NewAppHandler(h.Like)
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("Like status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("Like status = %v, want %v", w.Code, http.StatusOK)
 	}
 }
 
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_CreatePost(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockCats := &MockCategoriesRepo{
 		GetCategoriesFunc: func(ctx context.Context) ([]models.Category, error) {
@@ -226,13 +213,13 @@ func TestHandler_CreatePost(t *testing.T) {
 	h := &Handler{
 		Repo:           &MockPostsRepo{},
 		CategoriesRepo: mockCats,
-		Templates:      ts,
 	}
 
 	t.Run("GET Fallback to SPA", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/create", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.CreatePost)
+		// Wrap with SPAOrAPI to test the fallback behavior
+		wrapped := web.NewAppHandler(web.SPAOrAPI(h.CreatePost))
 		wrapped(w, req)
 
 		// Should fallback to index.html or return error if not found.
@@ -254,11 +241,11 @@ func TestHandler_CreatePost(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.CreatePost)
+		wrapped := web.NewAppHandler(h.CreatePost)
 		wrapped(w, req)
 
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("CreatePost(POST) status = %v, want %v. Body: %s", w.Code, http.StatusSeeOther, w.Body.String())
+		if w.Code != http.StatusCreated {
+			t.Errorf("CreatePost(POST) status = %v, want %v. Body: %s", w.Code, http.StatusCreated, w.Body.String())
 		}
 	})
 
@@ -276,14 +263,14 @@ func TestHandler_CreatePost(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.CreatePost)
+		wrapped := web.NewAppHandler(h.CreatePost)
 		wrapped(w, req)
 
 		// When using JSON, it should return an error as a template rendering attempt (which fails and falls back to SPA)
 		// Wait, if it's a POST and validation fails, CreatePost calls renderPostForm which calls RenderTemplate.
 		// RenderTemplate (via Respond) should see Accept: application/json and return JSON.
-		if w.Code != http.StatusOK {
-			t.Errorf("CreatePost(POST) validation error status = %v, want %v", w.Code, http.StatusOK)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("CreatePost(POST) validation error status = %v, want %v", w.Code, http.StatusBadRequest)
 		}
 	})
 }
@@ -291,8 +278,6 @@ func TestHandler_CreatePost(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_EditPost(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockPosts := &MockPostsRepo{
 		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
@@ -308,7 +293,6 @@ func TestHandler_EditPost(t *testing.T) {
 	h := &Handler{
 		Repo:           mockPosts,
 		CategoriesRepo: mockCats,
-		Templates:      ts,
 	}
 
 	t.Run("GET Edit Fallback", func(t *testing.T) {
@@ -317,7 +301,8 @@ func TestHandler_EditPost(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.EditPost)
+		// Wrap with SPAOrAPI
+		wrapped := web.NewAppHandler(web.SPAOrAPI(h.EditPost))
 		wrapped(w, req)
 
 		// Fallback to SPA
@@ -337,26 +322,26 @@ func TestHandler_EditPost(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.EditPost)
+		wrapped := web.NewAppHandler(h.EditPost)
 		wrapped(w, req)
 
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("EditPost(POST) status = %v, want %v", w.Code, http.StatusSeeOther)
+		if w.Code != http.StatusOK {
+			t.Errorf("EditPost(POST) status = %v, want %v", w.Code, http.StatusOK)
 		}
 	})
 
 	t.Run("Forbidden Edit", func(t *testing.T) {
-		req := httptest.NewRequest("GET", "/posts/edit/1", nil)
+		req := httptest.NewRequest("POST", "/posts/edit/1", nil)
 		// User 2 trying to edit User 1's post
 		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 2, Role: models.RoleUser})
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.EditPost)
+		wrapped := web.NewAppHandler(h.EditPost)
 		wrapped(w, req)
 
 		if w.Code != http.StatusForbidden {
-			t.Errorf("EditPost(GET) forbidden status = %v, want %v", w.Code, http.StatusForbidden)
+			t.Errorf("EditPost(POST) forbidden status = %v, want %v", w.Code, http.StatusForbidden)
 		}
 	})
 
@@ -372,11 +357,11 @@ func TestHandler_EditPost(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.EditPost)
+		wrapped := web.NewAppHandler(h.EditPost)
 		wrapped(w, req)
 
-		if w.Code != http.StatusOK {
-			t.Errorf("EditPost(POST) validation error status = %v, want %v", w.Code, http.StatusOK)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("EditPost(POST) validation error status = %v, want %v", w.Code, http.StatusBadRequest)
 		}
 	})
 }
@@ -384,8 +369,6 @@ func TestHandler_EditPost(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_DeletePost(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockPosts := &MockPostsRepo{
 		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
@@ -394,8 +377,7 @@ func TestHandler_DeletePost(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockPosts,
-		Templates: ts,
+		Repo: mockPosts,
 	}
 
 	t.Run("Delete Success", func(t *testing.T) {
@@ -408,11 +390,11 @@ func TestHandler_DeletePost(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.DeletePost)
+		wrapped := web.NewAppHandler(h.DeletePost)
 		wrapped(w, req)
 
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("DeletePost status = %v, want %v", w.Code, http.StatusSeeOther)
+		if w.Code != http.StatusOK {
+			t.Errorf("DeletePost status = %v, want %v", w.Code, http.StatusOK)
 		}
 	})
 
@@ -427,7 +409,7 @@ func TestHandler_DeletePost(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.DeletePost)
+		wrapped := web.NewAppHandler(h.DeletePost)
 		wrapped(w, req)
 
 		if w.Code != http.StatusForbidden {

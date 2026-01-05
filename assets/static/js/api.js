@@ -22,6 +22,8 @@ export const API = {
 
         const headers = {
             'Accept': 'application/json',
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+            'Pragma': 'no-cache',
             ...fetchOptions.headers,
         };
 

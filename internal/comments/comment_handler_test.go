@@ -1,16 +1,17 @@
 package comments
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"forum/internal/models"
 	"forum/internal/posts"
-	"forum/internal/testutil"
+	"forum/internal/validator"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 )
@@ -91,8 +92,6 @@ func (m *MockNotificationsRepo) MarkAllAsRead(ctx context.Context, userID int) e
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Create(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockCommentsRepo{
 		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
@@ -109,7 +108,6 @@ func TestHandler_Create(t *testing.T) {
 		Repo:              mockRepo,
 		PostsRepo:         mockPosts,
 		NotificationsRepo: &MockNotificationsRepo{},
-		Templates:         ts,
 	}
 
 	form := url.Values{}
@@ -119,11 +117,11 @@ func TestHandler_Create(t *testing.T) {
 	req := httptest.NewRequest("POST", "/comments", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Create))
+	wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("Create status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("Create status = %v, want %v", w.Code, http.StatusOK)
 	}
 
 	t.Run("Post Not Found", func(t *testing.T) {
@@ -137,7 +135,7 @@ func TestHandler_Create(t *testing.T) {
 		req := httptest.NewRequest("POST", "/comments", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Create))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
 		wrapped(w, req)
 
 		if w.Code != http.StatusNotFound {
@@ -148,7 +146,7 @@ func TestHandler_Create(t *testing.T) {
 	t.Run("Method Not Allowed", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/comments", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Create))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
 		wrapped(w, req)
 
 		if w.Code != http.StatusMethodNotAllowed {
@@ -168,11 +166,11 @@ func TestHandler_Create(t *testing.T) {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Accept", "application/json")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Create))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
 		wrapped(w, req)
 
-		if w.Code != http.StatusOK {
-			t.Errorf("Create validation error status = %v, want %v", w.Code, http.StatusOK)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("Create validation error status = %v, want %v", w.Code, http.StatusBadRequest)
 		}
 	})
 }
@@ -180,8 +178,6 @@ func TestHandler_Create(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Delete(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockCommentsRepo{
 		GetCommentFunc: func(ctx context.Context, id int) (*models.Comment, error) {
@@ -193,8 +189,7 @@ func TestHandler_Delete(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	form := url.Values{}
@@ -212,11 +207,11 @@ func TestHandler_Delete(t *testing.T) {
 
 	w := httptest.NewRecorder()
 
-	wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Delete))
+	wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Delete))
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("Delete status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("Delete status = %v, want %v", w.Code, http.StatusOK)
 	}
 
 	t.Run("Delete Not Found", func(t *testing.T) {
@@ -232,7 +227,7 @@ func TestHandler_Delete(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Delete))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Delete))
 		wrapped(w, req)
 
 		if w.Code != http.StatusNotFound {
@@ -258,11 +253,176 @@ func TestHandler_Delete(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.Delete))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Delete))
 		wrapped(w, req)
 
 		if w.Code != http.StatusForbidden {
 			t.Errorf("Delete forbidden status = %v, want %v", w.Code, http.StatusForbidden)
+		}
+	})
+}
+
+func TestHandler_Create_JSON(t *testing.T) {
+	mockRepo := &MockCommentsRepo{
+		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
+			return nil
+		},
+	}
+	mockPosts := &MockPostsRepo{
+		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
+			return &models.Post{ID: 1, UserID: 1}, nil
+		},
+	}
+	mockNotifs := &MockNotificationsRepo{
+		CreateNotificationFunc: func(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error {
+			return nil
+		},
+	}
+
+	handler := &Handler{
+		Repo:              mockRepo,
+		PostsRepo:         mockPosts,
+		NotificationsRepo: mockNotifs,
+	}
+
+	t.Run("Valid JSON request", func(t *testing.T) {
+		payload := map[string]interface{}{
+			"post_id": 1,
+			"body":    "This is a test comment",
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("POST", "/comments/create", bytes.NewBuffer(jsonBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		// Add user identity
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{
+			ID: 1, Username: "testuser", Role: "user",
+		})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+
+		err := handler.Create(w, req)
+		if err != nil {
+			t.Fatalf("Create returned error: %v", err)
+		}
+
+		if w.Code != http.StatusOK {
+			t.Errorf("Expected status OK, got %d", w.Code)
+		}
+
+		var resp map[string]string
+		if err := json.NewDecoder(w.Body).Decode(&resp); err != nil {
+			t.Fatalf("Failed to decode response: %v", err)
+		}
+		if resp["status"] != "ok" {
+			t.Errorf("Expected status 'ok', got %s", resp["status"])
+		}
+	})
+
+	t.Run("Valid JSON request with parent_id", func(t *testing.T) {
+		payload := map[string]interface{}{
+			"post_id":   1,
+			"parent_id": 2,
+			"body":      "This is a reply",
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("POST", "/comments/create", bytes.NewBuffer(jsonBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{
+			ID: 1, Username: "testuser", Role: "user",
+		})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+
+		err := handler.Create(w, req)
+		if err != nil {
+			t.Fatalf("Create returned error: %v", err)
+		}
+
+		if w.Code != http.StatusOK {
+			t.Errorf("Expected status OK, got %d", w.Code)
+		}
+	})
+
+	t.Run("Invalid JSON - missing post_id", func(t *testing.T) {
+		payload := map[string]interface{}{
+			"body": "Missing post id",
+			// post_id omitted (0 value)
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("POST", "/comments/create", bytes.NewBuffer(jsonBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{
+			ID: 1, Username: "testuser", Role: "user",
+		})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+
+		err := handler.Create(w, req)
+		if err == nil {
+			t.Fatal("Expected error for missing post_id, got nil")
+		}
+	})
+
+	t.Run("Invalid JSON - empty body", func(t *testing.T) {
+		payload := map[string]interface{}{
+			"post_id": 1,
+			"body":    "",
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("POST", "/comments/create", bytes.NewBuffer(jsonBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{
+			ID: 1, Username: "testuser", Role: "user",
+		})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+
+		err := handler.Create(w, req)
+
+		// Assert that it returns an error
+		if err == nil {
+			t.Fatal("Expected error for empty body")
+		}
+	})
+
+	t.Run("Invalid Body - Too Long", func(t *testing.T) {
+		longBody := make([]byte, 10000) // Oversized
+		payload := map[string]interface{}{
+			"post_id": 1,
+			"body":    string(longBody),
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("POST", "/comments/create", bytes.NewBuffer(jsonBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{
+			ID: 1, Username: "testuser", Role: "user",
+		})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+
+		err := handler.Create(w, req)
+		if err == nil {
+			t.Fatal("Expected error for body too long")
+		}
+		if err != validator.ErrInvalidCommentBody {
+			// Also checking if it's wrapped or similar, but simplified here
+			if err.Error() != validator.ErrInvalidCommentBody.Error() {
+				t.Errorf("Expected invalid comment body error, got: %v", err)
+			}
 		}
 	})
 }

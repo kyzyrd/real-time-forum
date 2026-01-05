@@ -289,5 +289,12 @@ func (h *Handler) handleOAuthLogin(w http.ResponseWriter, r *http.Request, provi
 		}
 	}
 
-	return h.handleSuccessfulLogin(w, r, user.ID, user.Role)
+	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
+	if err != nil {
+		return err
+	}
+
+	SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
+	http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
+	return nil
 }

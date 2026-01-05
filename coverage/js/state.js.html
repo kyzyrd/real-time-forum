@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">84.81% </span>
+                <span class="strong">77.9% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>67/79</span>
+                <span class='fraction'>67/86</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">84.81% </span>
+                <span class="strong">77.9% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>67/79</span>
+                <span class='fraction'>67/86</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line medium'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -157,7 +157,14 @@
 <a name='L92'></a><a href='#L92'>92</a>
 <a name='L93'></a><a href='#L93'>93</a>
 <a name='L94'></a><a href='#L94'>94</a>
-<a name='L95'></a><a href='#L95'>95</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
@@ -184,9 +191,16 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -254,7 +268,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">export const state = {
     user: null,
     posts: [],
-    onlineUsers: new Set(),
+    onlineUsers: new Map(), // userId -&gt; {id, username}
     activeChat: null, // userId of the user we are currently chatting with
     conversations: new Map(), // userId -&gt; message[]
     notifications: [],
@@ -276,13 +290,20 @@
     },
 &nbsp;
 <span class="fstat-no" title="function not covered" >    setOnlineUsers(users) {</span>
-<span class="cstat-no" title="statement not covered" >        this.onlineUsers = new Set(users);</span>
+<span class="cstat-no" title="statement not covered" >        // users is now an array of {id, username} objects</span>
+<span class="cstat-no" title="statement not covered" >        this.onlineUsers = new Map();</span>
+<span class="cstat-no" title="statement not covered" >        users.forEach(user =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >            this.onlineUsers.set(user.id, user);</span>
+<span class="cstat-no" title="statement not covered" >        });</span>
 <span class="cstat-no" title="statement not covered" >        this.notify();</span>
     },
 &nbsp;
-<span class="fstat-no" title="function not covered" >    updateOnlineStatus(userId, online) {</span>
+<span class="fstat-no" title="function not covered" >    updateOnlineStatus(userId, online, username = null) {</span>
 <span class="cstat-no" title="statement not covered" >        if (online) {</span>
-<span class="cstat-no" title="statement not covered" >            this.onlineUsers.add(userId);</span>
+<span class="cstat-no" title="statement not covered" >            // Use provided username or fetch it from existing data</span>
+<span class="cstat-no" title="statement not covered" >            const existingUser = this.onlineUsers.get(userId);</span>
+<span class="cstat-no" title="statement not covered" >            const finalUsername = username || existingUser?.username || `user ${userId}`;</span>
+<span class="cstat-no" title="statement not covered" >            this.onlineUsers.set(userId, { id: userId, username: finalUsername });</span>
 <span class="cstat-no" title="statement not covered" >        } else {</span>
 <span class="cstat-no" title="statement not covered" >            this.onlineUsers.delete(userId);</span>
 <span class="cstat-no" title="statement not covered" >        }</span>
@@ -337,7 +358,7 @@
     reset() {
         this.user = null;
         this.posts = [];
-        this.onlineUsers = new Set();
+        this.onlineUsers = new Map();
         this.activeChat = null;
         this.conversations = new Map();
         this.notifications = [];
@@ -352,7 +373,7 @@
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-01-05T06:52:44.700Z
+                at 2026-01-05T12:02:18.597Z
             </div>
         <script src="../prettify.js"></script>
         <script>

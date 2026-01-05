@@ -14,8 +14,7 @@ import (
 //--------------------------------------------------------------------------------------|
 
 type Handler struct {
-	Repo      Repository
-	Templates *web.TemplateStore
+	Repo Repository
 }
 
 //--------------------------------------------------------------------------------------|
@@ -28,12 +27,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	web.Respond(w, r, h.Templates, web.TemplateCategories, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"categories": categoriesList,
-		},
+	web.JSONResponse(w, http.StatusOK, map[string]any{
+		"categories": categoriesList,
+		"UserID":     identity.ID,
+		"UserRole":   identity.Role,
 	})
 	return nil
 }
@@ -41,15 +38,9 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
 
 	if r.Method == http.MethodGet {
-		web.Respond(w, r, h.Templates, web.TemplateCategoryCreate, http.StatusOK, web.LayoutData{
-			UserID:   identity.ID,
-			UserRole: identity.Role,
-			Data:     map[string]any{},
-		})
-		return nil
+		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
 
 	if err := r.ParseForm(); err != nil {
@@ -58,30 +49,16 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 
 	name := r.FormValue("name")
 	if err := validator.ValidateCategoryName(name); err != nil {
-		web.Respond(w, r, h.Templates, web.TemplateCategoryCreate, http.StatusOK, web.LayoutData{
-			UserID:   identity.ID,
-			UserRole: identity.Role,
-			Data: map[string]any{
-				"Error": err.Error(),
-			},
-		})
-		return nil
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 	_, err := h.Repo.CreateCategory(r.Context(), name)
 	if err != nil {
 		if errors.Is(err, models.ErrUniqueConstraint) {
-			web.Respond(w, r, h.Templates, web.TemplateCategoryCreate, http.StatusOK, web.LayoutData{
-				UserID:   identity.ID,
-				UserRole: identity.Role,
-				Data: map[string]any{
-					"Error": "A category with this name already exists",
-				},
-			})
-			return nil
+			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("A category with this name already exists")}
 		}
 		return err
 	}
 
-	http.Redirect(w, r, web.RouteCategories, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }

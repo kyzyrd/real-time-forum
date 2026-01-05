@@ -1,12 +1,10 @@
 package web
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"forum/internal/models"
 	"forum/internal/validator"
-	"html/template"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -79,47 +77,7 @@ func TestGetLimitOffset(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-func TestRenderTemplate(t *testing.T) {
-	// Create a dummy template
-	tmpl, err := template.New("layout").Parse(`{{define "layout"}}Layout: {{.}} {{end}}`)
-	if err != nil {
-		t.Fatalf("Failed to parse dummy template: %v", err)
-	}
-
-	ts := &TemplateStore{
-		templates: map[string]*template.Template{
-			"test.html": tmpl,
-		},
-	}
-
-	w := httptest.NewRecorder()
-	err = ts.RenderTemplate(w, "test.html", "Hello")
-	if err != nil {
-		t.Errorf("RenderTemplate() error = %v", err)
-	}
-
-	if w.Code != http.StatusOK {
-		t.Errorf("RenderTemplate() status = %v, want %v", w.Code, http.StatusOK)
-	}
-
-	wantBody := "Layout: Hello "
-	if w.Body.String() != wantBody {
-		t.Errorf("RenderTemplate() body = %q, want %q", w.Body.String(), wantBody)
-	}
-
-	// Test missing template
-	w2 := httptest.NewRecorder()
-	err = ts.RenderTemplate(w2, "missing.html", nil)
-	if err == nil {
-		t.Error("RenderTemplate() expected error for missing template")
-	}
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestNewAppHandler(t *testing.T) {
-	ts := &TemplateStore{templates: make(map[string]*template.Template)}
-
 	tests := []struct {
 		name       string
 		err        error
@@ -138,7 +96,7 @@ func TestNewAppHandler(t *testing.T) {
 				return tt.err
 			}
 
-			wrapped := NewAppHandler(ts, h)
+			wrapped := NewAppHandler(h)
 			req := httptest.NewRequest("GET", "/", nil)
 			w := httptest.NewRecorder()
 
@@ -274,163 +232,6 @@ func TestOnlyMethod(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-func TestRequireAuth(t *testing.T) {
-	handler := func(w http.ResponseWriter, r *http.Request) error {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("authenticated"))
-		return nil
-	}
-
-	t.Run("Authenticated User", func(t *testing.T) {
-		wrapped := RequireAuth(handler)
-		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-
-		// Add authenticated identity to context
-		identity := &models.UserIdentity{ID: 123, Role: models.RoleUser}
-		ctx := context.WithValue(req.Context(), models.UserKey, identity)
-		req = req.WithContext(ctx)
-
-		w := httptest.NewRecorder()
-
-		err := wrapped(w, req)
-		if err != nil {
-			t.Errorf("RequireAuth() error = %v, want nil", err)
-		}
-		if w.Code != http.StatusOK {
-			t.Errorf("RequireAuth() status = %v, want %v", w.Code, http.StatusOK)
-		}
-	})
-
-	t.Run("Unauthenticated User", func(t *testing.T) {
-		wrapped := RequireAuth(handler)
-		req := httptest.NewRequest(http.MethodGet, "/test", nil)
-
-		// Add unauthenticated identity (ID = 0)
-		identity := &models.UserIdentity{ID: 0, Role: models.RoleUser}
-		ctx := context.WithValue(req.Context(), models.UserKey, identity)
-		req = req.WithContext(ctx)
-
-		w := httptest.NewRecorder()
-
-		err := wrapped(w, req)
-		if err != nil {
-			t.Errorf("RequireAuth() error = %v, want nil (redirect)", err)
-		}
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("RequireAuth() status = %v, want %v", w.Code, http.StatusSeeOther)
-		}
-
-		location := w.Header().Get("Location")
-		if location != RouteLogin {
-			t.Errorf("RequireAuth() redirect = %v, want %v", location, RouteLogin)
-		}
-	})
-}
-
-//--------------------------------------------------------------------------------------|
-
-func TestRequireGuest(t *testing.T) {
-	handler := func(w http.ResponseWriter, r *http.Request) error {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("guest"))
-		return nil
-	}
-
-	t.Run("Guest User", func(t *testing.T) {
-		wrapped := RequireGuest(handler)
-		req := httptest.NewRequest(http.MethodGet, "/login", nil)
-
-		// Add guest identity (ID = 0)
-		identity := &models.UserIdentity{ID: 0, Role: models.RoleUser}
-		ctx := context.WithValue(req.Context(), models.UserKey, identity)
-		req = req.WithContext(ctx)
-
-		w := httptest.NewRecorder()
-
-		err := wrapped(w, req)
-		if err != nil {
-			t.Errorf("RequireGuest() error = %v, want nil", err)
-		}
-		if w.Code != http.StatusOK {
-			t.Errorf("RequireGuest() status = %v, want %v", w.Code, http.StatusOK)
-		}
-	})
-
-	t.Run("Authenticated User", func(t *testing.T) {
-		wrapped := RequireGuest(handler)
-		req := httptest.NewRequest(http.MethodGet, "/login", nil)
-
-		// Add authenticated identity
-		identity := &models.UserIdentity{ID: 123, Role: models.RoleUser}
-		ctx := context.WithValue(req.Context(), models.UserKey, identity)
-		req = req.WithContext(ctx)
-
-		w := httptest.NewRecorder()
-
-		err := wrapped(w, req)
-		if err != nil {
-			t.Errorf("RequireGuest() error = %v, want nil (redirect)", err)
-		}
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("RequireGuest() status = %v, want %v", w.Code, http.StatusSeeOther)
-		}
-
-		location := w.Header().Get("Location")
-		if location != RoutePosts {
-			t.Errorf("RequireGuest() redirect = %v, want %v", location, RoutePosts)
-		}
-	})
-}
-
-//--------------------------------------------------------------------------------------|
-// Template Store Tests
-//--------------------------------------------------------------------------------------|
-
-func TestNewTemplateStore(t *testing.T) {
-	t.Run("Valid Template Directory", func(t *testing.T) {
-		tempDir := t.TempDir()
-
-		// NewTemplateStore expects layout.html and error.html in the root of the dir
-		rootFiles := []string{"layout.html", "error.html"}
-
-		for _, f := range rootFiles {
-			content := `{{define "layout"}}<!DOCTYPE html><html><body>{{.}}</body></html>{{end}}{{define "content"}}Child{{end}}`
-			if err := os.WriteFile(filepath.Join(tempDir, f), []byte(content), 0644); err != nil {
-				t.Fatalf("Failed to create template file %s: %v", f, err)
-			}
-		}
-
-		ts, err := NewTemplateStore(tempDir)
-		if err != nil {
-			t.Fatalf("NewTemplateStore() error = %v, want nil", err)
-		}
-		if ts == nil {
-			t.Fatal("NewTemplateStore() = nil, want non-nil")
-		}
-		if len(ts.templates) == 0 {
-			t.Error("NewTemplateStore() templates map is empty")
-		}
-	})
-
-	t.Run("Invalid Template Directory", func(t *testing.T) {
-		_, err := NewTemplateStore("/nonexistent/templates")
-		if err == nil {
-			t.Error("NewTemplateStore() error = nil, want error for invalid directory")
-		}
-	})
-
-	t.Run("Empty Directory Path Uses Default", func(t *testing.T) {
-		// This will fail because default dir doesn't exist in test, but we're testing the path logic
-		_, err := NewTemplateStore("")
-		// We expect an error because the default template dir doesn't exist in test environment
-		if err == nil {
-			t.Error("NewTemplateStore() with empty path should use default and fail in test env")
-		}
-	})
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestFileServer(t *testing.T) {
 	t.Run("Valid Directory", func(t *testing.T) {
 		tempDir := t.TempDir()
@@ -477,5 +278,3 @@ func TestStatusError(t *testing.T) {
 		t.Errorf("StatusError.Error() = %q, want %q", err.Error(), "not found")
 	}
 }
-
-//--------------------------------------------------------------------------------------|

@@ -73,8 +73,8 @@ export const Socket = {
     handleEvent(event) {
         switch (event.type) {
             case 'status_update':
-                const { user_id, online } = event.data;
-                state.updateOnlineStatus(user_id, online);
+                const { user_id, online, username } = event.data;
+                state.updateOnlineStatus(user_id, online, username);
                 break;
             case 'private_message':
                 state.addMessage(event.data);

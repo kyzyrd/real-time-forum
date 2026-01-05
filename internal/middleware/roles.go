@@ -14,7 +14,9 @@ func RequireRole(allowedRoles ...string) func(http.HandlerFunc) http.HandlerFunc
 			identity := models.GetIdentity(r.Context())
 
 			if identity.ID == 0 {
-				http.Redirect(w, r, "/login", http.StatusSeeOther)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				w.Write([]byte(`{"error": "Unauthorized"}`))
 				return
 			}
 
@@ -28,7 +30,9 @@ func RequireRole(allowedRoles ...string) func(http.HandlerFunc) http.HandlerFunc
 
 			if !isAllowed {
 				log.Printf("[security] user %d (role %s) attempted to access restricted resource", identity.ID, identity.Role)
-				http.Error(w, "Forbidden", http.StatusForbidden)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusForbidden)
+				w.Write([]byte(`{"error": "Forbidden"}`))
 				return
 			}
 

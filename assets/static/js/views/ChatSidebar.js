@@ -47,7 +47,7 @@ export const ChatSidebar = {
                     ${chats.filter(id => !state.onlineUsers.has(id)).map(userId => {
             const count = notificationMap.get(userId) || 0;
             // For offline users, we might not have their username stored
-            const username = `user ${userId}`;
+            const username = state.getUsername(userId);
             return `
                             <div class="user-item clickable ${state.activeChat === userId ? 'active' : ''}" data-user-id="${userId}">
                                 <span class="status-dot offline">•</span>

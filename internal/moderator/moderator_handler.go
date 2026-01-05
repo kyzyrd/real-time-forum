@@ -13,8 +13,7 @@ import (
 //--------------------------------------------------------------------------------------|
 
 type Handler struct {
-	Repo      Repository
-	Templates *web.TemplateStore
+	Repo Repository
 }
 
 //--------------------------------------------------------------------------------------|
@@ -27,12 +26,7 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) error
 	}
 
 	if r.Method == http.MethodGet {
-		web.Respond(w, r, h.Templates, web.TemplateModeratorRequest, http.StatusOK, web.LayoutData{
-			UserID:   identity.ID,
-			UserRole: identity.Role,
-			Data:     map[string]any{},
-		})
-		return nil
+		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
 
 	err := h.Repo.CreateModRequest(r.Context(), identity.ID)
@@ -40,11 +34,7 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 
-	web.Respond(w, r, h.Templates, web.TemplateModeratorRequest, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data:     map[string]string{"status": "ok"},
-	})
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
@@ -66,15 +56,6 @@ func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	redirectURL := r.Header.Get("Referer")
-	if redirectURL == "" {
-		redirectURL = web.RoutePosts
-	}
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }

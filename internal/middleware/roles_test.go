@@ -24,7 +24,7 @@ func TestRequireRole(t *testing.T) {
 	}{
 		{"Admin accessing Admin only", []string{models.RoleAdmin}, models.RoleAdmin, 1, http.StatusOK},
 		{"User accessing Admin only", []string{models.RoleAdmin}, models.RoleUser, 1, http.StatusForbidden},
-		{"Guest accessing Admin only", []string{models.RoleAdmin}, models.RoleUser, 0, http.StatusSeeOther},
+		{"Guest accessing Admin only", []string{models.RoleAdmin}, models.RoleUser, 0, http.StatusUnauthorized},
 		{"Moderator accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleModerator, 1, http.StatusOK},
 		{"Admin accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleAdmin, 1, http.StatusOK},
 		{"User accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleUser, 1, http.StatusForbidden},

@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/147</span>
+                <span class='fraction'>0/152</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/147</span>
+                <span class='fraction'>0/152</span>
             </div>
         
             
@@ -231,7 +231,13 @@
 <a name='L166'></a><a href='#L166'>166</a>
 <a name='L167'></a><a href='#L167'>167</a>
 <a name='L168'></a><a href='#L168'>168</a>
-<a name='L169'></a><a href='#L169'>169</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -239,6 +245,12 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -410,6 +422,12 @@
 <span class="cstat-no" title="statement not covered" >        try {</span>
 <span class="cstat-no" title="statement not covered" >            const data = await API.getAdminDashboard();</span>
 &nbsp;
+<span class="cstat-no" title="statement not covered" >            // Ensure all arrays exist with defaults</span>
+<span class="cstat-no" title="statement not covered" >            const pendingPosts = data.pending_posts || [];</span>
+<span class="cstat-no" title="statement not covered" >            const pendingComments = data.pending_comments || [];</span>
+<span class="cstat-no" title="statement not covered" >            const reports = data.reports || [];</span>
+<span class="cstat-no" title="statement not covered" >            const requests = data.requests || [];</span>
+&nbsp;
 <span class="cstat-no" title="statement not covered" >            container.innerHTML = `</span>
 <span class="cstat-no" title="statement not covered" >                &lt;div class="top-row"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;h2&gt;admin dashboard&lt;/h2&gt;</span>
@@ -417,30 +435,30 @@
 &nbsp;
 <span class="cstat-no" title="statement not covered" >                &lt;div class="admin-sections"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;section class="admin-section"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;pending posts (${data.pending_posts.length})&lt;/h3&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;pending posts (${pendingPosts.length})&lt;/h3&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;div class="admin-list"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                            ${this.renderPendingPosts(data.pending_posts)}</span>
+<span class="cstat-no" title="statement not covered" >                            ${this.renderPendingPosts(pendingPosts)}</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;/section&gt;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >                    &lt;section class="admin-section"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;pending comments (${data.pending_comments.length})&lt;/h3&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;pending comments (${pendingComments.length})&lt;/h3&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;div class="admin-list"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                            ${this.renderPendingComments(data.pending_comments)}</span>
+<span class="cstat-no" title="statement not covered" >                            ${this.renderPendingComments(pendingComments)}</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;/section&gt;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >                    &lt;section class="admin-section"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;active reports (${data.reports.length})&lt;/h3&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;active reports (${reports.length})&lt;/h3&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;div class="admin-list"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                            ${this.renderReports(data.reports)}</span>
+<span class="cstat-no" title="statement not covered" >                            ${this.renderReports(reports)}</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;/section&gt;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >                    &lt;section class="admin-section"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;moderator requests (${data.requests.length})&lt;/h3&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;h3&gt;moderator requests (${requests.length})&lt;/h3&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;div class="admin-list"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                            ${this.renderModRequests(data.requests)}</span>
+<span class="cstat-no" title="statement not covered" >                            ${this.renderModRequests(requests)}</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;/section&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/div&gt;</span>
@@ -574,7 +592,7 @@
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-01-05T06:52:44.700Z
+                at 2026-01-05T12:02:18.597Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

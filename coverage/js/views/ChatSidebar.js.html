@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/62</span>
+                <span class='fraction'>0/64</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/62</span>
+                <span class='fraction'>0/64</span>
             </div>
         
             
@@ -132,7 +132,9 @@
 <a name='L67'></a><a href='#L67'>67</a>
 <a name='L68'></a><a href='#L68'>68</a>
 <a name='L69'></a><a href='#L69'>69</a>
-<a name='L70'></a><a href='#L70'>70</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -175,6 +177,8 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -230,12 +234,12 @@
 <span class="cstat-no" title="statement not covered" >            &lt;div class="sidebar-section"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;div class="sidebar-title"&gt;online users (${onlineCount})&lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;div class="user-list"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                    ${Array.from(state.onlineUsers).map(userId =&gt; {</span>
-<span class="cstat-no" title="statement not covered" >            const count = notificationMap.get(userId) || 0;</span>
+<span class="cstat-no" title="statement not covered" >                    ${Array.from(state.onlineUsers.values()).map(user =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >            const count = notificationMap.get(user.id) || 0;</span>
 <span class="cstat-no" title="statement not covered" >            return `</span>
-<span class="cstat-no" title="statement not covered" >                            &lt;div class="user-item clickable ${state.activeChat === userId ? 'active' : ''}" data-user-id="${userId}"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                            &lt;div class="user-item clickable ${state.activeChat === user.id ? 'active' : ''}" data-user-id="${user.id}"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                                &lt;span class="status-dot online"&gt;•&lt;/span&gt;</span>
-<span class="cstat-no" title="statement not covered" >                                &lt;span class="username"&gt;user ${escapeHTML(userId)}&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >                                &lt;span class="username"&gt;${escapeHTML(user.username)}&lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >                                ${count &gt; 0 ? `&lt;span class="unread-badge"&gt;(${count})&lt;/span&gt;` : ''}</span>
 <span class="cstat-no" title="statement not covered" >                            &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        `;</span>
@@ -249,10 +253,12 @@
 <span class="cstat-no" title="statement not covered" >                &lt;div class="user-list"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    ${chats.filter(id =&gt; !state.onlineUsers.has(id)).map(userId =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >            const count = notificationMap.get(userId) || 0;</span>
+<span class="cstat-no" title="statement not covered" >            // For offline users, we might not have their username stored</span>
+<span class="cstat-no" title="statement not covered" >            const username = `user ${userId}`;</span>
 <span class="cstat-no" title="statement not covered" >            return `</span>
 <span class="cstat-no" title="statement not covered" >                            &lt;div class="user-item clickable ${state.activeChat === userId ? 'active' : ''}" data-user-id="${userId}"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                                &lt;span class="status-dot offline"&gt;•&lt;/span&gt;</span>
-<span class="cstat-no" title="statement not covered" >                                &lt;span class="username"&gt;user ${escapeHTML(userId)}&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >                                &lt;span class="username"&gt;${escapeHTML(username)}&lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >                                ${count &gt; 0 ? `&lt;span class="unread-badge"&gt;(${count})&lt;/span&gt;` : ''}</span>
 <span class="cstat-no" title="statement not covered" >                            &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        `;</span>
@@ -277,7 +283,7 @@
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-01-05T06:52:44.700Z
+                at 2026-01-05T12:02:18.597Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

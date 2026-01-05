@@ -13,7 +13,7 @@ import (
 )
 
 func TestServeWs(t *testing.T) {
-	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{})
+	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, nil)
 	go hub.Run(context.Background())
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

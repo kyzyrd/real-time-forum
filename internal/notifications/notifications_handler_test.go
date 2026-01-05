@@ -4,12 +4,10 @@ import (
 	"context"
 	"errors"
 	"forum/internal/models"
-	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 )
@@ -43,8 +41,6 @@ func (m *MockRepository) MarkAllAsRead(ctx context.Context, userID int) error {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_List(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockRepository{
 		GetUserNotificationsFunc: func(ctx context.Context, userID, limit, offset int) ([]models.Notification, error) {
@@ -56,8 +52,7 @@ func TestHandler_List(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	req := httptest.NewRequest("GET", "/notifications", nil)
@@ -66,7 +61,7 @@ func TestHandler_List(t *testing.T) {
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(ts, h.List)
+	wrapped := web.NewAppHandler(h.List)
 	wrapped(w, req)
 
 	if w.Code != http.StatusOK {
@@ -83,12 +78,9 @@ func TestHandler_MarkAllRead(t *testing.T) {
 		},
 	}
 
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	req := httptest.NewRequest("POST", "/notifications/read-all", nil)
@@ -96,17 +88,17 @@ func TestHandler_MarkAllRead(t *testing.T) {
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(h.Templates, web.OnlyMethod(http.MethodPost, h.MarkAllAsRead))
+	wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.MarkAllAsRead))
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("MarkAllRead status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("MarkAllRead status = %v, want %v", w.Code, http.StatusOK)
 	}
 
 	t.Run("Method Not Allowed", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/notifications/read-all", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Templates, web.OnlyMethod(http.MethodPost, h.MarkAllAsRead))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.MarkAllAsRead))
 		wrapped(w, req)
 		if w.Code != http.StatusMethodNotAllowed {
 			t.Errorf("MarkAllRead GET status = %v, want %v", w.Code, http.StatusMethodNotAllowed)
@@ -123,12 +115,9 @@ func TestHandler_MarkAsRead(t *testing.T) {
 		},
 	}
 
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	form := url.Values{}
@@ -140,11 +129,11 @@ func TestHandler_MarkAsRead(t *testing.T) {
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(h.Templates, web.OnlyMethod(http.MethodPost, h.MarkAsRead))
+	wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.MarkAsRead))
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("MarkAsRead status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("MarkAsRead status = %v, want %v", w.Code, http.StatusOK)
 	}
 }
 
@@ -189,10 +178,8 @@ func TestHandler_GetUnreadCount(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_MarkAsRead_Errors(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
-	h := &Handler{Repo: &MockRepository{}, Templates: ts}
+	h := &Handler{Repo: &MockRepository{}}
 
 	t.Run("Invalid ID", func(t *testing.T) {
 		form := url.Values{}
@@ -200,7 +187,7 @@ func TestHandler_MarkAsRead_Errors(t *testing.T) {
 		req := httptest.NewRequest("POST", "/read", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.MarkAsRead))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.MarkAsRead))
 		wrapped(w, req)
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("MarkAsRead(invalid ID) status = %v, want %v", w.Code, http.StatusBadRequest)
@@ -210,7 +197,7 @@ func TestHandler_MarkAsRead_Errors(t *testing.T) {
 	t.Run("Method Not Allowed", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/read", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, web.OnlyMethod(http.MethodPost, h.MarkAsRead))
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.MarkAsRead))
 		wrapped(w, req)
 		if w.Code != http.StatusMethodNotAllowed {
 			t.Errorf("MarkAsRead GET status = %v, want %v", w.Code, http.StatusMethodNotAllowed)

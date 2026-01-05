@@ -10,7 +10,6 @@ import (
 	"forum/internal/models"
 	"forum/internal/utils"
 	"forum/internal/validator"
-	"html/template"
 	"io"
 	"log"
 	"net/http"
@@ -23,35 +22,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-func JSONResponse(w http.ResponseWriter, code int, data any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(data)
-}
-
-// Respond handles both JSON and HTML responses based on the request's Accept header.
-func Respond(w http.ResponseWriter, r *http.Request, ts *TemplateStore, templateName string, code int, layoutData LayoutData) {
-	if r.Header.Get("Accept") == "application/json" {
-		JSONResponse(w, code, layoutData.Data)
-		return
-	}
-
-	if ts == nil || !ts.HasTemplate(templateName) {
-		http.ServeFile(w, r, filepath.Join(defaultStaticDir, "index.html"))
-		return
-	}
-
-	w.WriteHeader(code)
-	if err := ts.RenderTemplate(w, templateName, layoutData); err != nil {
-		log.Printf("[error] failed to render template %s: %v", templateName, err)
-	}
-}
-
-//--------------------------------------------------------------------------------------|
-
 const (
-	defaultTemplateDir = "./assets/templates/"
-	defaultStaticDir   = "./assets/static/"
+	defaultStaticDir = "./assets/static/"
 )
 
 var (
@@ -87,7 +59,7 @@ func (se StatusError) Error() string {
 
 type AppHandler func(http.ResponseWriter, *http.Request) error
 
-func NewAppHandler(ts *TemplateStore, h AppHandler) http.HandlerFunc {
+func NewAppHandler(h AppHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := h(w, r); err != nil {
 			var se StatusError
@@ -98,19 +70,10 @@ func NewAppHandler(ts *TemplateStore, h AppHandler) http.HandlerFunc {
 				}
 
 				if se.Code >= 500 {
-					InternalServerError(w, r, ts, se.Err)
+					InternalServerError(w, r, se.Err)
 				} else {
 					// Render error page for client errors too
-					w.WriteHeader(se.Code)
-					identity := models.GetIdentity(r.Context())
-					ts.RenderTemplate(w, TemplateError, LayoutData{
-						UserID:   identity.ID,
-						UserRole: identity.Role,
-						Data: map[string]string{
-							"Error":       fmt.Sprintf("%d Error", se.Code),
-							"Description": se.Err.Error(),
-						},
-					})
+					renderStaticError(w, se.Code, se.Err.Error())
 				}
 				return
 			}
@@ -122,7 +85,7 @@ func NewAppHandler(ts *TemplateStore, h AppHandler) http.HandlerFunc {
 					JSONResponse(w, http.StatusNotFound, map[string]string{"error": "Not found"})
 					return
 				}
-				NotFound(w, r, ts)
+				NotFound(w, r)
 				return
 			}
 
@@ -130,100 +93,17 @@ func NewAppHandler(ts *TemplateStore, h AppHandler) http.HandlerFunc {
 				JSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error"})
 				return
 			}
-			InternalServerError(w, r, ts, err)
+			InternalServerError(w, r, err)
 		}
 	}
 }
 
 //--------------------------------------------------------------------------------------|
 
-type TemplateStore struct {
-	templates map[string]*template.Template
-}
-
-//--------------------------------------------------------------------------------------|
-
-type LayoutData struct {
-	UserID   int
-	UserRole string
-	Data     any
-}
-
-//--------------------------------------------------------------------------------------|
-
-func NewTemplateStore(dir string) (*TemplateStore, error) {
-	if dir == "" {
-		dir = defaultTemplateDir
-	}
-
-	if _, err := os.Stat(dir); err != nil {
-		return nil, fmt.Errorf("template directory not found: %s", dir)
-	}
-
-	layout := filepath.Join(dir, "layout.html")
-	if _, err := os.Stat(layout); err != nil {
-		return nil, fmt.Errorf("layout template not found: %s", layout)
-	}
-
-	// Only register templates that actually exist in the root of the template directory
-	// and are still needed for server-side rendering (e.g. errors).
-	// Functional routes (posts, create, etc.) will fallback to index.html (SPA).
-	templates := map[string][]string{
-		TemplateError: {layout, filepath.Join(dir, "error.html")},
-	}
-
-	parsed := make(map[string]*template.Template)
-	for name, files := range templates {
-		// Check if all files exist before trying to parse
-		missing := false
-		for _, f := range files {
-			if _, err := os.Stat(f); err != nil {
-				missing = true
-				break
-			}
-		}
-
-		if missing {
-			continue
-		}
-
-		t, err := template.ParseFiles(files...)
-		if err != nil {
-			return nil, err
-		}
-		parsed[name] = t
-	}
-
-	return &TemplateStore{templates: parsed}, nil
-}
-
-// HasTemplate checks if a template exists in the store.
-func (ts *TemplateStore) HasTemplate(name string) bool {
-	if ts == nil {
-		return false
-	}
-	_, ok := ts.templates[name]
-	return ok
-}
-
-//--------------------------------------------------------------------------------------|
-
-func (ts *TemplateStore) RenderTemplate(w http.ResponseWriter, name string, layoutData any) error {
-	t, ok := ts.templates[name]
-	if !ok {
-		log.Printf("[error] Template '%s' not found in store", name)
-		http.Error(w, "Template not found", http.StatusInternalServerError)
-		return fmt.Errorf("template '%s' not found", name)
-	}
-
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-
-	err := t.ExecuteTemplate(w, "layout", layoutData)
-	if err != nil {
-		log.Printf("[template error] executing template '%s': %v", name, err)
-		// Header might have been sent already if template started executing
-	}
-	return err
+func JSONResponse(w http.ResponseWriter, code int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(data)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -237,36 +117,23 @@ func FileServer(dir string) http.Handler {
 
 //--------------------------------------------------------------------------------------|
 
-func InternalServerError(w http.ResponseWriter, r *http.Request, ts *TemplateStore, err error) {
+func InternalServerError(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("[server error] %s %s: %v", r.Method, r.URL.Path, err)
-	w.WriteHeader(http.StatusInternalServerError)
-
-	identity := models.GetIdentity(r.Context())
-	_ = ts.RenderTemplate(w, TemplateError, LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]string{
-			"Error":       "500 - Internal Server Error",
-			"Description": "We're sorry, but our server encountered an internal error.\n We've logged the issue and our team is looking into it.",
-		},
-	})
+	renderStaticError(w, http.StatusInternalServerError, "Internal Server Error")
 }
 
 //--------------------------------------------------------------------------------------|
 
-func NotFound(w http.ResponseWriter, r *http.Request, ts *TemplateStore) {
+func NotFound(w http.ResponseWriter, r *http.Request) {
 	log.Printf("[client error] %s %s: 404 Not Found", r.Method, r.URL.Path)
 	w.WriteHeader(http.StatusNotFound)
+	http.ServeFile(w, r, filepath.Join(defaultStaticDir, "index.html"))
+}
 
-	identity := models.GetIdentity(r.Context())
-	_ = ts.RenderTemplate(w, TemplateError, LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]string{
-			"Error":       "404 - Not Found",
-			"Description": "The page you are looking for does not exist.",
-		},
-	})
+func renderStaticError(w http.ResponseWriter, code int, message string) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(code)
+	fmt.Fprintf(w, "Error %d: %s", code, message)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -356,5 +223,3 @@ func HandleImageUpload(r *http.Request, userID int) (string, error) {
 
 	return UploadURLPrefix + filename, nil
 }
-
-//--------------------------------------------------------------------------------------|

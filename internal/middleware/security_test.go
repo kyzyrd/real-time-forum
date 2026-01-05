@@ -1,10 +1,8 @@
 package middleware
 
 import (
-	"forum/internal/testutil"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 )
 
@@ -52,10 +50,8 @@ func TestRecoverPanic(t *testing.T) {
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
 
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
-	RecoverPanic(ts)(handler).ServeHTTP(w, r)
+	RecoverPanic()(handler).ServeHTTP(w, r)
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("RecoverPanic() status = %d, want %d", w.Code, http.StatusInternalServerError)

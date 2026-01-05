@@ -21,11 +21,8 @@ func TestRequireLogin(t *testing.T) {
 
 		RequireLogin(handler).ServeHTTP(w, r)
 
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("RequireLogin() status = %d, want %d", w.Code, http.StatusSeeOther)
-		}
-		if loc := w.Header().Get("Location"); loc != "/login" {
-			t.Errorf("RequireLogin() Location = %s, want /login", loc)
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("RequireLogin() status = %d, want %d", w.Code, http.StatusUnauthorized)
 		}
 	})
 

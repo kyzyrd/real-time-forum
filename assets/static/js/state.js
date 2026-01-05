@@ -31,13 +31,12 @@ export const state = {
         this.notify();
     },
 
-    updateOnlineStatus(userId, online) {
+    updateOnlineStatus(userId, online, username = null) {
         if (online) {
-            // We don't have username here, so just store the ID for now
-            // The full user list will be fetched periodically
-            if (!this.onlineUsers.has(userId)) {
-                this.onlineUsers.set(userId, { id: userId, username: `user ${userId}` });
-            }
+            // Use provided username or fetch it from existing data
+            const existingUser = this.onlineUsers.get(userId);
+            const finalUsername = username || existingUser?.username || `user ${userId}`;
+            this.onlineUsers.set(userId, { id: userId, username: finalUsername });
         } else {
             this.onlineUsers.delete(userId);
         }
@@ -87,6 +86,30 @@ export const state = {
     incrementUnreadCount() {
         this.unreadNotificationCount++;
         this.notify();
+    },
+
+    getUsername(userId) {
+        // 1. Check online users
+        if (this.onlineUsers.has(userId)) {
+            return this.onlineUsers.get(userId).username;
+        }
+
+        // 2. Check conversations for a message from this user
+        // We know for sure that if we chatted with them, we have their ID as sender or receiver
+        // But we specifically need their username. The message object contains 'username' of the sender.
+        const messages = this.conversations.get(userId);
+        if (messages && messages.length > 0) {
+            // Find a message sent by them
+            const msg = messages.find(m => m.sender_id === userId);
+            if (msg) return msg.username;
+
+            // If we only SENT messages to them, we might not have their username in the message structure 
+            // unless the backend sends receiver_username (which it might not).
+            // But usually we have at least one message from them if it's a "conversation".
+        }
+
+        // 3. Fallback
+        return `user ${userId}`;
     },
 
     reset() {

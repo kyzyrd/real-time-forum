@@ -3,12 +3,10 @@ package moderator
 import (
 	"context"
 	"forum/internal/models"
-	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 )
@@ -36,8 +34,6 @@ func (m *MockRepository) CreateReport(ctx context.Context, reporterID, targetID 
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_RequestModerator(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockRepository{
 		CreateModRequestFunc: func(ctx context.Context, userID int) error {
@@ -46,8 +42,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	req := httptest.NewRequest("POST", "/moderator/request", nil)
@@ -56,7 +51,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(h.Templates, h.RequestModerator)
+	wrapped := web.NewAppHandler(h.RequestModerator)
 	wrapped(w, req)
 
 	if w.Code != http.StatusOK {
@@ -69,7 +64,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 		// Wrap with a mock auth check or just accept that the handler itself doesn't check it anymore
 		// and the test should probably test the decorator IF it wants to test auth.
 		// For now, I'll update the test to wrap with a logic that redirects if ID is 0.
-		wrapped := web.NewAppHandler(h.Templates, func(w http.ResponseWriter, r *http.Request) error {
+		wrapped := web.NewAppHandler(func(w http.ResponseWriter, r *http.Request) error {
 			identity := models.GetIdentity(r.Context())
 			if identity.ID == 0 {
 				http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -90,7 +85,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Templates, h.RequestModerator)
+		wrapped := web.NewAppHandler(h.RequestModerator)
 		wrapped(w, req)
 
 		if w.Code != http.StatusMethodNotAllowed {
@@ -102,8 +97,6 @@ func TestHandler_RequestModerator(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Report(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockRepository{
 		CreateReportFunc: func(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error {
@@ -112,8 +105,7 @@ func TestHandler_Report(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	form := url.Values{}
@@ -127,10 +119,10 @@ func TestHandler_Report(t *testing.T) {
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(h.Templates, h.ReportContent)
+	wrapped := web.NewAppHandler(h.ReportContent)
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("ReportContent status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("ReportContent status = %v, want %v", w.Code, http.StatusOK)
 	}
 }

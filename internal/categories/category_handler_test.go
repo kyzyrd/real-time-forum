@@ -3,12 +3,10 @@ package categories
 import (
 	"context"
 	"forum/internal/models"
-	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 )
@@ -35,8 +33,6 @@ func (m *MockRepository) CreateCategory(ctx context.Context, name string) (*mode
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_List(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockRepository{
 		GetCategoriesFunc: func(ctx context.Context) ([]models.Category, error) {
@@ -45,14 +41,13 @@ func TestHandler_List(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	req := httptest.NewRequest("GET", "/categories", nil)
 	req.Header.Set("Accept", "application/json")
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(ts, h.List)
+	wrapped := web.NewAppHandler(h.List)
 	wrapped(w, req)
 
 	if w.Code != http.StatusOK {
@@ -63,8 +58,6 @@ func TestHandler_List(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Create(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockRepository{
 		CreateCategoryFunc: func(ctx context.Context, name string) (*models.Category, error) {
@@ -76,14 +69,13 @@ func TestHandler_Create(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:      mockRepo,
-		Templates: ts,
+		Repo: mockRepo,
 	}
 
 	t.Run("GET Fallback", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/categories/create", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.Create)
+		wrapped := web.NewAppHandler(web.SPAOrAPI(h.Create))
 		wrapped(w, req)
 
 		if w.Code != http.StatusOK && w.Code != http.StatusNotFound {
@@ -98,11 +90,11 @@ func TestHandler_Create(t *testing.T) {
 		req := httptest.NewRequest("POST", "/categories/create", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.Create)
+		wrapped := web.NewAppHandler(h.Create)
 		wrapped(w, req)
 
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("POST /categories/create status = %v, want %v", w.Code, http.StatusSeeOther)
+		if w.Code != http.StatusOK {
+			t.Errorf("POST /categories/create status = %v, want %v", w.Code, http.StatusOK)
 		}
 	})
 
@@ -114,11 +106,11 @@ func TestHandler_Create(t *testing.T) {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Accept", "application/json")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.Create)
+		wrapped := web.NewAppHandler(h.Create)
 		wrapped(w, req)
 
-		if w.Code != http.StatusOK {
-			t.Errorf("POST /categories/create validation error status = %v, want %v", w.Code, http.StatusOK)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("POST /categories/create validation error status = %v, want %v", w.Code, http.StatusBadRequest)
 		}
 	})
 
@@ -130,11 +122,11 @@ func TestHandler_Create(t *testing.T) {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Accept", "application/json")
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(ts, h.Create)
+		wrapped := web.NewAppHandler(h.Create)
 		wrapped(w, req)
 
-		if w.Code != http.StatusOK {
-			t.Errorf("POST /categories/create duplicate status = %v, want %v", w.Code, http.StatusOK)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("POST /categories/create duplicate status = %v, want %v", w.Code, http.StatusBadRequest)
 		}
 	})
 }

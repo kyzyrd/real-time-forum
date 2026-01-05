@@ -5,12 +5,10 @@ import (
 	"forum/internal/comments"
 	"forum/internal/models"
 	"forum/internal/posts"
-	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 )
@@ -75,8 +73,6 @@ func (m *MockRepository) ResolveReport(ctx context.Context, reportID int, status
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Dashboard(t *testing.T) {
-	tempDir, ts := testutil.SetupTemplates(t)
-	defer os.RemoveAll(tempDir)
 
 	mockRepo := &MockRepository{
 		GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) {
@@ -92,7 +88,7 @@ func TestHandler_Dashboard(t *testing.T) {
 			return []models.Post{}, nil
 		},
 	}
-	mockComments := &MockCommentsRepo{
+	mockCommentRepo := &MockCommentsRepo{
 		GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) {
 			return []models.Comment{}, nil
 		},
@@ -101,8 +97,7 @@ func TestHandler_Dashboard(t *testing.T) {
 	h := &Handler{
 		Repo:         mockRepo,
 		PostsRepo:    mockPosts,
-		CommentsRepo: mockComments,
-		Templates:    ts,
+		CommentsRepo: mockCommentRepo,
 	}
 
 	req := httptest.NewRequest("GET", "/admin", nil)
@@ -111,7 +106,7 @@ func TestHandler_Dashboard(t *testing.T) {
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(ts, h.Dashboard)
+	wrapped := web.NewAppHandler(h.Dashboard)
 	wrapped(w, req)
 
 	if w.Code != http.StatusOK {
@@ -122,6 +117,7 @@ func TestHandler_Dashboard(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_PromoteUser(t *testing.T) {
+
 	mockRepo := &MockRepository{
 		ResolveModRequestFunc: func(ctx context.Context, userID int, status string) error {
 			return nil
@@ -144,17 +140,18 @@ func TestHandler_PromoteUser(t *testing.T) {
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(h.Templates, h.PromoteUser)
+	wrapped := web.NewAppHandler(h.PromoteUser) // Changed h.Templates to ts
 	wrapped(w, req)
 
-	if w.Code != http.StatusSeeOther {
-		t.Errorf("PromoteUser status = %v, want %v", w.Code, http.StatusSeeOther)
+	if w.Code != http.StatusOK {
+		t.Errorf("PromoteUser status = %v, want %v", w.Code, http.StatusOK)
 	}
 }
 
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_ApproveRejectContent(t *testing.T) {
+
 	h := &Handler{
 		PostsRepo:    &MockPostsRepo{},
 		CommentsRepo: &MockCommentsRepo{},
@@ -182,11 +179,11 @@ func TestHandler_ApproveRejectContent(t *testing.T) {
 			req = req.WithContext(ctx)
 
 			w := httptest.NewRecorder()
-			wrapped := web.NewAppHandler(h.Templates, tt.handler)
+			wrapped := web.NewAppHandler(tt.handler)
 			wrapped(w, req)
 
-			if w.Code != http.StatusSeeOther {
-				t.Errorf("%s status = %v, want %v", tt.name, w.Code, http.StatusSeeOther)
+			if w.Code != http.StatusOK {
+				t.Errorf("%s status = %v, want %v", tt.name, w.Code, http.StatusOK)
 			}
 		})
 	}
@@ -195,6 +192,7 @@ func TestHandler_ApproveRejectContent(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_ResolveReport(t *testing.T) {
+
 	mockRepo := &MockRepository{
 		ResolveReportFunc: func(ctx context.Context, reportID int, status string) error {
 			return nil
@@ -218,11 +216,11 @@ func TestHandler_ResolveReport(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Templates, h.ResolveReport)
+		wrapped := web.NewAppHandler(h.ResolveReport)
 		wrapped(w, req)
 
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("ResolveReport status = %v, want %v", w.Code, http.StatusSeeOther)
+		if w.Code != http.StatusOK {
+			t.Errorf("ResolveReport status = %v, want %v", w.Code, http.StatusOK)
 		}
 	})
 
@@ -239,11 +237,11 @@ func TestHandler_ResolveReport(t *testing.T) {
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Templates, h.ResolveReport)
+		wrapped := web.NewAppHandler(h.ResolveReport)
 		wrapped(w, req)
 
-		if w.Code != http.StatusSeeOther {
-			t.Errorf("ResolveReport status = %v, want %v", w.Code, http.StatusSeeOther)
+		if w.Code != http.StatusOK {
+			t.Errorf("ResolveReport status = %v, want %v", w.Code, http.StatusOK)
 		}
 	})
 }

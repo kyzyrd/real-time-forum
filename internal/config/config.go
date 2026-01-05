@@ -15,7 +15,6 @@ import (
 	"forum/internal/posts"
 	"forum/internal/sessions"
 	"forum/internal/utils"
-	"forum/internal/web"
 	"forum/internal/websocket"
 	"log"
 	"net/http"
@@ -52,7 +51,6 @@ type Config struct {
 
 // Container holds all application dependencies.
 type Container struct {
-	Templates         *web.TemplateStore
 	Sessions          *sessions.SessionManager
 	AuthRepo          auth.Repository
 	PostsRepo         posts.Repository
@@ -71,14 +69,13 @@ type Container struct {
 //--------------------------------------------------------------------------------------|
 
 type appConfig struct {
-	Port        int
-	DBPath      string
-	SchemaPath  string
-	TemplateDir string
-	StaticDir   string
-	ForceHTTPS  bool
-	CertFile    string
-	KeyFile     string
+	Port       int
+	DBPath     string
+	SchemaPath string
+	StaticDir  string
+	ForceHTTPS bool
+	CertFile   string
+	KeyFile    string
 }
 
 //--------------------------------------------------------------------------------------|
@@ -119,14 +116,13 @@ func loadAppConfig() appConfig {
 	_ = utils.LoadEnv(".env")
 
 	return appConfig{
-		Port:        utils.GetIntEnv("PORT", defaultPort),
-		DBPath:      utils.Getenv("DB_PATH", defaultDBPath),
-		SchemaPath:  utils.Getenv("SCHEMA_PATH", defaultSchemaPath),
-		TemplateDir: utils.Getenv("TEMPLATE_DIR", ""),
-		StaticDir:   utils.Getenv("STATIC_DIR", DefaultStaticDir),
-		ForceHTTPS:  utils.Getenv("FORCE_HTTPS", "false") == "true",
-		CertFile:    utils.Getenv("CERT_FILE", "./certs/cert.pem"),
-		KeyFile:     utils.Getenv("KEY_FILE", "./certs/key.pem"),
+		Port:       utils.GetIntEnv("PORT", defaultPort),
+		DBPath:     utils.Getenv("DB_PATH", defaultDBPath),
+		SchemaPath: utils.Getenv("SCHEMA_PATH", defaultSchemaPath),
+		StaticDir:  utils.Getenv("STATIC_DIR", DefaultStaticDir),
+		ForceHTTPS: utils.Getenv("FORCE_HTTPS", "false") == "true",
+		CertFile:   utils.Getenv("CERT_FILE", "./certs/cert.pem"),
+		KeyFile:    utils.Getenv("KEY_FILE", "./certs/key.pem"),
 	}
 }
 
@@ -148,11 +144,6 @@ func initDB(dbPath, schemaPath string) (*sql.DB, error) {
 //--------------------------------------------------------------------------------------|
 
 func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
-	templateStore, err := web.NewTemplateStore(appCfg.TemplateDir)
-	if err != nil {
-		return nil, fmt.Errorf("template store: %v", err)
-	}
-
 	authCfg := auth.OAuthConfig{
 		GoogleClientID:     utils.Getenv("GOOGLE_CLIENT_ID", ""),
 		GoogleClientSecret: utils.Getenv("GOOGLE_CLIENT_SECRET", ""),
@@ -164,11 +155,11 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 
 	chatRepo := websocket.NewChatRepository(db)
 	notificationsRepo := notifications.NewRepository(db)
+	authRepo := auth.NewRepository(db)
 
 	return &Container{
-		Templates:         templateStore,
 		Sessions:          sessions.NewSessionManager(db, sessions.DefaultSessionTTL),
-		AuthRepo:          auth.NewRepository(db),
+		AuthRepo:          authRepo,
 		PostsRepo:         posts.NewRepository(db),
 		CategoriesRepo:    categories.NewRepository(db),
 		CommentsRepo:      comments.NewRepository(db),
@@ -178,7 +169,7 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 		StaticDir:         appCfg.StaticDir,
 		ForceHTTPS:        appCfg.ForceHTTPS,
 		AuthCfg:           authCfg,
-		Hub:               websocket.NewHub(chatRepo, notificationsRepo),
+		Hub:               websocket.NewHub(chatRepo, notificationsRepo, authRepo),
 		ChatRepo:          chatRepo,
 	}, nil
 }

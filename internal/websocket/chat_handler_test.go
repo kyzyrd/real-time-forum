@@ -22,12 +22,12 @@ func (m *MockUserRepo) GetByID(ctx context.Context, id int) (*models.User, error
 }
 
 func TestChatHandler_GetOnlineUsers(t *testing.T) {
-	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{})
 	mockUserRepo := &MockUserRepo{
 		getByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
 			return &models.User{ID: id, Username: "user" + string(rune('0'+id))}, nil
 		},
 	}
+	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, mockUserRepo)
 	handler := &ChatHandler{Hub: hub, UserRepo: mockUserRepo}
 
 	hub.clients[1] = &Client{UserID: 1}

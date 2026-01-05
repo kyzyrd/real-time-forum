@@ -7,14 +7,14 @@ import (
 	"forum/internal/models"
 	"forum/internal/utils"
 	"forum/internal/web"
+	"log"
 	"net/http"
 )
 
 //--------------------------------------------------------------------------------------|
 
 type Handler struct {
-	Repo      Repository
-	Templates *web.TemplateStore
+	Repo Repository
 }
 
 //--------------------------------------------------------------------------------------|
@@ -29,12 +29,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	web.Respond(w, r, h.Templates, web.TemplateNotifications, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"notifications": notifications,
-		},
+	web.JSONResponse(w, http.StatusOK, map[string]any{
+		"notifications": notifications,
+		"UserID":        identity.ID,
+		"UserRole":      identity.Role,
 	})
 	return nil
 }
@@ -66,12 +64,7 @@ func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, web.RouteNotifications, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
@@ -79,17 +72,16 @@ func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
 
 func (h *Handler) MarkAllAsRead(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
+	log.Printf("MarkAllAsRead called for user %d", identity.ID)
 
 	if err := h.Repo.MarkAllAsRead(r.Context(), identity.ID); err != nil {
+		log.Printf("MarkAllAsRead error: %v", err)
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
+	log.Printf("MarkAllAsRead success for user %d", identity.ID)
 
-	http.Redirect(w, r, web.RouteNotifications, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 

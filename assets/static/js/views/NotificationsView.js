@@ -12,9 +12,10 @@ export const NotificationsView = {
             let notifications = data.notifications || data || [];
             if (!Array.isArray(notifications)) notifications = [];
 
-            // Once viewed, we should probably mark all as read or at least clear the count
-            await API.markAllNotificationsRead();
-            state.setUnreadNotificationCount(0);
+            // Auto-mark read on visit is often annoying if you haven't seen them all.
+            // Let's rely on the button for explicit action, or clear the badge only.
+            // await API.markAllNotificationsRead();
+            state.setUnreadNotificationCount(0); // Clear badge on visit
 
             container.innerHTML = `
                 <div class="top-row">
@@ -28,9 +29,14 @@ export const NotificationsView = {
             `;
 
             container.querySelector('#mark-all-read').addEventListener('click', async () => {
+                // Optimistic UI update
+                container.querySelectorAll('.notification-item.unread').forEach(el => {
+                    el.classList.remove('unread');
+                });
+
                 await API.markAllNotificationsRead();
                 state.setUnreadNotificationCount(0);
-                window.dispatchEvent(new Event('popstate'));
+                // No need to reload page if we updated DOM
             });
 
         } catch (err) {

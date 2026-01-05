@@ -4,10 +4,8 @@
 package posts
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 
@@ -27,7 +25,6 @@ type Handler struct {
 	Repo              Repository
 	CategoriesRepo    categories.Repository
 	NotificationsRepo notifications.Repository
-	Templates         *web.TemplateStore
 	Hub               *websocket.Hub
 }
 
@@ -40,19 +37,7 @@ type Handler struct {
 func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 	limit, offset := web.GetLimitOffset(r)
-	categoryIDs := parseCategoryIDs(r.URL.Query()["categories"])
-	if singleID, err := utils.ParseInt(r.URL.Query().Get("category")); err == nil && singleID != 0 {
-		found := false
-		for _, id := range categoryIDs {
-			if id == singleID {
-				found = true
-				break
-			}
-		}
-		if !found {
-			categoryIDs = append(categoryIDs, singleID)
-		}
-	}
+	categoryIDs := h.parseFilterCategoryIDs(r)
 	filter := r.URL.Query().Get("filter")
 
 	posts, err := h.Repo.GetPosts(r.Context(), identity.ID, identity.Role, categoryIDs, filter, limit, offset)
@@ -70,16 +55,12 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 		selectedCatsMap[id] = true
 	}
 
-	web.Respond(w, r, h.Templates, "posts.html", http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"posts":            posts,
-			"categories":       categoriesList,
-			"FilterCategories": selectedCatsMap,
-			"FilterType":       filter,
-			"UserID":           identity.ID,
-		},
+	web.JSONResponse(w, http.StatusOK, map[string]any{
+		"posts":            posts,
+		"categories":       categoriesList,
+		"FilterCategories": selectedCatsMap,
+		"FilterType":       filter,
+		"UserID":           identity.ID,
 	})
 	return nil
 }
@@ -111,13 +92,9 @@ func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request) error {
 
 	organizedComments := models.OrganizeComments(commentsList, models.MaxCommentDepth)
 
-	web.Respond(w, r, h.Templates, web.TemplatePost, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"post":     post,
-			"comments": organizedComments,
-		},
+	web.JSONResponse(w, http.StatusOK, map[string]any{
+		"post":     post,
+		"comments": organizedComments,
 	})
 	return nil
 }
@@ -128,8 +105,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
 
 	if r.Method == http.MethodGet {
-		h.renderPostForm(w, r, identity, "", "", "", nil)
-		return nil
+		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
 
 	err := r.ParseMultipartForm(32 << 20)
@@ -142,12 +118,10 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
 	if err := validator.ValidatePostTitle(title); err != nil {
-		h.renderPostForm(w, r, identity, err.Error(), title, body, categoryIDs)
-		return nil
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 	if err := validator.ValidatePostBody(body); err != nil {
-		h.renderPostForm(w, r, identity, err.Error(), title, body, categoryIDs)
-		return nil
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
 	imageURL, err := web.HandleImageUpload(r, identity.ID)
@@ -155,8 +129,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 		if errors.Is(err, http.ErrMissingFile) {
 			// No file uploaded, that's fine
 		} else if errors.Is(err, validator.ErrImageTooBig) || errors.Is(err, validator.ErrInvalidImageFormat) {
-			h.renderPostForm(w, r, identity, err.Error(), title, body, categoryIDs)
-			return nil
+			return web.StatusError{Code: http.StatusBadRequest, Err: err}
 		} else {
 			return err
 		}
@@ -165,21 +138,10 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 	isPrivileged := identity.Role == models.RoleModerator || identity.Role == models.RoleAdmin
 	post, err := h.Repo.CreatePost(r.Context(), identity.ID, isPrivileged, title, body, categoryIDs, imageURL)
 	if err != nil {
-		if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
-			return nil
-		}
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
-		web.JSONResponse(w, http.StatusCreated, post)
-		return nil
-	}
-
-	http.Redirect(w, r, fmt.Sprintf("%s/%d", web.RoutePosts, post.ID), http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusCreated, post)
 	return nil
 }
 
@@ -203,36 +165,13 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	if r.Method == http.MethodGet {
-		return h.handleEditPostGET(w, r, post, identity)
+		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
 	}
 
 	return h.handleEditPostPOST(w, r, post, identity)
 }
 
 //--------------------------------------------------------------------------------------|
-
-func (h *Handler) handleEditPostGET(w http.ResponseWriter, r *http.Request, post *models.Post, identity *models.UserIdentity) error {
-	categoriesList, err := h.CategoriesRepo.GetCategories(r.Context())
-	if err != nil {
-		return err
-	}
-
-	selectedCategories := make(map[int]bool)
-	for _, c := range post.Categories {
-		selectedCategories[c.ID] = true
-	}
-
-	web.Respond(w, r, h.Templates, "edit_post.html", http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"post":                post,
-			"categories":          categoriesList,
-			"selected_categories": selectedCategories,
-		},
-	})
-	return nil
-}
 
 //--------------------------------------------------------------------------------------|
 
@@ -246,24 +185,17 @@ func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, pos
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
 	if err := validator.ValidatePostTitle(title); err != nil {
-		h.renderEditForm(w, r, identity, post, err.Error(), title, body, categoryIDs)
-		return nil
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 	if err := validator.ValidatePostBody(body); err != nil {
-		h.renderEditForm(w, r, identity, post, err.Error(), title, body, categoryIDs)
-		return nil
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
 	if err := h.Repo.UpdatePost(r.Context(), post.ID, title, body, categoryIDs); err != nil {
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, fmt.Sprintf("%s/%d", web.RoutePosts, post.ID), http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
@@ -297,12 +229,7 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
@@ -364,76 +291,28 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
-	if r.Header.Get("Content-Type") == "application/json" || r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	postID, err := h.Repo.GetParentPostID(r.Context(), targetID, targetType)
-	redirectURL := web.RoutePosts
-	if err == nil {
-		redirectURL = fmt.Sprintf("%s/%d", web.RoutePosts, postID)
-	}
-
-	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) renderPostForm(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, errorMsg, title, body string, categoryIDs []int) {
-	categoriesList, err := h.CategoriesRepo.GetCategories(context.Background())
-	if err != nil {
-		log.Printf("Template error: failed to get categories: %v", err)
+func (h *Handler) parseFilterCategoryIDs(r *http.Request) []int {
+	categoryIDs := parseCategoryIDs(r.URL.Query()["categories"])
+	if singleID, err := utils.ParseInt(r.URL.Query().Get("category")); err == nil && singleID != 0 {
+		found := false
+		for _, id := range categoryIDs {
+			if id == singleID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			categoryIDs = append(categoryIDs, singleID)
+		}
 	}
-
-	selectedCategories := make(map[int]bool)
-	for _, id := range categoryIDs {
-		selectedCategories[id] = true
-	}
-
-	web.Respond(w, r, h.Templates, web.TemplatePostCreate, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"Error":              errorMsg,
-			"Categories":         categoriesList,
-			"Title":              title,
-			"Body":               body,
-			"SelectedCategories": selectedCategories,
-		},
-	})
+	return categoryIDs
 }
-
-//--------------------------------------------------------------------------------------|
-
-func (h *Handler) renderEditForm(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, post *models.Post, errorMsg, title, body string, categoryIDs []int) {
-	categoriesList, err := h.CategoriesRepo.GetCategories(context.Background())
-	if err != nil {
-		log.Printf("Template error: failed to get categories: %v", err)
-	}
-
-	selectedCategories := make(map[int]bool)
-	for _, id := range categoryIDs {
-		selectedCategories[id] = true
-	}
-
-	post.Title = title
-	post.Body = body
-
-	web.Respond(w, r, h.Templates, web.TemplatePostEdit, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"Post":               post,
-			"Categories":         categoriesList,
-			"SelectedCategories": selectedCategories,
-			"Error":              errorMsg,
-		},
-	})
-}
-
-//--------------------------------------------------------------------------------------|
 
 func parseCategoryIDs(ids []string) []int {
 	result := make([]int, 0, len(ids))

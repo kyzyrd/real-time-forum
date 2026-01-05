@@ -2,43 +2,10 @@ package testutil
 
 import (
 	"database/sql"
-	"forum/internal/web"
-	"os"
-	"path/filepath"
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
 )
-
-//--------------------------------------------------------------------------------------|
-
-// SetupTemplates creates a temporary directory with mock templates for testing
-func SetupTemplates(t *testing.T) (string, *web.TemplateStore) {
-	tempDir, err := os.MkdirTemp("", "templates_test_*")
-	if err != nil {
-		t.Fatalf("Failed to create temp dir: %v", err)
-	}
-
-	// Files expected in root/
-	rootFiles := []string{
-		"layout.html", "error.html",
-	}
-
-	content := `{{define "layout"}}{{.}}{{template "content" .}}{{end}}{{define "content"}}{{end}}`
-
-	for _, f := range rootFiles {
-		err = os.WriteFile(filepath.Join(tempDir, f), []byte(content), 0644)
-		if err != nil {
-			t.Fatalf("Failed to write %s: %v", f, err)
-		}
-	}
-
-	ts, err := web.NewTemplateStore(tempDir)
-	if err != nil {
-		t.Fatalf("Failed to create TemplateStore: %v", err)
-	}
-	return tempDir, ts
-}
 
 //--------------------------------------------------------------------------------------|
 

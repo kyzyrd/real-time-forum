@@ -2,8 +2,8 @@ package web
 
 import (
 	"errors"
-	"forum/internal/models"
 	"net/http"
+	"path/filepath"
 )
 
 //--------------------------------------------------------------------------------------|
@@ -20,31 +20,19 @@ func OnlyMethod(method string, h AppHandler) AppHandler {
 }
 
 //--------------------------------------------------------------------------------------|
-// RequireAuth ensures that a user is logged in before proceeding.
+// SPAOrAPI ensures that non-JSON GET requests return index.html (SPA shell)
+// instead of executing the wrapped handler.
+// This prevents redundant database queries during browser navigation.
 //--------------------------------------------------------------------------------------|
 
-func RequireAuth(h AppHandler) AppHandler {
+func SPAOrAPI(h AppHandler) AppHandler {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		identity := models.GetIdentity(r.Context())
-		if identity.ID == 0 {
-			http.Redirect(w, r, RouteLogin, http.StatusSeeOther)
+		// If it's a GET request and the client does not explicitly ask for JSON
+		if r.Method == http.MethodGet && r.Header.Get("Accept") != "application/json" {
+			http.ServeFile(w, r, filepath.Join(defaultStaticDir, "index.html"))
 			return nil
 		}
-		return h(w, r)
-	}
-}
-
-//--------------------------------------------------------------------------------------|
-// RequireGuest ensures that a user is NOT logged in before proceeding (e.g. for login/register pages).
-//--------------------------------------------------------------------------------------|
-
-func RequireGuest(h AppHandler) AppHandler {
-	return func(w http.ResponseWriter, r *http.Request) error {
-		identity := models.GetIdentity(r.Context())
-		if identity.ID != 0 {
-			http.Redirect(w, r, RoutePosts, http.StatusSeeOther)
-			return nil
-		}
+		// Otherwise, proceed with the API handler
 		return h(w, r)
 	}
 }

@@ -48,7 +48,7 @@ func (m *MockNotificationRepo) MarkAllAsRead(ctx context.Context, userID int) er
 }
 
 func TestHub_Run(t *testing.T) {
-	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{})
+	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, nil)
 	go hub.Run(context.Background())
 
 	t.Run("Register", func(t *testing.T) {

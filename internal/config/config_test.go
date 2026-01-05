@@ -140,14 +140,13 @@ func TestNewContainer_Success(t *testing.T) {
 	defer db.Close()
 
 	cfg := appConfig{
-		Port:        8443,
-		DBPath:      ":memory:",
-		SchemaPath:  defaultSchemaPath,
-		TemplateDir: templateDir,
-		StaticDir:   DefaultStaticDir,
-		ForceHTTPS:  false,
-		CertFile:    "./certs/cert.pem",
-		KeyFile:     "./certs/key.pem",
+		Port:       8443,
+		DBPath:     ":memory:",
+		SchemaPath: defaultSchemaPath,
+		StaticDir:  DefaultStaticDir,
+		ForceHTTPS: false,
+		CertFile:   "./certs/cert.pem",
+		KeyFile:    "./certs/key.pem",
 	}
 
 	container, err := NewContainer(db, cfg)
@@ -158,10 +157,6 @@ func TestNewContainer_Success(t *testing.T) {
 
 	if container == nil {
 		t.Fatal("container = nil, want non-nil")
-	}
-
-	if container.Templates == nil {
-		t.Error("Templates = nil, want non-nil")
 	}
 
 	if container.Sessions == nil {
@@ -194,22 +189,6 @@ func TestNewContainer_Success(t *testing.T) {
 
 	if container.NotificationsRepo == nil {
 		t.Error("NotificationsRepo = nil, want non-nil")
-	}
-}
-
-func TestNewContainer_InvalidTemplateDir(t *testing.T) {
-	db := setupTestDB(t)
-	defer db.Close()
-
-	cfg := appConfig{
-		TemplateDir: "/nonexistent/templates",
-		StaticDir:   DefaultStaticDir,
-	}
-
-	_, err := NewContainer(db, cfg)
-
-	if err == nil {
-		t.Fatal("NewContainer error = nil, want error for invalid template dir")
 	}
 }
 

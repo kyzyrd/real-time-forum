@@ -4,10 +4,8 @@
 package comments
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 
@@ -27,7 +25,6 @@ type Handler struct {
 	Repo              Repository
 	PostsRepo         posts.Repository
 	NotificationsRepo notifications.Repository
-	Templates         *web.TemplateStore
 	Hub               *websocket.Hub
 }
 
@@ -36,26 +33,57 @@ type Handler struct {
 // Create handles the creation of a new comment on a post.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 	identity := models.GetIdentity(r.Context())
-	if err := r.ParseForm(); err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
+
+	var postID int
+	var body string
+	var parentID *int
+
+	// Handle JSON requests
+	if r.Header.Get("Content-Type") == "application/json" {
+		var req struct {
+			PostID   int    `json:"post_id"`
+			Body     string `json:"body"`
+			ParentID *int   `json:"parent_id,omitempty"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid JSON data")}
+		}
+		postID = req.PostID
+		body = req.Body
+		parentID = req.ParentID
+	} else {
+		// Handle form data - For backward compatibility or if FE sends form data
+		// However, in pure SPA mode, we prefer JSON. But deleteComment sends form data.
+		// createComment sends JSON.
+		// We can keep this for robustness or error out if we want strict JSON.
+		// Given api.js createComment sends JSON, we might not strictly need this branch for Create.
+		// But let's keep it safe.
+		if err := r.ParseForm(); err != nil {
+			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
+		}
+
+		var err error
+		postID, err = utils.ParseInt(r.FormValue("post_id"))
+		if err != nil || postID == 0 {
+			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
+		}
+		body = r.FormValue("body")
+
+		if parentIDStr := r.FormValue("parent_id"); parentIDStr != "" {
+			if p_val, err := utils.ParseInt(parentIDStr); err == nil && p_val != 0 {
+				parentID = &p_val
+			}
+		}
 	}
 
-	postID, err := utils.ParseInt(r.FormValue("post_id"))
-	if err != nil || postID == 0 {
+	// Validate post ID
+	if postID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
-	body := r.FormValue("body")
 
+	// Validate comment body
 	if err := validator.ValidateCommentBody(body); err != nil {
-		h.renderPostWithCommentError(w, r, identity, postID, body, err.Error())
-		return nil
-	}
-
-	var parentID *int
-	if parentIDStr := r.FormValue("parent_id"); parentIDStr != "" {
-		if p_val, err := utils.ParseInt(parentIDStr); err == nil && p_val != 0 {
-			parentID = &p_val
-		}
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
 	isPrivileged := identity.Role == models.RoleModerator || identity.Role == models.RoleAdmin
@@ -93,12 +121,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
-	if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, fmt.Sprintf("/posts/%d", postID), http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
@@ -126,45 +149,13 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 		return web.StatusError{Code: http.StatusForbidden, Err: errors.New("Forbidden")}
 	}
 
-	postID, err := h.Repo.DeleteComment(r.Context(), commentID)
+	_, err = h.Repo.DeleteComment(r.Context(), commentID)
 	if err != nil {
 		return err
 	}
 
-	if r.Header.Get("Content-Type") == "application/json" || r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, fmt.Sprintf("/posts/%d", postID), http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
 //--------------------------------------------------------------------------------------|
-
-func (h *Handler) renderPostWithCommentError(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, postID int, body, errorMsg string) {
-	ctx := context.Background()
-	post, err := h.PostsRepo.GetPost(ctx, postID, identity.ID)
-	if err != nil {
-		log.Printf("Template error: failed to get post: %v", err)
-		return
-	}
-
-	commentsList, err := h.PostsRepo.GetPostComments(ctx, postID, identity.ID, identity.Role)
-	if err != nil {
-		log.Printf("Template error: failed to get comments: %v", err)
-		return
-	}
-
-	organized := models.OrganizeComments(commentsList, models.MaxCommentDepth)
-	web.Respond(w, r, h.Templates, web.TemplatePost, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"Post":     post,
-			"Comments": organized,
-			"Error":    errorMsg,
-			"Body":     body,
-		},
-	})
-}

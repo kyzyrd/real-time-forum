@@ -31,9 +31,10 @@ type Hub struct {
 
 	ChatRepo          ChatRepository
 	NotificationsRepo notifications.Repository
+	UserRepo          UserRepository
 }
 
-func NewHub(chatRepo ChatRepository, notificationsRepo notifications.Repository) *Hub {
+func NewHub(chatRepo ChatRepository, notificationsRepo notifications.Repository, userRepo UserRepository) *Hub {
 	return &Hub{
 		broadcast:         make(chan []byte),
 		register:          make(chan *Client),
@@ -41,6 +42,7 @@ func NewHub(chatRepo ChatRepository, notificationsRepo notifications.Repository)
 		clients:           make(map[int]*Client),
 		ChatRepo:          chatRepo,
 		NotificationsRepo: notificationsRepo,
+		UserRepo:          userRepo,
 	}
 }
 
@@ -138,11 +140,23 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 }
 
 func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
+	// Fetch username for the user
+	username := ""
+	if h.UserRepo != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+		defer cancel()
+		user, err := h.UserRepo.GetByID(ctx, userID)
+		if err == nil && user != nil {
+			username = user.Username
+		}
+	}
+
 	update := map[string]interface{}{
 		"type": "status_update",
 		"data": map[string]interface{}{
-			"user_id": userID,
-			"online":  online,
+			"user_id":  userID,
+			"username": username,
+			"online":   online,
 		},
 	}
 	b, _ := json.Marshal(update)

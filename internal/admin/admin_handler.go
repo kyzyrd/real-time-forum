@@ -21,7 +21,6 @@ type Handler struct {
 	Repo         Repository
 	PostsRepo    posts.Repository
 	CommentsRepo comments.Repository
-	Templates    *web.TemplateStore
 }
 
 //--------------------------------------------------------------------------------------|
@@ -49,15 +48,13 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	web.Respond(w, r, h.Templates, web.TemplateAdminDashboard, http.StatusOK, web.LayoutData{
-		UserID:   identity.ID,
-		UserRole: identity.Role,
-		Data: map[string]any{
-			"requests":         requests,
-			"reports":          reports,
-			"pending_posts":    pendingPosts,
-			"pending_comments": pendingComments,
-		},
+	web.JSONResponse(w, http.StatusOK, map[string]any{
+		"requests":         requests,
+		"reports":          reports,
+		"pending_posts":    pendingPosts,
+		"pending_comments": pendingComments,
+		"UserID":           identity.ID,
+		"UserRole":         identity.Role,
 	})
 	return nil
 }
@@ -79,12 +76,7 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) error {
 		log.Printf("[warning] failed to resolve mod request for user %d: %v", targetUserID, err)
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, web.RouteAdmin, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
@@ -148,12 +140,7 @@ func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, web.RouteAdmin, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
@@ -168,13 +155,6 @@ func (h *Handler) handleContentStatus(w http.ResponseWriter, r *http.Request, id
 		return err
 	}
 
-	if r.Header.Get("Accept") == "application/json" {
-		web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
-		return nil
-	}
-
-	http.Redirect(w, r, web.RouteAdmin, http.StatusSeeOther)
+	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
-
-//--------------------------------------------------------------------------------------|

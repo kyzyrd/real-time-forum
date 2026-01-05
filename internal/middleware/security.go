@@ -34,12 +34,12 @@ func SecurityHeaders(next http.Handler) http.Handler {
 
 //--------------------------------------------------------------------------------------|
 
-func RecoverPanic(ts *web.TemplateStore) func(http.Handler) http.Handler {
+func RecoverPanic() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
 				if err := recover(); err != nil {
-					web.InternalServerError(w, r, ts, fmt.Errorf("panic: %v", err))
+					web.InternalServerError(w, r, fmt.Errorf("panic: %v", err))
 				}
 			}()
 

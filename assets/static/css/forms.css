@@ -144,3 +144,54 @@ legend {
 .form-group {
     display: contents;
 }
+
+/* --- OAuth Buttons --- */
+
+.oauth-separator {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 15px 0 10px 0;
+    font-size: 10pt;
+    color: #828282;
+    max-width: 500px;
+}
+
+.oauth-separator::before,
+.oauth-separator::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid #ccc;
+}
+
+.oauth-separator span {
+    padding: 0 10px;
+}
+
+.oauth-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 500px;
+}
+
+.oauth-btn {
+    text-align: center;
+    text-decoration: none;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.google-btn {
+    /* Using a generic style to match the theme */
+    background-color: #fff;
+    color: #000;
+    border: 1px solid #ccc;
+}
+
+.github-btn {
+    background-color: #f6f6ef;
+    border: 1px solid #999;
+    color: #000;
+}

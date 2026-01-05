@@ -29,7 +29,7 @@ export const ChatView = {
         container.className = 'chat-container';
         container.innerHTML = `
             <div class="chat-header">
-                <h3>chat with user ${escapeHTML(userId)}</h3>
+                <h3>chat with ${escapeHTML(state.getUsername(userId))}</h3>
                 <button id="close-chat" class="close-button">x</button>
             </div>
             <div class="chat-messages" id="chat-messages">

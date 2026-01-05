@@ -18,13 +18,13 @@ func TestHandler_OAuthLoginRedirects(t *testing.T) {
 			return nil, nil
 		},
 	}
-	h, _, cleanup := setupTestHandler(t, mockRepo)
-	defer cleanup()
-
-	h.OAuthCfg = OAuthConfig{
-		GoogleClientID:    "g-id",
-		GoogleRedirectURI: "http://localhost/callback",
-		GithubClientID:    "gh-id",
+	h := &Handler{
+		Repo: mockRepo,
+		OAuthCfg: OAuthConfig{
+			GoogleClientID:    "test-client-id",
+			GoogleRedirectURI: "http://localhost/callback",
+			GithubClientID:    "gh-id",
+		},
 	}
 
 	t.Run("Google Login Redirect", func(t *testing.T) {
@@ -125,7 +125,7 @@ func TestHandler_OAuthCallbacks_NoCode(t *testing.T) {
 	t.Run("Google Callback No Code", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/auth/google/callback", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Templates, h.GoogleCallback)
+		wrapped := web.NewAppHandler(h.GoogleCallback)
 		wrapped(w, req)
 
 		if w.Code != http.StatusBadRequest {
@@ -136,7 +136,7 @@ func TestHandler_OAuthCallbacks_NoCode(t *testing.T) {
 	t.Run("Github Callback No Code", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/auth/github/callback", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Templates, h.GithubCallback)
+		wrapped := web.NewAppHandler(h.GithubCallback)
 		wrapped(w, req)
 
 		if w.Code != http.StatusBadRequest {
