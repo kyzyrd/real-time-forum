@@ -31,8 +31,7 @@ type Handler struct {
 // Returns posts with associated categories and like/dislike counts.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	limit := web.QueryInt(r, "limit", web.DefaultLimit)
 	if limit > web.MaxLimit {
 		limit = web.MaxLimit
@@ -76,13 +75,8 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request) error {
 // Returns 404 if the post is not found.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	postID, err := web.RouteInt(r, web.SegmentPost)
-	if err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
-	}
-
-	identity := models.GetIdentity(r.Context())
 
 	post, err := h.Repo.GetPost(r.Context(), postID, identity.ID)
 
@@ -106,8 +100,7 @@ func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	if r.Method == http.MethodGet {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
@@ -134,7 +127,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 		if errors.Is(err, http.ErrMissingFile) {
 			// No file uploaded, that's fine
 		} else if errors.Is(err, validator.ErrImageTooBig) || errors.Is(err, validator.ErrInvalidImageFormat) {
-			return web.StatusError{Code: http.StatusBadRequest, Err: err}
+			return err
 		} else {
 			return err
 		}
@@ -152,8 +145,7 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	postID, err := web.RouteInt(r, web.SegmentPostEdit)
 	if err != nil {
@@ -206,15 +198,14 @@ func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, pos
 // DeletePost handles the deletion of a post.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
 
-	postID, err := utils.ParseInt(r.FormValue("post_id"))
-	if err != nil || postID == 0 {
+	postID := web.FormInt(r, "post_id", 0)
+	if postID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 
@@ -240,22 +231,18 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request) error {
 // Like handles voting (like/dislike) on posts and comments.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) Like(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
 
-	targetID, err := utils.ParseInt(r.FormValue("target_id"))
-	if err != nil || targetID == 0 {
+	targetID := web.FormInt(r, "target_id", 0)
+	if targetID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid target ID")}
 	}
 	targetType := r.FormValue("target_type")
-	value, err := utils.ParseInt(r.FormValue("value"))
-	if err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid vote value")}
-	}
+	value := web.FormInt(r, "value", 0)
 
 	if value != 1 && value != -1 && value != 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid vote value")}
@@ -288,7 +275,8 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request) error {
 
 func (h *Handler) parseFilterCategoryIDs(r *http.Request) []int {
 	categoryIDs := parseCategoryIDs(r.URL.Query()["categories"])
-	if singleID, err := utils.ParseInt(r.URL.Query().Get("category")); err == nil && singleID != 0 {
+	singleID := web.QueryInt(r, "category", 0)
+	if singleID != 0 {
 		found := false
 		for _, id := range categoryIDs {
 			if id == singleID {

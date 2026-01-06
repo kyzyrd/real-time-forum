@@ -17,6 +17,11 @@ export const state = {
         this.listeners.forEach(cb => cb(this));
     },
 
+    update(changes) {
+        Object.assign(this, changes);
+        this.notify();
+    },
+
     setUser(user) {
         this.user = user;
         this.notify();

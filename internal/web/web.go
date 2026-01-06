@@ -3,7 +3,6 @@
 package web
 
 import (
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -57,43 +56,13 @@ func (se StatusError) Error() string {
 
 //--------------------------------------------------------------------------------------|
 
-type AppHandler func(http.ResponseWriter, *http.Request) error
+type AppHandler func(http.ResponseWriter, *http.Request, *models.UserIdentity) error
 
 func NewAppHandler(h AppHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if err := h(w, r); err != nil {
-			var se StatusError
-			if errors.As(err, &se) {
-				if r.Header.Get("Accept") == "application/json" {
-					JSONResponse(w, se.Code, map[string]string{"error": se.Err.Error()})
-					return
-				}
-
-				if se.Code >= 500 {
-					InternalServerError(w, r, se.Err)
-				} else {
-					// Render error page for client errors too
-					renderStaticError(w, se.Code, se.Err.Error())
-				}
-				return
-			}
-
-			if errors.Is(err, sql.ErrNoRows) ||
-				errors.Is(err, models.ErrPostNotFound) ||
-				errors.Is(err, models.ErrCommentNotFound) {
-				if r.Header.Get("Accept") == "application/json" {
-					JSONResponse(w, http.StatusNotFound, map[string]string{"error": "Not found"})
-					return
-				}
-				NotFound(w, r)
-				return
-			}
-
-			if r.Header.Get("Accept") == "application/json" {
-				JSONResponse(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error"})
-				return
-			}
-			InternalServerError(w, r, err)
+		identity := models.GetIdentity(r.Context())
+		if err := h(w, r, identity); err != nil {
+			HandleError(w, r, err)
 		}
 	}
 }

@@ -138,19 +138,33 @@ func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
 		}
 	}
 
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	update := map[string]interface{}{
+	h.broadcastJSON(map[string]interface{}{
 		"type": "status_update",
 		"data": map[string]interface{}{
 			"user_id":  userID,
 			"username": username,
 			"online":   online,
 		},
-	}
-	b, _ := json.Marshal(update)
+	})
+}
 
+func (h *Hub) sendJSON(userID int, msgType string, data interface{}) {
+	payload := map[string]interface{}{
+		"type": msgType,
+		"data": data,
+	}
+	h.SendToUserJSON(userID, payload)
+}
+
+func (h *Hub) broadcastJSON(payload interface{}) {
+	b, err := json.Marshal(payload)
+	if err != nil {
+		log.Printf("Failed to marshal broadcast payload: %v", err)
+		return
+	}
+
+	h.mu.RLock()
+	defer h.mu.RUnlock()
 	for _, client := range h.clients {
 		select {
 		case client.send <- b:
@@ -159,14 +173,10 @@ func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
 	}
 }
 
-func (h *Hub) sendJSON(userID int, msgType string, data interface{}) {
-	payload := map[string]interface{}{
-		"type": msgType,
-		"data": data,
-	}
+func (h *Hub) SendToUserJSON(userID int, payload interface{}) {
 	b, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("Failed to marshal %s: %v", msgType, err)
+		log.Printf("Failed to marshal payload for user %d: %v", userID, err)
 		return
 	}
 	h.SendToUser(userID, b)

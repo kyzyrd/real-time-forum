@@ -82,10 +82,104 @@ describe('api.js', () => {
             expect(fetch).toHaveBeenCalledWith('/api/me', expect.any(Object));
         });
 
+        it('login sends credentials as JSON', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
+            await API.login('test@example.com', 'password');
+            expect(fetch).toHaveBeenCalledWith('/login', expect.objectContaining({
+                method: 'POST',
+                body: JSON.stringify({ email: 'test@example.com', password: 'password' })
+            }));
+        });
+
+        it('register sends user data as JSON', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
+            const user = { username: 'test', email: 'test@example.com', password: 'password' };
+            await API.register(user);
+            expect(fetch).toHaveBeenCalledWith('/register', expect.objectContaining({
+                method: 'POST',
+                body: JSON.stringify(user)
+            }));
+        });
+
+        it('logout uses POST method', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+            await API.logout();
+            expect(fetch).toHaveBeenCalledWith('/logout', expect.objectContaining({ method: 'POST' }));
+        });
+
         it('getPosts includes params', async () => {
             fetch.mockResolvedValueOnce({ ok: true, json: async () => [] });
             await API.getPosts({ page: 1 });
             expect(fetch).toHaveBeenCalledWith('/posts?page=1', expect.any(Object));
+        });
+
+        it('createPost handles FormData', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 1 }) });
+            const formData = new FormData();
+            formData.append('title', 'Test');
+            await API.createPost(formData);
+            expect(fetch).toHaveBeenCalledWith('/posts/create', expect.objectContaining({
+                method: 'POST',
+                body: formData
+            }));
+        });
+
+        it('createComment sends JSON body', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) });
+            const comment = { post_id: 1, body: 'test' };
+            await API.createComment(comment);
+            expect(fetch).toHaveBeenCalledWith('/comments/create', expect.objectContaining({
+                method: 'POST',
+                body: JSON.stringify(comment)
+            }));
+        });
+
+        it('markNotificationRead appends params to URLSearchParams for POST', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+            await API.markNotificationRead(123);
+            const callOptions = fetch.mock.calls[fetch.mock.calls.length - 1][1];
+            expect(callOptions.method).toBe('POST');
+            expect(callOptions.body).toBe('notification_id=123');
+            expect(callOptions.headers['Content-Type']).toBe('application/x-www-form-urlencoded');
+        });
+
+        it('vote sends correct params', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+            await API.vote(1, 'post', 1);
+            const callOptions = fetch.mock.calls[fetch.mock.calls.length - 1][1];
+            expect(callOptions.body).toBe('target_id=1&target_type=post&value=1');
+        });
+
+        it('admin actions use correct endpoints and methods', async () => {
+            fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+
+            await API.approvePost(1);
+            expect(fetch).toHaveBeenCalledWith('/admin/posts/approve', expect.objectContaining({
+                method: 'POST',
+                body: 'post_id=1'
+            }));
+
+            await API.rejectComment(2);
+            expect(fetch).toHaveBeenCalledWith('/admin/comments/reject', expect.objectContaining({
+                method: 'POST',
+                body: 'comment_id=2'
+            }));
+
+            await API.promoteUser(3);
+            expect(fetch).toHaveBeenCalledWith('/admin/users/promote', expect.objectContaining({
+                method: 'POST',
+                body: 'user_id=3'
+            }));
+        });
+
+        it('updateProfile uses PUT method', async () => {
+            fetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+            const data = { bio: 'test' };
+            await API.updateProfile(data);
+            expect(fetch).toHaveBeenCalledWith('/api/profile', expect.objectContaining({
+                method: 'PUT',
+                body: JSON.stringify(data)
+            }));
         });
     });
 });

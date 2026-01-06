@@ -30,7 +30,7 @@ func TestHandler_OAuthLoginRedirects(t *testing.T) {
 	t.Run("Google Login Redirect", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/auth/google", nil)
 		w := httptest.NewRecorder()
-		err := h.GoogleLogin(w, req)
+		err := h.GoogleLogin(w, req, &models.UserIdentity{})
 		if err != nil {
 			t.Fatalf("GoogleLogin error: %v", err)
 		}
@@ -42,7 +42,7 @@ func TestHandler_OAuthLoginRedirects(t *testing.T) {
 	t.Run("Github Login Redirect", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/auth/github", nil)
 		w := httptest.NewRecorder()
-		err := h.GithubLogin(w, req)
+		err := h.GithubLogin(w, req, &models.UserIdentity{})
 		if err != nil {
 			t.Fatalf("GithubLogin error: %v", err)
 		}

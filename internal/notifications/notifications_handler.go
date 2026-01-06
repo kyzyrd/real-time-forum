@@ -17,8 +17,7 @@ type Handler struct {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) List(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	limit := web.QueryInt(r, "limit", web.DefaultLimit)
 	if limit > web.MaxLimit {
@@ -44,8 +43,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) GetUnreadCountHandler(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) GetUnreadCountHandler(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	count, err := h.Repo.GetUnreadCount(r.Context(), identity.ID)
 	if err != nil {
 		return err
@@ -57,8 +55,7 @@ func (h *Handler) GetUnreadCountHandler(w http.ResponseWriter, r *http.Request) 
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	notificationID := web.FormInt(r, "notification_id", 0)
 	if notificationID == 0 {
@@ -75,8 +72,7 @@ func (h *Handler) MarkAsRead(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) MarkAllAsRead(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) MarkAllAsRead(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	if err := h.Repo.MarkAllAsRead(r.Context(), identity.ID); err != nil {
 		return err

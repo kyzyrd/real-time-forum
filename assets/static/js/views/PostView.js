@@ -1,7 +1,4 @@
-import { API } from '../api.js';
-import { state } from '../state.js';
-import { escapeHTML, formatDate } from '../utils.js';
-import { Toast } from '../components/Toast.js';
+import { BaseView } from './BaseView.js';
 
 export const PostView = {
     async render(id) {
@@ -68,65 +65,10 @@ export const PostView = {
                 }
             };
 
-            container.querySelectorAll('.vote-button').forEach(btn => {
-                btn.onclick = async (e) => {
-                    e.preventDefault();
-                    const targetId = btn.dataset.id;
-                    const targetType = btn.dataset.type;
-                    let value = parseInt(btn.dataset.value);
-
-                    if (btn.classList.contains('active')) {
-                        value = 0;
-                    }
-
-                    try {
-                        await API.vote(targetId, targetType, value);
-                        window.dispatchEvent(new Event('popstate'));
-                    } catch (err) {
-                        Toast.show(err.message, 'error');
-                    }
-                };
-            });
-
-            container.querySelectorAll('.delete-post').forEach(btn => {
-                btn.onclick = async (e) => {
-                    e.preventDefault();
-                    if (!confirm('Are you sure you want to delete this post?')) return;
-                    try {
-                        await API.deletePost(btn.dataset.id);
-                        window.location.href = '/';
-                    } catch (err) {
-                        Toast.show(err.message, 'error');
-                    }
-                };
-            });
-
-            container.querySelectorAll('.delete-comment').forEach(btn => {
-                btn.onclick = async (e) => {
-                    e.preventDefault();
-                    if (!confirm('Are you sure you want to delete this comment?')) return;
-                    try {
-                        await API.deleteComment(btn.dataset.id);
-                        window.dispatchEvent(new Event('popstate'));
-                    } catch (err) {
-                        Toast.show(err.message, 'error');
-                    }
-                };
-            });
-            container.querySelectorAll('.report-content').forEach(btn => {
-                btn.onclick = async (e) => {
-                    e.preventDefault();
-                    const reason = prompt('Reason for reporting (irrelevant, obscene, illegal, insulting):');
-                    if (!reason) return;
-                    const description = prompt('Additional details (optional):') || '';
-                    try {
-                        await API.reportContent(btn.dataset.id, btn.dataset.type, reason, description);
-                        Toast.show('Report submitted. Thank you.', 'success');
-                    } catch (err) {
-                        Toast.show(err.message, 'error');
-                    }
-                };
-            });
+            BaseView.bindVoteEvents(container);
+            BaseView.bindDeleteEvents(container, '.delete-post', id => API.deletePost(id), 'Are you sure you want to delete this post?', '/');
+            BaseView.bindDeleteEvents(container, '.delete-comment', id => API.deleteComment(id), 'Are you sure you want to delete this comment?');
+            BaseView.bindReportEvents(container, '.report-content');
 
             container.querySelectorAll('.reply-link').forEach(btn => {
                 btn.onclick = (e) => {

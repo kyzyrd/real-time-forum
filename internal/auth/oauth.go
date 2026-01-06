@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"forum/internal/models"
 	"forum/internal/web"
 	"net/http"
 )
@@ -71,7 +72,7 @@ func (c *defaultHTTPClient) PostForm(url string, data map[string][]string) (*htt
 
 // GoogleLogin initiates the Google OAuth flow by redirecting the user to Google's authorization page.
 // Returns an error if Google Client ID is not configured.
-func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if h.OAuthCfg.GoogleClientID == "" {
 		return web.StatusError{Code: http.StatusInternalServerError, Err: errors.New("Google Client ID not configured")}
 	}
@@ -86,7 +87,7 @@ func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) error {
 // GoogleCallback handles the OAuth callback from Google after user authorization.
 // Exchanges the authorization code for user information and creates/logs in the user.
 // Returns StatusError if the authorization code is missing or exchange fails.
-func (h *Handler) GoogleCallback(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) GoogleCallback(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	code := r.URL.Query().Get("code")
 	if code == "" {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("No code in request")}
@@ -155,7 +156,7 @@ func exchangeGoogleCode(code, clientID, clientSecret, redirectURI string) (OAuth
 
 // GithubLogin initiates the GitHub OAuth flow by redirecting the user to GitHub's authorization page.
 // Returns an error if GitHub Client ID is not configured.
-func (h *Handler) GithubLogin(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) GithubLogin(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if h.OAuthCfg.GithubClientID == "" {
 		return web.StatusError{Code: http.StatusInternalServerError, Err: errors.New("GitHub Client ID not configured")}
 	}
@@ -170,7 +171,7 @@ func (h *Handler) GithubLogin(w http.ResponseWriter, r *http.Request) error {
 // GithubCallback handles the OAuth callback from GitHub after user authorization.
 // Exchanges the authorization code for user information and creates/logs in the user.
 // Returns StatusError if the authorization code is missing or exchange fails.
-func (h *Handler) GithubCallback(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) GithubCallback(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	code := r.URL.Query().Get("code")
 	if code == "" {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("No code in request")}

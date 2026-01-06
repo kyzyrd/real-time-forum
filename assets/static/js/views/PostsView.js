@@ -1,6 +1,4 @@
-import { API } from '../api.js';
-import { escapeHTML, formatDate } from '../utils.js';
-import { Toast } from '../components/Toast.js';
+import { BaseView } from './BaseView.js';
 
 export const PostsView = {
     async render() {
@@ -93,27 +91,8 @@ export const PostsView = {
                 history.pushState(null, null, `/?${newParams.toString()}`);
                 window.dispatchEvent(new Event('popstate'));
             };
-            container.querySelectorAll('.vote-button').forEach(btn => {
-                btn.onclick = async (e) => {
-                    e.preventDefault();
-                    const id = btn.dataset.id;
-                    const type = btn.dataset.type;
-                    let value = parseInt(btn.dataset.value);
 
-                    // Toggle logic: if already active, set value to 0 to remove vote
-                    if (btn.classList.contains('active')) {
-                        value = 0;
-                    }
-
-                    try {
-                        await API.vote(id, type, value);
-                        // Simple refresh: just re-render the view
-                        window.dispatchEvent(new Event('popstate'));
-                    } catch (err) {
-                        Toast.show(err.message, 'error');
-                    }
-                };
-            });
+            BaseView.bindVoteEvents(container);
         } catch (err) {
             container.innerHTML = `<div class="error-msg">Failed to load posts: ${escapeHTML(err.message)}</div>`;
         }

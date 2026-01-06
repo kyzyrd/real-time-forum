@@ -92,7 +92,7 @@ func TestNewAppHandler(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := func(w http.ResponseWriter, r *http.Request) error {
+			h := func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 				return tt.err
 			}
 
@@ -191,7 +191,7 @@ func TestHandleImageUpload(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestOnlyMethod(t *testing.T) {
-	handler := func(w http.ResponseWriter, r *http.Request) error {
+	handler := func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("success"))
 		return nil
@@ -202,7 +202,7 @@ func TestOnlyMethod(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/test", nil)
 		w := httptest.NewRecorder()
 
-		err := wrapped(w, req)
+		err := wrapped(w, req, &models.UserIdentity{})
 		if err != nil {
 			t.Errorf("OnlyMethod() error = %v, want nil", err)
 		}
@@ -216,7 +216,7 @@ func TestOnlyMethod(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/test", nil)
 		w := httptest.NewRecorder()
 
-		err := wrapped(w, req)
+		err := wrapped(w, req, &models.UserIdentity{})
 		if err == nil {
 			t.Error("OnlyMethod() error = nil, want error")
 		}

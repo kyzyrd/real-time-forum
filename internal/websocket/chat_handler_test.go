@@ -36,7 +36,7 @@ func TestChatHandler_GetOnlineUsers(t *testing.T) {
 	req := httptest.NewRequest("GET", "/api/online-users", nil)
 	w := httptest.NewRecorder()
 
-	if err := handler.GetOnlineUsers(w, req); err != nil {
+	if err := handler.GetOnlineUsers(w, req, &models.UserIdentity{ID: 1}); err != nil {
 		t.Fatalf("GetOnlineUsers failed: %v", err)
 	}
 
@@ -70,7 +70,7 @@ func TestChatHandler_GetMessages(t *testing.T) {
 
 		w := httptest.NewRecorder()
 
-		if err := handler.GetMessages(w, req); err != nil {
+		if err := handler.GetMessages(w, req, &models.UserIdentity{ID: 1}); err != nil {
 			t.Fatalf("GetMessages failed: %v", err)
 		}
 
@@ -91,7 +91,7 @@ func TestChatHandler_GetMessages(t *testing.T) {
 		req = req.WithContext(ctx)
 		w := httptest.NewRecorder()
 
-		err := handler.GetMessages(w, req)
+		err := handler.GetMessages(w, req, &models.UserIdentity{ID: 1})
 		if err == nil {
 			t.Fatal("Expected error for invalid user_id, got nil")
 		}

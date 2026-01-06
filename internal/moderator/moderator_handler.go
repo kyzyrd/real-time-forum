@@ -17,14 +17,9 @@ type Handler struct {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
-	if r.Method != http.MethodGet && r.Method != http.MethodPost {
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
-	}
-
-	if r.Method == http.MethodGet {
+	if r.Method != http.MethodPost {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
 
@@ -39,8 +34,7 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request) error
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	targetType := r.FormValue("target_type")
 	targetID := web.FormInt(r, "target_id", 0)

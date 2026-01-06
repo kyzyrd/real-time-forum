@@ -196,7 +196,7 @@ func (r *sqlRepository) GetByEmail(ctx context.Context, email string) (*models.U
 		&user.ID, &user.Username, &user.Email, &passwordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &googleID, &githubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+		return nil, models.ErrUserNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get user by email failed: %w", err)
@@ -225,7 +225,7 @@ func (r *sqlRepository) GetByID(ctx context.Context, id int) (*models.User, erro
 		&user.ID, &user.Username, &user.Email, &passwordHash, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &googleID, &githubID, &user.CreatedAt, &user.Role)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+		return nil, models.ErrUserNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get user by id failed: %w", err)

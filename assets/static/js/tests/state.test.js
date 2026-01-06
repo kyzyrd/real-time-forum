@@ -63,4 +63,38 @@ describe('state.js', () => {
         state.setActiveChat(2);
         expect(state.notifications).toHaveLength(0);
     });
+
+    it('should perform batch updates and notify', () => {
+        const callback = vi.fn();
+        state.subscribe(callback);
+
+        state.update({
+            unreadNotificationCount: 5,
+            activeChat: 10
+        });
+
+        expect(state.unreadNotificationCount).toBe(5);
+        expect(state.activeChat).toBe(10);
+        expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    it('should set online users from array', () => {
+        const users = [{ id: 1, username: 'user1' }, { id: 2, username: 'user2' }];
+        state.setOnlineUsers(users);
+        expect(state.onlineUsers.size).toBe(2);
+        expect(state.onlineUsers.get(1).username).toBe('user1');
+    });
+
+    it('should increment unread count', () => {
+        state.unreadNotificationCount = 0;
+        state.incrementUnreadCount();
+        expect(state.unreadNotificationCount).toBe(1);
+    });
+
+    it('should reset state', () => {
+        state.user = { id: 1 };
+        state.reset();
+        expect(state.user).toBeNull();
+        expect(state.posts).toEqual([]);
+    });
 });

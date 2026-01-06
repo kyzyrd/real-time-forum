@@ -27,8 +27,7 @@ type Handler struct {
 //--------------------------------------------------------------------------------------|
 
 // Create handles the creation of a new comment on a post.
-func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	var req struct {
 		PostID   int    `json:"post_id"`
@@ -51,20 +50,11 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 
 	// Validate comment body
 	if err := validator.ValidateCommentBody(body); err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: err}
+		return err
 	}
 
 	isPrivileged := identity.Role == models.RoleModerator || identity.Role == models.RoleAdmin
 	if err := h.Repo.CreateComment(r.Context(), identity.ID, postID, isPrivileged, body, parentID); err != nil {
-		if errors.Is(err, validator.ErrCommentDepthExceeded) {
-			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Reply depth limit reached")}
-		}
-		if errors.Is(err, models.ErrParentCommentNotFound) {
-			return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Parent comment not found")}
-		}
-		if errors.Is(err, models.ErrForeignKeyConstraint) {
-			return web.StatusError{Code: http.StatusNotFound, Err: models.ErrPostNotFound}
-		}
 		return err
 	}
 
@@ -81,8 +71,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
 //--------------------------------------------------------------------------------------|
 
 // Delete handles the deletion of a comment.
-func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	commentID := web.FormInt(r, "comment_id", 0)
 	if commentID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid comment ID")}

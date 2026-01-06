@@ -9,7 +9,6 @@ import (
 	"forum/internal/comments"
 	"forum/internal/models"
 	"forum/internal/posts"
-	"forum/internal/utils"
 	"forum/internal/web"
 	"log"
 	"net/http"
@@ -25,8 +24,7 @@ type Handler struct {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	var requests []models.ModeratorRequest
 	var err error
@@ -66,7 +64,7 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	targetUserID := web.FormInt(r, "user_id", 0)
 	if targetUserID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid user ID")}
@@ -87,35 +85,35 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) ApprovePost(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) ApprovePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "post_id", h.PostsRepo.ApprovePost)
 }
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) RejectPost(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) RejectPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "post_id", h.PostsRepo.RejectPost)
 }
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) ApproveComment(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) ApproveComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "comment_id", h.CommentsRepo.ApproveComment)
 }
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) RejectComment(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) RejectComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "comment_id", h.CommentsRepo.RejectComment)
 }
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request) error {
-	reportID, err := utils.ParseInt(r.FormValue("report_id"))
+func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
+	reportID := web.FormInt(r, "report_id", 0)
 	action := r.FormValue("action") // "accept" or "dismiss"
 
-	if err != nil || reportID == 0 {
+	if reportID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid report ID")}
 	}
 

@@ -9,10 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"encoding/json"
 	"forum/internal/models"
 	"forum/internal/sessions"
-	"forum/internal/validator"
 	"forum/internal/web"
 )
 
@@ -30,15 +28,15 @@ type Handler struct {
 // Separate handlers for GET and POST are wrapped in decorators.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) Register(w http.ResponseWriter, r *http.Request) error {
-	return h.handleRegister(w, r)
+func (h *Handler) Register(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
+	return h.handleRegister(w, r, identity)
 }
 
 //--------------------------------------------------------------------------------------|
 // handleRegister handles the registration process.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if r.Method != http.MethodPost {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
 	}
@@ -58,12 +56,7 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 
 	user, err := h.Repo.Register(r.Context(), req.Email, req.Username, req.Password, req.Age, req.Gender, req.FirstName, req.LastName)
 	if err != nil {
-		code := http.StatusInternalServerError
-		if errors.Is(err, validator.ErrUserAlreadyExists) {
-			code = http.StatusConflict
-		}
-		web.JSONResponse(w, code, map[string]string{"error": err.Error()})
-		return nil
+		return err
 	}
 
 	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
@@ -79,11 +72,11 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request) error {
 // Login handles user login.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
-	return h.handleLogin(w, r)
+func (h *Handler) Login(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
+	return h.handleLogin(w, r, identity)
 }
 
-func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if r.Method != http.MethodPost {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
 	}
@@ -98,8 +91,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 
 	user, err := h.Repo.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
-		web.JSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "Invalid credentials"})
-		return nil
+		return err
 	}
 
 	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
@@ -115,7 +107,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) error {
 // Logout handles user logout.
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) Logout(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	cookie, err := r.Cookie(web.CookieSessionID)
 	if err == nil {
 		if err := h.Sessions.DeleteSession(r.Context(), cookie.Value); err != nil {
@@ -130,18 +122,13 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) Me(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) Me(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if identity.ID == 0 {
-		web.JSONResponse(w, http.StatusUnauthorized, map[string]string{"error": "Unauthorized"})
-		return nil
+		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("unauthorized")}
 	}
-
-	// Fetch full user info if needed, or just return identity
 	user, err := h.Repo.GetByID(r.Context(), identity.ID)
 	if err != nil {
-		web.JSONResponse(w, http.StatusNotFound, map[string]string{"error": "User not found"})
-		return nil
+		return err
 	}
 
 	web.JSONResponse(w, http.StatusOK, user)
@@ -177,30 +164,24 @@ func clearAuthCookie(w http.ResponseWriter) {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if r.Method != http.MethodPut {
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
+		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
 
-	identity := models.GetIdentity(r.Context())
 	if identity.ID == 0 {
-		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("Unauthorized")}
+		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("unauthorized")}
 	}
 
 	var req models.UpdateProfileRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid JSON")}
+	if err := web.ParseJSON(r, &req); err != nil {
+		return err
 	}
 
 	// Basic validation could be added here or in the repo
 	user, err := h.Repo.UpdateProfile(r.Context(), identity.ID, &req)
 	if err != nil {
-		code := http.StatusInternalServerError
-		if errors.Is(err, validator.ErrUserAlreadyExists) {
-			code = http.StatusConflict
-		}
-		web.JSONResponse(w, code, map[string]string{"error": err.Error()})
-		return nil
+		return err
 	}
 
 	web.JSONResponse(w, http.StatusOK, user)

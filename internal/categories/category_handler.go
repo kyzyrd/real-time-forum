@@ -19,8 +19,7 @@ type Handler struct {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
+func (h *Handler) List(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 
 	categoriesList, err := h.Repo.GetCategories(r.Context())
 	if err != nil {
@@ -37,7 +36,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) error {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) Create(w http.ResponseWriter, r *http.Request) error {
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	name := r.FormValue("name")
 	if err := validator.ValidateCategoryName(name); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}

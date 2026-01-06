@@ -9,6 +9,7 @@ var (
 	ErrPostNotFound          = errors.New("post not found")
 	ErrCommentNotFound       = errors.New("comment not found")
 	ErrParentCommentNotFound = errors.New("parent comment not found")
+	ErrUserNotFound          = errors.New("user not found")
 	ErrUniqueConstraint      = errors.New("unique constraint violation")
 	ErrForeignKeyConstraint  = errors.New("foreign key constraint violation")
 )

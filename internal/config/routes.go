@@ -126,7 +126,7 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	mux.HandleFunc("/api/online-users", middleware.RequireLogin(web.NewAppHandler(chatH.GetOnlineUsers)))
 
 	// SPA support: Fallback to index.html for all other routes
-	mux.Handle("/", web.NewAppHandler(func(w http.ResponseWriter, r *http.Request) error {
+	mux.Handle("/", web.NewAppHandler(func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/static/") {
 			http.NotFound(w, r)
 			return nil

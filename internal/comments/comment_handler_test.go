@@ -111,13 +111,18 @@ func TestHandler_Create(t *testing.T) {
 		NotificationService: notifications.NewService(&MockNotificationsRepo{}, nil),
 	}
 
-	form := url.Values{}
-	form.Add("post_id", "1")
-	form.Add("body", "Test comment content")
+	payload := map[string]interface{}{
+		"post_id": 1,
+		"body":    "Test comment content",
+	}
+	jsonBody, _ := json.Marshal(payload)
 
-	req := httptest.NewRequest("POST", "/comments", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req := httptest.NewRequest("POST", "/comments", bytes.NewBuffer(jsonBody))
+	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	req = req.WithContext(ctx)
+
 	wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
 	wrapped(w, req)
 
@@ -129,13 +134,18 @@ func TestHandler_Create(t *testing.T) {
 		mockRepo.CreateCommentFunc = func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 			return models.ErrForeignKeyConstraint
 		}
-		form := url.Values{}
-		form.Add("post_id", "999")
-		form.Add("body", "Test")
+		payload := map[string]interface{}{
+			"post_id": 999,
+			"body":    "Test",
+		}
+		jsonBody, _ := json.Marshal(payload)
 
-		req := httptest.NewRequest("POST", "/comments", strings.NewReader(form.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req := httptest.NewRequest("POST", "/comments", bytes.NewBuffer(jsonBody))
+		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		req = req.WithContext(ctx)
+
 		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
 		wrapped(w, req)
 
@@ -159,14 +169,18 @@ func TestHandler_Create(t *testing.T) {
 		mockPosts.GetPostFunc = func(ctx context.Context, postID, userID int) (*models.Post, error) {
 			return &models.Post{ID: 1, UserID: 1}, nil
 		}
-		form := url.Values{}
-		form.Add("post_id", "1")
-		form.Add("body", "") // Invalid empty body
+		payload := map[string]interface{}{
+			"post_id": 1,
+			"body":    "",
+		}
+		jsonBody, _ := json.Marshal(payload)
 
-		req := httptest.NewRequest("POST", "/comments", strings.NewReader(form.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.Header.Set("Accept", "application/json")
+		req := httptest.NewRequest("POST", "/comments", bytes.NewBuffer(jsonBody))
+		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		req = req.WithContext(ctx)
+
 		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
 		wrapped(w, req)
 
@@ -304,7 +318,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 
 		w := httptest.NewRecorder()
 
-		err := handler.Create(w, req)
+		err := handler.Create(w, req, &models.UserIdentity{ID: 1, Username: "testuser", Role: "user"})
 		if err != nil {
 			t.Fatalf("Create returned error: %v", err)
 		}
@@ -340,7 +354,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 
 		w := httptest.NewRecorder()
 
-		err := handler.Create(w, req)
+		err := handler.Create(w, req, &models.UserIdentity{ID: 1, Username: "testuser", Role: "user"})
 		if err != nil {
 			t.Fatalf("Create returned error: %v", err)
 		}
@@ -367,7 +381,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 
 		w := httptest.NewRecorder()
 
-		err := handler.Create(w, req)
+		err := handler.Create(w, req, &models.UserIdentity{ID: 1, Username: "testuser", Role: "user"})
 		if err == nil {
 			t.Fatal("Expected error for missing post_id, got nil")
 		}
@@ -390,7 +404,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 
 		w := httptest.NewRecorder()
 
-		err := handler.Create(w, req)
+		err := handler.Create(w, req, &models.UserIdentity{ID: 1, Username: "testuser", Role: "user"})
 
 		// Assert that it returns an error
 		if err == nil {
@@ -415,7 +429,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 		req = req.WithContext(ctx)
 		w := httptest.NewRecorder()
 
-		err := handler.Create(w, req)
+		err := handler.Create(w, req, &models.UserIdentity{ID: 1, Username: "testuser", Role: "user"})
 		if err == nil {
 			t.Fatal("Expected error for body too long")
 		}

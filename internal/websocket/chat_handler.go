@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"forum/internal/models"
-	"forum/internal/utils"
 	"forum/internal/web"
 	"net/http"
 )
@@ -21,18 +20,14 @@ type UserRepository interface {
 	GetByID(ctx context.Context, id int) (*models.User, error)
 }
 
-func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request) error {
-	identity := models.GetIdentity(r.Context())
-	otherUserID, err := utils.ParseInt(r.URL.Query().Get("user_id"))
-	if err != nil || otherUserID == 0 {
+func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
+	otherUserID := web.QueryInt(r, "user_id", 0)
+	if otherUserID == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid user ID")}
 	}
 
-	limit, _ := utils.ParseInt(r.URL.Query().Get("limit"))
-	if limit == 0 {
-		limit = 10
-	}
-	offset, _ := utils.ParseInt(r.URL.Query().Get("offset"))
+	limit := web.QueryInt(r, "limit", 10)
+	offset := web.QueryInt(r, "offset", 0)
 
 	messages, err := h.Repo.GetMessages(r.Context(), identity.ID, otherUserID, limit, offset)
 	if err != nil {
@@ -44,7 +39,7 @@ func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request) error 
 	return nil
 }
 
-func (h *ChatHandler) GetOnlineUsers(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatHandler) GetOnlineUsers(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	onlineIDs := h.Hub.GetOnlineUsers()
 
 	// Fetch user information for each online user
