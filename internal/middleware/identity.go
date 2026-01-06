@@ -2,9 +2,12 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"forum/internal/models"
 	"forum/internal/sessions"
 	"forum/internal/utils"
+	"forum/internal/web"
+	"log"
 	"net/http"
 )
 
@@ -31,6 +34,14 @@ func Identity(sm *sessions.SessionManager, userLoader UserLoader) func(http.Hand
 				if err == nil && user != nil {
 					role = user.Role
 					username = user.Username
+				} else if err != nil {
+					log.Printf("[identity] failed to load user %d: %v", userID, err)
+					// If it's a real error (not just user not found), return 500
+					if !errors.Is(err, models.ErrUserNotFound) {
+						web.HandleError(w, r, err)
+						return
+					}
+					userID = 0
 				} else {
 					userID = 0
 				}

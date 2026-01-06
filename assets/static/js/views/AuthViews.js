@@ -2,8 +2,23 @@ import { API } from '../api.js';
 import { state } from '../state.js';
 import { escapeHTML } from '../utils.js';
 
-export const LoginView = {
-    render() {
+class BaseAuthView {
+    setTitle(title) {
+        document.title = title;
+    }
+
+    renderError(container, message) {
+        const errorEl = container.querySelector('#auth-error');
+        if (errorEl) {
+            errorEl.textContent = escapeHTML(message);
+            errorEl.classList.remove('hidden');
+        }
+    }
+}
+
+export class LoginView extends BaseAuthView {
+    async render() {
+        this.setTitle('Login');
         const container = document.createElement('div');
         container.innerHTML = `
             <h2>login</h2>
@@ -16,7 +31,7 @@ export const LoginView = {
                 
                 <button type="submit" class="button primary-button">login</button>
             </form>
-            <div id="auth-error" class="error-message"></div>
+            <div id="auth-error" class="error-message hidden"></div>
             
             <div class="oauth-separator">
                 <span>or</span>
@@ -41,16 +56,17 @@ export const LoginView = {
                 state.setUser(user);
                 window.dispatchEvent(new CustomEvent('login-success'));
             } catch (err) {
-                container.querySelector('#auth-error').textContent = escapeHTML(err.message);
+                this.renderError(container, err.message);
             }
         };
 
         return { element: container };
     }
-};
+}
 
-export const RegisterView = {
-    render() {
+export class RegisterView extends BaseAuthView {
+    async render() {
+        this.setTitle('Register');
         const container = document.createElement('div');
         container.innerHTML = `
             <h2>register</h2>
@@ -82,23 +98,23 @@ export const RegisterView = {
                 
                 <button type="submit" class="button primary-button">register</button>
             </form>
-            <div id="auth-error" class="error-message"></div>
+            <div id="auth-error" class="error-message hidden"></div>
         `;
 
         container.querySelector('form').onsubmit = async (e) => {
             e.preventDefault();
             const formData = new FormData(e.target);
             const data = Object.fromEntries(formData);
-            data.age = parseInt(data.age);
+            data.age = parseInt(data.age) || 0;
             try {
                 const user = await API.register(data);
                 state.setUser(user);
                 window.dispatchEvent(new CustomEvent('login-success'));
             } catch (err) {
-                container.querySelector('#auth-error').textContent = escapeHTML(err.message);
+                this.renderError(container, err.message);
             }
         };
 
         return { element: container };
     }
-};
+}

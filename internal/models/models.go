@@ -65,6 +65,21 @@ type UpdateProfileRequest struct {
 	Password  string `json:"password,omitempty"`
 }
 
+type RegisterRequest struct {
+	Email     string `json:"email"`
+	Username  string `json:"username"`
+	Password  string `json:"password"`
+	Age       int    `json:"age"`
+	Gender    string `json:"gender"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+}
+
+type LoginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
 //--------------------------------------------------------------------------------------|
 
 type Message struct {

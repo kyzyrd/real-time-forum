@@ -71,11 +71,11 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	}
 
 	// Auth routes
-	mux.HandleFunc(web.RouteLogin, web.NewAppHandler(web.SPAOrAPI(authH.Login)))
-	mux.HandleFunc("/register", web.NewAppHandler(web.SPAOrAPI(authH.Register)))
+	mux.HandleFunc(web.RouteLogin, web.NewAppHandler(web.SPAOrAPI(web.OnlyMethod(http.MethodPost, authH.Login))))
+	mux.HandleFunc("/register", web.NewAppHandler(web.SPAOrAPI(web.OnlyMethod(http.MethodPost, authH.Register))))
 	mux.HandleFunc("/logout", web.NewAppHandler(web.OnlyMethod(http.MethodPost, authH.Logout)))
 	mux.HandleFunc("/api/me", web.NewAppHandler(authH.Me))
-	mux.HandleFunc("/api/profile", middleware.RequireLogin(web.NewAppHandler(authH.UpdateProfile)))
+	mux.HandleFunc("/api/profile", middleware.RequireLogin(web.NewAppHandler(web.OnlyMethod(http.MethodPut, authH.UpdateProfile))))
 
 	// OAuth routes
 	mux.HandleFunc("/auth/google/login", web.NewAppHandler(authH.GoogleLogin))

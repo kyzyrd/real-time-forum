@@ -1,3 +1,5 @@
+import { API } from '../api.js';
+import { escapeHTML, formatDate } from '../utils.js';
 import { BaseView } from './BaseView.js';
 
 export const PostsView = {

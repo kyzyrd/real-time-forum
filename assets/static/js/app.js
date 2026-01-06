@@ -6,8 +6,14 @@ import { UIController } from './controllers/UIController.js';
 async function init() {
     const routes = {
         '/': async () => (await import('./views/PostsView.js')).PostsView.render(),
-        '/login': async () => (await import('./views/AuthViews.js')).LoginView.render(),
-        '/register': async () => (await import('./views/AuthViews.js')).RegisterView.render(),
+        '/login': async () => {
+            const { LoginView } = await import('./views/AuthViews.js');
+            return new LoginView().render();
+        },
+        '/register': async () => {
+            const { RegisterView } = await import('./views/AuthViews.js');
+            return new RegisterView().render();
+        },
         '/posts/create': async () => (await import('./views/CreatePostView.js')).CreatePostView.render(),
         '/posts/edit/:id': async (id) => (await import('./views/EditPostView.js')).EditPostView.render(id),
         '/posts/:id': async (id) => (await import('./views/PostView.js')).PostView.render(id),
@@ -16,8 +22,7 @@ async function init() {
         '/moderator/request': async () => (await import('./views/ModeratorRequestView.js')).ModeratorRequestView.render(),
         '/profile': async () => {
             const { default: ProfileView } = await import('./views/ProfileView.js');
-            const view = new ProfileView();
-            return view.getHtml();
+            return new ProfileView().render();
         },
     };
 

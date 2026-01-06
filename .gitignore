@@ -2,7 +2,7 @@
 # Compiled application and packages
 # ----------------------------------------
 # Go build artifacts
-/forum
+/real-time-forum
 /bin/
 
 # Dependency cache

@@ -10,8 +10,8 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 *   **Framework:** Standard Library (`net/http`) — zero external web frameworks for maximum performance.
 *   **Real-time:** WebSocket Hub for instant private messaging and notifications.
 *   **Storage:** SQLite3 with sophisticated schema constraints and CGO-enabled drivers.
-*   **Architecture:** **Single Page Application (SPA)** with a Go backend.
-*   **UI/UX:** Vanilla JavaScript with a custom router and component-based view system. Scoped CSS with a modular design system (Reset, Typography, Components, Forms).
+*   **Architecture:** **Modern Single Page Application (SPA)** with a Go backend.
+*   **UI/UX:** Component-based view system with centralized state synchronization via `UIController`.
 *   **Security:** 
     *   Industry-standard `bcrypt` for cryptographic password hashing.
     *   Database-backed session management with UTC-accurate expiration.
@@ -234,12 +234,14 @@ The coverage report is generated in the `coverage/` directory.
 
 ### Secure Permission Engine
 *   **Tiered RBAC (Role-Based Access Control):** Granular permissions for Admins, Moderators, and Users.
+*   **Identiy Injection:** Standardized `AppHandler` architecture ensures user identity is securely injected into all handlers, eliminating context lookup boilerplate.
 *   **Centralized Authorization:** A dedicated `CanManageContent` engine ensures consistent permission enforcement.
 *   **Hardened Rate Limiting:** Fixed-window IP-based rate limiting (300 req/min) with intelligent static-asset exemption.
 *   **HTTP Method Enforcement:** Strict validation of HTTP methods (GET/POST) at the middleware layer.
 
 ### Sophisticated Content Lifecycle
 *   **Approval Workflow:** Regulated content submission where new posts/comments enter a `pending` state for staff review.
+*   **Centralized Error Mapping:** Standardized backend error handling maps domain errors (SQL, validation) to consistent HTTP responses automatically.
 *   **Community Reporting:** Integrated reporting system allowing users to flag inappropriate content for moderation.
 *   **Staff Dashboard:** Centralized hub for admins and moderators to approve content, promote users, and resolve reports.
 *   **Nested Discussions:** Deeply recursive comment engine with visual threading and depth limitations.

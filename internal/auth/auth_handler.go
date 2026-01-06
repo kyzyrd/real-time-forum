@@ -11,6 +11,7 @@ import (
 
 	"forum/internal/models"
 	"forum/internal/sessions"
+	"forum/internal/validator"
 	"forum/internal/web"
 )
 
@@ -29,29 +30,16 @@ type Handler struct {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	return h.handleRegister(w, r, identity)
-}
-
-//--------------------------------------------------------------------------------------|
-// handleRegister handles the registration process.
-//--------------------------------------------------------------------------------------|
-
-func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	if r.Method != http.MethodPost {
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
-	}
-
-	var req struct {
-		Email     string `json:"email"`
-		Username  string `json:"username"`
-		Password  string `json:"password"`
-		Age       int    `json:"age"`
-		Gender    string `json:"gender"`
-		FirstName string `json:"first_name"`
-		LastName  string `json:"last_name"`
-	}
+	var req models.RegisterRequest
 	if err := web.ParseJSON(r, &req); err != nil {
 		return err
+	}
+
+	if err := validator.ValidateEmail(req.Email); err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
+	}
+	if err := validator.ValidatePassword(req.Password); err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
 	user, err := h.Repo.Register(r.Context(), req.Email, req.Username, req.Password, req.Age, req.Gender, req.FirstName, req.LastName)
@@ -73,18 +61,7 @@ func (h *Handler) handleRegister(w http.ResponseWriter, r *http.Request, identit
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	return h.handleLogin(w, r, identity)
-}
-
-func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	if r.Method != http.MethodPost {
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
-	}
-
-	var req struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
+	var req models.LoginRequest
 	if err := web.ParseJSON(r, &req); err != nil {
 		return err
 	}
@@ -165,9 +142,6 @@ func clearAuthCookie(w http.ResponseWriter) {
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	if r.Method != http.MethodPut {
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
-	}
 
 	if identity.ID == 0 {
 		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("unauthorized")}
@@ -176,6 +150,16 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request, identity
 	var req models.UpdateProfileRequest
 	if err := web.ParseJSON(r, &req); err != nil {
 		return err
+	}
+
+	if err := validator.ValidateEmail(req.Email); err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: err}
+	}
+
+	if req.Password != "" {
+		if err := validator.ValidatePassword(req.Password); err != nil {
+			return web.StatusError{Code: http.StatusBadRequest, Err: err}
+		}
 	}
 
 	// Basic validation could be added here or in the repo

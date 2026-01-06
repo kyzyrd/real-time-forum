@@ -1,3 +1,7 @@
+import { API } from '../api.js';
+import { state } from '../state.js';
+import { escapeHTML, formatDate } from '../utils.js';
+import { Toast } from '../components/Toast.js';
 import { BaseView } from './BaseView.js';
 
 export const PostView = {

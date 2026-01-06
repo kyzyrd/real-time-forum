@@ -111,7 +111,7 @@ func TestHandler_Login(t *testing.T) {
 	t.Run("GET Login Method Not Allowed", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/login", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Login)
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Login))
 		wrapped(w, req)
 
 		if w.Code != http.StatusMethodNotAllowed {
@@ -274,7 +274,7 @@ func TestHandler_Register(t *testing.T) {
 	t.Run("GET Register Method Not Allowed", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/register", nil)
 		w := httptest.NewRecorder()
-		wrapped := web.NewAppHandler(h.Register)
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Register))
 		wrapped(w, req)
 
 		if w.Code != http.StatusMethodNotAllowed {
@@ -379,6 +379,114 @@ func TestHandler_Me(t *testing.T) {
 
 		if w.Code != http.StatusNotFound {
 			t.Errorf("GET /api/me not found status = %v, want %v", w.Code, http.StatusNotFound)
+		}
+	})
+}
+func TestHandler_UpdateProfile(t *testing.T) {
+	t.Run("Unauthorized", func(t *testing.T) {
+		h, _, cleanup := setupTestHandler(t, nil)
+		defer cleanup()
+
+		req := httptest.NewRequest("PUT", "/api/profile", nil)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.UpdateProfile)
+		wrapped(w, req)
+
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("PUT /api/profile unauthorized status = %v, want %v", w.Code, http.StatusUnauthorized)
+		}
+	})
+
+	t.Run("Authorized Success with NULLs", func(t *testing.T) {
+		mockRepo := &MockRepository{
+			UpdateProfileFunc: func(ctx context.Context, userID int, req *models.UpdateProfileRequest) (*models.User, error) {
+				return &models.User{ID: 1, Email: req.Email}, nil
+			},
+		}
+		h, _, cleanup := setupTestHandler(t, mockRepo)
+		defer cleanup()
+
+		payload := models.UpdateProfileRequest{
+			Email: "new@example.com",
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("PUT", "/api/profile", strings.NewReader(string(jsonBody)))
+		req.Header.Set("Content-Type", "application/json")
+		// Simulate a user identity
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+
+		wrapped := web.NewAppHandler(h.UpdateProfile)
+		wrapped(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("PUT /api/profile success status = %v, want %v", w.Code, http.StatusOK)
+		}
+	})
+
+	t.Run("Invalid Email", func(t *testing.T) {
+		h, _, cleanup := setupTestHandler(t, nil)
+		defer cleanup()
+
+		payload := models.UpdateProfileRequest{
+			Email: "invalid-email",
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("PUT", "/api/profile", strings.NewReader(string(jsonBody)))
+		req.Header.Set("Content-Type", "application/json")
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+
+		wrapped := web.NewAppHandler(h.UpdateProfile)
+		wrapped(w, req)
+
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("PUT /api/profile invalid email status = %v, want %v", w.Code, http.StatusBadRequest)
+		}
+	})
+
+	t.Run("Invalid Password", func(t *testing.T) {
+		h, _, cleanup := setupTestHandler(t, nil)
+		defer cleanup()
+
+		payload := models.UpdateProfileRequest{
+			Email:    "valid@example.com",
+			Password: "short",
+		}
+		jsonBody, _ := json.Marshal(payload)
+
+		req := httptest.NewRequest("PUT", "/api/profile", strings.NewReader(string(jsonBody)))
+		req.Header.Set("Content-Type", "application/json")
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+
+		wrapped := web.NewAppHandler(h.UpdateProfile)
+		wrapped(w, req)
+
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("PUT /api/profile invalid password status = %v, want %v", w.Code, http.StatusBadRequest)
+		}
+	})
+
+	t.Run("Method Not Allowed", func(t *testing.T) {
+		h, _, cleanup := setupTestHandler(t, nil)
+		defer cleanup()
+
+		req := httptest.NewRequest("POST", "/api/profile", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+
+		wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPut, h.UpdateProfile))
+		wrapped(w, req)
+
+		if w.Code != http.StatusMethodNotAllowed {
+			t.Errorf("POST /api/profile status = %v, want %v", w.Code, http.StatusMethodNotAllowed)
 		}
 	})
 }

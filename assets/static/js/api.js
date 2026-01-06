@@ -79,7 +79,7 @@ export const API = {
     },
 
     logout() {
-        return fetch('/logout', { method: 'POST' });
+        return this.request('/logout', { method: 'POST' });
     },
 
     getPosts(params = {}) {

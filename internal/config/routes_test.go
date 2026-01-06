@@ -25,6 +25,11 @@ func TestRegisterRoutes(t *testing.T) {
 		t.Fatalf("NewContainer() error = %v", err)
 	}
 
+	// Migrate database to ensure tables exist
+	if err := Migrate(db, "../../assets/database/schema.sql"); err != nil {
+		t.Fatalf("Migrate() error = %v", err)
+	}
+
 	mux := http.NewServeMux()
 	handler := RegisterRoutes(mux, container)
 
@@ -41,7 +46,7 @@ func TestRegisterRoutes(t *testing.T) {
 	}{
 		{"Static files", "GET", "/static/test.txt", http.StatusNotFound}, // Will 404 but route exists
 		{"Posts route", "GET", "/posts", http.StatusOK},
-		{"Login route", "GET", "/login", http.StatusOK},
+		{"Login route", "GET", "/login", http.StatusMethodNotAllowed},
 		{"Admin User Promote", "POST", "/admin/users/promote", http.StatusUnauthorized},     // Requires auth
 		{"Admin Report Resolve", "POST", "/admin/reports/resolve", http.StatusUnauthorized}, // Requires auth
 		{"Root returns index.html", "GET", "/", http.StatusOK},

@@ -65,6 +65,22 @@ form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-
     margin-top: 5px;
 }
 
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) h2,
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) h3,
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) hr,
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) .success-message,
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) .error-msg,
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) .error-message {
+    grid-column: 1 / 3;
+    text-align: left;
+}
+
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) .success-message,
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) .error-msg,
+form:not(.filter-form, .action-form, .upvote-form, .comment-create-form, .reply-form) .error-message {
+    text-align: center;
+}
+
 fieldset {
     grid-column: 1 / 3;
     border: 1px solid #ccc;
