@@ -86,26 +86,12 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
-	posts := []models.Post{}
-	for rows.Next() {
-		var p models.Post
-		var imageURL sql.NullString
-		var userLike sql.NullInt64
-		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &imageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &userLike, &p.ApprovalStatus, &p.Approved); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		if imageURL.Valid {
-			p.ImageURL = &imageURL.String
-		}
-		if userLike.Valid {
-			val := int(userLike.Int64)
-			p.UserLike = &val
-		}
-		posts = append(posts, p)
+	posts, err := r.scanPosts(rows)
+	if err != nil {
+		return nil, err
 	}
-	rows.Close()
 
 	if err := r.fetchCategoriesForPosts(ctx, posts); err != nil {
 		return nil, err
@@ -116,10 +102,45 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 
 //--------------------------------------------------------------------------------------|
 
-func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int) (*models.Post, error) {
+func (r *sqlRepository) scanPosts(rows *sql.Rows) ([]models.Post, error) {
+	var posts []models.Post
+	for rows.Next() {
+		p, err := r.scanPost(rows)
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, *p)
+	}
+	return posts, nil
+}
+
+func (r *sqlRepository) scanPost(scanner interface {
+	Scan(dest ...any) error
+}) (*models.Post, error) {
 	var p models.Post
 	var imageURL sql.NullString
 	var userLike sql.NullInt64
+
+	err := scanner.Scan(
+		&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &imageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &userLike, &p.ApprovalStatus, &p.Approved)
+	if err != nil {
+		return nil, err
+	}
+
+	if imageURL.Valid {
+		p.ImageURL = &imageURL.String
+	}
+	if userLike.Valid {
+		val := int(userLike.Int64)
+		p.UserLike = &val
+	}
+
+	return &p, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int) (*models.Post, error) {
 	query := fmt.Sprintf(`
 		SELECT %s
 		FROM posts p
@@ -128,20 +149,13 @@ func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int) (*model
 		WHERE p.id = ?
 		GROUP BY p.id`, postSelectFields, models.TargetPost)
 
-	err := r.db.QueryRowContext(ctx, query, userID, postID).Scan(
-		&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &imageURL, &p.CreatedAt, &p.Likes, &p.Dislikes, &userLike, &p.ApprovalStatus, &p.Approved)
+	row := r.db.QueryRowContext(ctx, query, userID, postID)
+	p, err := r.scanPost(row)
 	if err != nil {
 		return nil, err
 	}
-	if imageURL.Valid {
-		p.ImageURL = &imageURL.String
-	}
-	if userLike.Valid {
-		val := int(userLike.Int64)
-		p.UserLike = &val
-	}
-	p.Categories, _ = r.getPostCategories(ctx, postID)
-	return &p, nil
+	p.Categories, _ = r.getPostCategories(ctx, p.ID)
+	return p, nil
 }
 
 //--------------------------------------------------------------------------------------|
@@ -373,7 +387,9 @@ func (r *sqlRepository) GetTargetAuthor(ctx context.Context, targetID int, targe
 
 func (r *sqlRepository) GetPendingPosts(ctx context.Context) ([]models.Post, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT p.id, p.user_id, u.username, p.title, p.body, p.image_url, p.created_at, p.approval_status, p.approved
+		SELECT p.id, p.user_id, u.username, p.title, p.body, p.image_url, p.created_at,
+			0 AS likes, 0 AS dislikes, 0 AS user_like,
+			p.approval_status, p.approved
 		FROM posts p
 		JOIN users u ON p.user_id = u.id
 		WHERE p.approval_status = ?
@@ -382,20 +398,7 @@ func (r *sqlRepository) GetPendingPosts(ctx context.Context) ([]models.Post, err
 		return nil, err
 	}
 	defer rows.Close()
-
-	var posts []models.Post
-	for rows.Next() {
-		var p models.Post
-		var imageURL sql.NullString
-		if err := rows.Scan(&p.ID, &p.UserID, &p.Username, &p.Title, &p.Body, &imageURL, &p.CreatedAt, &p.ApprovalStatus, &p.Approved); err != nil {
-			return nil, err
-		}
-		if imageURL.Valid {
-			p.ImageURL = &imageURL.String
-		}
-		posts = append(posts, p)
-	}
-	return posts, nil
+	return r.scanPosts(rows)
 }
 
 //--------------------------------------------------------------------------------------|

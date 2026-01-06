@@ -4,49 +4,56 @@ import { escapeHTML, formatDate } from '../utils.js';
 import { Toast } from '../components/Toast.js';
 import { BaseView } from './BaseView.js';
 
-export const PostView = {
+export class PostView extends BaseView {
     async render(id) {
+        this.setTitle('View Post');
         const container = document.createElement('div');
+        container.className = 'content-container';
 
         try {
-            const { post, comments } = await API.getPost(id);
-            const isAuthor = state.user && state.user.id === post.user_id;
-            const isPrivileged = state.user && (state.user.role === 'admin' || state.user.role === 'moderator');
+            const data = await API.getPost(id);
+            const { post, comments } = data;
 
             container.innerHTML = `
-                <div class="main-post-content post-detail-layout">
-                    <div class="votelink-container detail-votelink">
-                        <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
-                        <a href="#" class="vote-button downvote ${post.user_like === -1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="-1"></a>
-                    </div>
-                    <div class="post-detail-main">
-                        <h2 class="post-detail-title">${escapeHTML(post.title)}</h2>
-
-                        <div class="post-meta-row post-detail-meta">
-                            <span class="score">${post.likes - post.dislikes} points</span> by <span class="author">${escapeHTML(post.username)}</span>
-                            <span class="age">${formatDate(post.created_at)}</span>
-
-                            <span class="separator">|</span>
-                            <span class="categories-list">categories:
-                                ${post.categories && post.categories.length > 0 ?
-                    post.categories.map(c => `<a href="/?category=${c.id}" class="category-link" data-link>${escapeHTML(c.name)}</a>`).join(', ') :
-                    'None'}
-                            </span>
-
-                            ${isAuthor ? `<span class="separator">|</span> <a href="/posts/edit/${post.id}" class="nav-link" data-link>edit</a>` : ''}
-                            ${(isAuthor || isPrivileged) ? `<span class="separator">|</span> <a href="#" class="nav-link delete-post" data-id="${post.id}">delete</a>` : ''}
-                            ${state.user ? `<span class="separator">|</span> <a href="#" class="nav-link report-content" data-id="${post.id}" data-type="post">report</a>` : ''}
+                <div class="post-detail-card">
+                    <header class="post-header">
+                        ${BaseView.renderVoteButtons(post.id, 'post', post.user_like)}
+                        <div class="header-main">
+                            <h1>${escapeHTML(post.title)}</h1>
+                            <div class="meta-row">
+                                <span>by <strong>${escapeHTML(post.username)}</strong></span>
+                                <span>|</span>
+                                <span>${formatDate(post.created_at)}</span>
+                                <span class="score-badge">${post.likes - post.dislikes} points</span>
+                            </div>
                         </div>
+                    </header>
 
-                        <div class="post-body">${escapeHTML(post.body)}</div>
-
+                    <div class="post-body">
                         ${post.image_url ? `
-                        <div class="post-image">
-                            <img src="${post.image_url}" alt="Post image">
-                        </div>` : ''}
+                            <div class="post-image-container">
+                                <img src="${post.image_url}" alt="Post image" class="post-detail-image">
+                            </div>
+                        ` : ''}
+                        <div class="post-text">${escapeHTML(post.body)}</div>
+                    </div>
 
+                    <footer class="post-footer">
+                        <div class="action-row">
+                            ${(state.user && (state.user.id === post.user_id || state.user.role === 'admin' || state.user.role === 'moderator')) ? `
+                                <a href="/posts/edit/${post.id}" class="nav-link" data-link>edit</a>
+                                <span class="separator">|</span>
+                                <a href="#" class="nav-link delete-post" data-id="${post.id}">delete</a>
+                                <span class="separator">|</span>
+                            ` : ''}
+                            <a href="#" class="nav-link report-content" data-id="${post.id}" data-type="post">report</a>
+                        </div>
+                    </footer>
+
+                    <div class="comments-section">
+                        <h3>Comments</h3>
                         <form id="comment-form" class="hn-form comment-create-form">
-                            <textarea name="body" id="body" required maxlength="1250" class="form-input comment-textarea" placeholder="add your comment..."></textarea>
+                            <textarea name="body" required maxlength="1250" class="form-input comment-textarea" placeholder="What are your thoughts?"></textarea>
                             <button type="submit" class="button primary-button">add comment</button>
                         </form>
 
@@ -85,7 +92,6 @@ export const PostView = {
                         return;
                     }
 
-                    // Remove any other open reply forms first for better UX
                     container.querySelectorAll('.reply-container').forEach(c => c.innerHTML = '');
 
                     replyContainer.innerHTML = `
@@ -124,7 +130,7 @@ export const PostView = {
         }
 
         return { element: container };
-    },
+    }
 
     renderComments(comments, user) {
         if (!comments || comments.length === 0) return '';
@@ -134,10 +140,7 @@ export const PostView = {
             const isOwner = user && user.id === c.user_id;
             return `
                 <div class="comment-item" style="--depth: ${c.depth}">
-                    <div class="votelink-container comment-votelink">
-                        <a href="#" class="vote-button upvote ${c.user_like === 1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="1"></a>
-                        <a href="#" class="vote-button downvote ${c.user_like === -1 ? 'active' : ''}" data-id="${c.id}" data-type="comment" data-value="-1"></a>
-                    </div>
+                    ${BaseView.renderVoteButtons(c.id, 'comment', c.user_like)}
                     <div class="comment-main">
                         <div class="comment-meta-row">
                             <span class="author"><strong>${escapeHTML(c.username)}</strong></span>
@@ -148,12 +151,12 @@ export const PostView = {
                             ${user ? `<span class="separator">|</span> <a href="#" class="nav-link report-content" data-id="${c.id}" data-type="comment">report</a>` : ''}
                             ${user ? `<span class="separator">|</span> <a href="#" class="nav-link reply-link" data-id="${c.id}">reply</a>` : ''}
                         </div>
-                        <div class="comment-body">${escapeHTML(c.body)}</div>
-                        <div class="reply-container" id="reply-container-${c.id}"></div>
+                        <div class="comment-body-text">${escapeHTML(c.body)}</div>
+                        <div id="reply-container-${c.id}" class="reply-container"></div>
+                        ${this.renderComments(c.replies, user)}
                     </div>
                 </div>
-                ${this.renderComments(c.children, user)}
             `;
         }).join('');
     }
-};
+}

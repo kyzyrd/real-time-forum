@@ -97,18 +97,40 @@ func (r *sqlRepository) DeleteComment(ctx context.Context, commentID int) (int, 
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) GetComment(ctx context.Context, commentID int) (*models.Comment, error) {
+	row := r.db.QueryRowContext(ctx, `
+		SELECT id, user_id, post_id, parent_id, body, depth, approval_status, approved, created_at 
+		FROM comments WHERE id = ?`, commentID)
+	return r.scanComment(row)
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (r *sqlRepository) scanComments(rows *sql.Rows) ([]models.Comment, error) {
+	var comments []models.Comment
+	for rows.Next() {
+		c, err := r.scanComment(rows)
+		if err != nil {
+			return nil, err
+		}
+		comments = append(comments, *c)
+	}
+	return comments, nil
+}
+
+func (r *sqlRepository) scanComment(scanner interface {
+	Scan(dest ...any) error
+}) (*models.Comment, error) {
 	var c models.Comment
 	var parentID sql.NullInt64
-	err := r.db.QueryRowContext(ctx, `
-		SELECT id, user_id, post_id, parent_id, body, depth, approval_status, approved, created_at 
-		FROM comments WHERE id = ?`, commentID).Scan(
+	err := scanner.Scan(
 		&c.ID, &c.UserID, &c.PostID, &parentID, &c.Body, &c.Depth, &c.ApprovalStatus, &c.Approved, &c.CreatedAt)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, models.ErrCommentNotFound
 		}
-		return nil, fmt.Errorf("get comment failed: %w", err)
+		return nil, err
 	}
+
 	if parentID.Valid {
 		pID := int(parentID.Int64)
 		c.ParentID = &pID
@@ -120,9 +142,8 @@ func (r *sqlRepository) GetComment(ctx context.Context, commentID int) (*models.
 
 func (r *sqlRepository) GetPendingComments(ctx context.Context) ([]models.Comment, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT c.id, c.user_id, c.post_id, u.username, c.body, c.created_at, c.parent_id, c.depth, c.approval_status, c.approved
+		SELECT c.id, c.user_id, c.post_id, c.parent_id, c.body, c.depth, c.approval_status, c.approved, c.created_at
 		FROM comments c
-		JOIN users u ON c.user_id = u.id
 		WHERE c.approval_status = ?
 		ORDER BY c.created_at ASC`, models.StatusPending)
 	if err != nil {
@@ -130,20 +151,7 @@ func (r *sqlRepository) GetPendingComments(ctx context.Context) ([]models.Commen
 	}
 	defer rows.Close()
 
-	var comments []models.Comment
-	for rows.Next() {
-		var c models.Comment
-		var parentID sql.NullInt64
-		if err := rows.Scan(&c.ID, &c.UserID, &c.PostID, &c.Username, &c.Body, &c.CreatedAt, &parentID, &c.Depth, &c.ApprovalStatus, &c.Approved); err != nil {
-			return nil, err
-		}
-		if parentID.Valid {
-			pID := int(parentID.Int64)
-			c.ParentID = &pID
-		}
-		comments = append(comments, c)
-	}
-	return comments, nil
+	return r.scanComments(rows)
 }
 
 //--------------------------------------------------------------------------------------|

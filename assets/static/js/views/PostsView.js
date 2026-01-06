@@ -2,31 +2,24 @@ import { API } from '../api.js';
 import { escapeHTML, formatDate } from '../utils.js';
 import { BaseView } from './BaseView.js';
 
-export const PostsView = {
+export class PostsView extends BaseView {
     async render() {
+        this.setTitle('Home');
         const container = document.createElement('div');
+        container.className = 'posts-container';
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeFilter = urlParams.get('filter') || 'all';
+        const selectedCategories = urlParams.getAll('category').map(Number);
 
         try {
-            const urlParams = new URLSearchParams(window.location.search);
-            const selectedCategories = urlParams.getAll('categories').map(id => parseInt(id));
-            const activeFilter = urlParams.get('filter') || 'all';
-
-            const data = await API.getPosts({ categories: selectedCategories, filter: activeFilter });
+            const data = await API.getPosts(activeFilter, selectedCategories);
 
             container.innerHTML = `
-                <div class="posts-layout">
+                <div class="posts-view-layout">
                     <aside class="posts-sidebar">
                         <section class="sidebar-section">
-                            <h3>filters</h3>
-                            <ul class="filter-links">
-                                <li><a href="/" class="${activeFilter === 'all' ? 'active' : ''}" data-link>all posts</a></li>
-                                <li><a href="/?filter=created" class="${activeFilter === 'created' ? 'active' : ''}" data-link>my posts</a></li>
-                                <li><a href="/?filter=liked" class="${activeFilter === 'liked' ? 'active' : ''}" data-link>liked posts</a></li>
-                            </ul>
-                        </section>
-
-                        <section class="sidebar-section">
-                            <div class="sidebar-header-row">
+                            <div class="sidebar-header">
                                 <h3>categories</h3>
                                 <button type="submit" form="category-filter-form" class="button secondary-button filter-apply-btn-mini">apply</button>
                             </div>
@@ -52,53 +45,44 @@ export const PostsView = {
                             ${data.posts.map((post, index) => `
                                 <div class="post-item">
                                     <div class="post-rank">${index + 1}.</div>
-                                    <div class="votelink-container">
-                                        <a href="#" class="vote-button upvote ${post.user_like === 1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="1"></a>
-                                        <a href="#" class="vote-button downvote ${post.user_like === -1 ? 'active' : ''}" data-id="${post.id}" data-type="post" data-value="-1"></a>
-                                    </div>
+                                    ${BaseView.renderVoteButtons(post.id, 'post', post.user_like)}
                                     <div class="post-content">
                                         <div class="title-row">
                                             ${post.image_url ? `<img src="${post.image_url}" alt="thumbnail" class="post-thumbnail">` : ''}
-                                            <a href="/posts/${post.id}" class="post-title-link" data-link>${escapeHTML(post.title)}</a>
-                                            <span class="sitebit">
-                                                (${post.categories && post.categories.length > 0 ? post.categories.map(c => escapeHTML(c.name)).join('; ') : window.location.hostname})
-                                            </span>
+                                            <a href="/posts/${post.id}" class="post-title" data-link>${escapeHTML(post.title)}</a>
                                         </div>
-                                        <div class="post-meta-row">
-                                            <span class="score">${post.likes - post.dislikes} points</span> by <span class="author">${escapeHTML(post.username)}</span>
-                                            <span class="age"><a href="/posts/${post.id}" data-link>${formatDate(post.created_at)}</a></span>
-                                            <span class="separator">|</span>
-                                            <a href="/posts/${post.id}" class="comments-link" data-link>discuss</a>
+                                        <div class="post-meta">
+                                            ${post.likes - post.dislikes} points by 
+                                            <span class="author">${escapeHTML(post.username)}</span> 
+                                            <span class="age">${formatDate(post.created_at)}</span>
+                                            ${post.categories ? post.categories.map(c => `<span class="category-tag">${escapeHTML(c.name)}</span>`).join('') : ''}
                                         </div>
                                     </div>
                                 </div>
                             `).join('')}
-                            ${data.posts.length === 0 ? '<p class="none-text">no posts found.</p>' : ''}
+                            ${data.posts.length === 0 ? '<p class="none-text">No posts found.</p>' : ''}
                         </div>
                     </main>
                 </div>
             `;
 
-            const catForm = container.querySelector('#category-filter-form');
-            catForm.onsubmit = (e) => {
+            BaseView.bindVoteEvents(container);
+
+            container.querySelector('#category-filter-form').onsubmit = (e) => {
                 e.preventDefault();
-                const formData = new FormData(catForm);
-                const selected = formData.getAll('categories');
-
-                const newParams = new URLSearchParams(window.location.search);
-                newParams.delete('categories');
-                newParams.delete('category'); // Clear old single category filter
-                selected.forEach(id => newParams.append('categories', id));
-
-                history.pushState(null, null, `/?${newParams.toString()}`);
+                const formData = new FormData(e.target);
+                const categories = formData.getAll('categories');
+                const params = new URLSearchParams(window.location.search);
+                params.delete('category');
+                categories.forEach(c => params.append('category', c));
+                window.history.pushState({}, '', `${window.location.pathname}?${params.toString()}`);
                 window.dispatchEvent(new Event('popstate'));
             };
 
-            BaseView.bindVoteEvents(container);
         } catch (err) {
             container.innerHTML = `<div class="error-msg">Failed to load posts: ${escapeHTML(err.message)}</div>`;
         }
 
         return { element: container };
     }
-};
+}

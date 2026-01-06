@@ -5,7 +5,10 @@ import { UIController } from './controllers/UIController.js';
 
 async function init() {
     const routes = {
-        '/': async () => (await import('./views/PostsView.js')).PostsView.render(),
+        '/': async () => {
+            const { PostsView } = await import('./views/PostsView.js');
+            return new PostsView().render();
+        },
         '/login': async () => {
             const { LoginView } = await import('./views/AuthViews.js');
             return new LoginView().render();
@@ -16,7 +19,10 @@ async function init() {
         },
         '/posts/create': async () => (await import('./views/CreatePostView.js')).CreatePostView.render(),
         '/posts/edit/:id': async (id) => (await import('./views/EditPostView.js')).EditPostView.render(id),
-        '/posts/:id': async (id) => (await import('./views/PostView.js')).PostView.render(id),
+        '/posts/:id': async (id) => {
+            const { PostView } = await import('./views/PostView.js');
+            return new PostView().render(id);
+        },
         '/notifications': async () => (await import('./views/NotificationsView.js')).NotificationsView.render(),
         '/admin': async () => (await import('./views/AdminDashboardView.js')).AdminDashboardView.render(),
         '/moderator/request': async () => (await import('./views/ModeratorRequestView.js')).ModeratorRequestView.render(),

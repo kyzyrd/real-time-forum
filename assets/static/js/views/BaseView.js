@@ -7,6 +7,44 @@ import { Toast } from '../components/Toast.js';
  */
 export class BaseView {
     /**
+     * Set the page title.
+     * @param {string} title - The title to set.
+     */
+    setTitle(title) {
+        document.title = title;
+    }
+
+    /**
+     * Render an error message into a container.
+     * @param {HTMLElement} container - The container element.
+     * @param {string} selector - CSS selector for the error element.
+     * @param {string} message - The error message.
+     */
+    renderError(container, selector, message) {
+        const errorEl = container.querySelector(selector);
+        if (errorEl) {
+            errorEl.textContent = message;
+            errorEl.classList.remove('hidden');
+        }
+    }
+
+    /**
+     * Renders standard vote buttons HTML.
+     * @param {number|string} id - Target ID.
+     * @param {string} type - Target type ('post' or 'comment').
+     * @param {number} userLike - Current user vote (1, -1, or 0).
+     * @returns {string} HTML string for vote buttons.
+     */
+    static renderVoteButtons(id, type, userLike) {
+        return `
+            <div class="votelink-container ${type === 'comment' ? 'comment-votelink' : ''}">
+                <a href="#" class="vote-button upvote ${userLike === 1 ? 'active' : ''}" data-id="${id}" data-type="${type}" data-value="1" title="upvote"></a>
+                <a href="#" class="vote-button downvote ${userLike === -1 ? 'active' : ''}" data-id="${id}" data-type="${type}" data-value="-1" title="downvote"></a>
+            </div>
+        `;
+    }
+
+    /**
      * Binds voting events to all .vote-button elements within a container.
      * @param {HTMLElement} container - The container element to scan for vote buttons.
      */

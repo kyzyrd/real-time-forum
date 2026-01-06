@@ -1,22 +1,10 @@
+import { BaseView } from './BaseView.js';
 import { API } from '../api.js';
 import { state } from '../state.js';
-import { escapeHTML } from '../utils.js';
+import { escapeHTML, formatDate } from '../utils.js';
+import { Toast } from '../components/Toast.js';
 
-class BaseAuthView {
-    setTitle(title) {
-        document.title = title;
-    }
-
-    renderError(container, message) {
-        const errorEl = container.querySelector('#auth-error');
-        if (errorEl) {
-            errorEl.textContent = escapeHTML(message);
-            errorEl.classList.remove('hidden');
-        }
-    }
-}
-
-export class LoginView extends BaseAuthView {
+export class LoginView extends BaseView {
     async render() {
         this.setTitle('Login');
         const container = document.createElement('div');
@@ -56,7 +44,7 @@ export class LoginView extends BaseAuthView {
                 state.setUser(user);
                 window.dispatchEvent(new CustomEvent('login-success'));
             } catch (err) {
-                this.renderError(container, err.message);
+                this.renderError(container, '#auth-error', err.message);
             }
         };
 
@@ -64,7 +52,7 @@ export class LoginView extends BaseAuthView {
     }
 }
 
-export class RegisterView extends BaseAuthView {
+export class RegisterView extends BaseView {
     async render() {
         this.setTitle('Register');
         const container = document.createElement('div');
@@ -111,10 +99,11 @@ export class RegisterView extends BaseAuthView {
                 state.setUser(user);
                 window.dispatchEvent(new CustomEvent('login-success'));
             } catch (err) {
-                this.renderError(container, err.message);
+                this.renderError(container, '#auth-error', err.message);
             }
         };
 
         return { element: container };
     }
 }
+
