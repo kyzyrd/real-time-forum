@@ -2,17 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PostsView } from '../views/PostsView.js';
 import { API } from '../api.js';
 
-vi.mock('../api.js', () => ({
-    API: {
-        getPosts: vi.fn()
-    }
-}));
+import { TestUtils } from './TestUtils.js';
+
+vi.mock('../api.js');
 
 describe('PostsView.js', () => {
     let view;
 
     beforeEach(() => {
-        document.body.innerHTML = '<div id="main-content"></div>';
+        TestUtils.setupContainer();
         view = new PostsView();
 
         // Mock window.location
@@ -27,7 +25,7 @@ describe('PostsView.js', () => {
             posts: [{ id: 1, title: 'Test Post', username: 'user1', likes: 10, dislikes: 2 }],
             categories: [{ id: 1, name: 'General' }]
         };
-        API.getPosts.mockResolvedValue(mockData);
+        TestUtils.mockAPIResponse(API, 'getPosts', mockData);
 
         const result = await view.render();
         expect(result.element.innerHTML).toContain('Test Post');
@@ -35,7 +33,7 @@ describe('PostsView.js', () => {
     });
 
     it('handles error during render', async () => {
-        API.getPosts.mockRejectedValue(new Error('Network error'));
+        TestUtils.mockAPIError(API, 'getPosts', 'Network error');
 
         const result = await view.render();
         expect(result.element.innerHTML).toContain('Failed to load posts: Network error');

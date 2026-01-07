@@ -5,9 +5,10 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"forum/internal/audit"
 	"forum/internal/models"
 	"forum/internal/notifications"
-	"forum/internal/posts"
+	"forum/internal/testutil"
 	"forum/internal/validator"
 	"forum/internal/web"
 	"net/http"
@@ -19,96 +20,24 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-type MockCommentsRepo struct {
-	CreateCommentFunc func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error
-	GetCommentFunc    func(ctx context.Context, id int) (*models.Comment, error)
-	DeleteCommentFunc func(ctx context.Context, id int) (int, error)
-}
-
-func (m *MockCommentsRepo) CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
-	return m.CreateCommentFunc(ctx, userID, postID, isPrivileged, body, parentID)
-}
-
-func (m *MockCommentsRepo) GetComment(ctx context.Context, id int) (*models.Comment, error) {
-	return m.GetCommentFunc(ctx, id)
-}
-
-func (m *MockCommentsRepo) DeleteComment(ctx context.Context, id int) (int, error) {
-	return m.DeleteCommentFunc(ctx, id)
-}
-
-func (m *MockCommentsRepo) GetPendingComments(ctx context.Context) ([]models.Comment, error) {
-	return nil, nil
-}
-
-func (m *MockCommentsRepo) ApproveComment(ctx context.Context, commentID int) error { return nil }
-func (m *MockCommentsRepo) RejectComment(ctx context.Context, commentID int) error  { return nil }
-
-func (m *MockCommentsRepo) GetPostComments(ctx context.Context, postID, userID int, role string) ([]models.Comment, error) {
-	return nil, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
-type MockPostsRepo struct {
-	posts.Repository
-	GetPostFunc func(ctx context.Context, postID, userID int) (*models.Post, error)
-}
-
-func (m *MockPostsRepo) GetPost(ctx context.Context, postID, userID int) (*models.Post, error) {
-	return m.GetPostFunc(ctx, postID, userID)
-}
-
-func (m *MockPostsRepo) GetPostComments(ctx context.Context, postID, userID int, role string) ([]models.Comment, error) {
-	return nil, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
-type MockNotificationsRepo struct {
-	CreateNotificationFunc func(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error
-}
-
-func (m *MockNotificationsRepo) CreateNotification(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error {
-	if m.CreateNotificationFunc != nil {
-		return m.CreateNotificationFunc(ctx, userID, actorID, targetType, targetID, notificationType)
-	}
-	return nil
-}
-
-func (m *MockNotificationsRepo) GetUserNotifications(ctx context.Context, userID, limit, offset int) ([]models.Notification, error) {
-	return nil, nil
-}
-
-func (m *MockNotificationsRepo) GetUnreadCount(ctx context.Context, userID int) (int, error) {
-	return 0, nil
-}
-
-func (m *MockNotificationsRepo) MarkAsRead(ctx context.Context, notificationID, userID int) error {
-	return nil
-}
-
-func (m *MockNotificationsRepo) MarkAllAsRead(ctx context.Context, userID int) error { return nil }
-
-//--------------------------------------------------------------------------------------|
-
 func TestHandler_Create(t *testing.T) {
 
-	mockRepo := &MockCommentsRepo{
+	mockRepo := &testutil.MockCommentsRepo{
 		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 			return nil
 		},
 	}
-	mockPosts := &MockPostsRepo{
-		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
-			return &models.Post{ID: 1, UserID: 1}, nil
+	mockPosts := &testutil.MockPostsRepo{
+		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: 1, UserID: 1, Approved: true}, nil
 		},
 	}
 
 	h := &Handler{
 		Repo:                mockRepo,
 		PostsRepo:           mockPosts,
-		NotificationService: notifications.NewService(&MockNotificationsRepo{}, nil),
+		NotificationService: notifications.NewService(&testutil.MockNotificationsRepo{}, nil),
+		Audit:               audit.NewService(nil),
 	}
 
 	payload := map[string]interface{}{
@@ -166,8 +95,8 @@ func TestHandler_Create(t *testing.T) {
 	})
 
 	t.Run("Validation Error", func(t *testing.T) {
-		mockPosts.GetPostFunc = func(ctx context.Context, postID, userID int) (*models.Post, error) {
-			return &models.Post{ID: 1, UserID: 1}, nil
+		mockPosts.GetPostFunc = func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: 1, UserID: 1, Approved: true}, nil
 		}
 		payload := map[string]interface{}{
 			"post_id": 1,
@@ -194,7 +123,7 @@ func TestHandler_Create(t *testing.T) {
 
 func TestHandler_Delete(t *testing.T) {
 
-	mockRepo := &MockCommentsRepo{
+	mockRepo := &testutil.MockCommentsRepo{
 		GetCommentFunc: func(ctx context.Context, id int) (*models.Comment, error) {
 			return &models.Comment{ID: 1, UserID: 1}, nil
 		},
@@ -204,7 +133,8 @@ func TestHandler_Delete(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo: mockRepo,
+		Repo:  mockRepo,
+		Audit: audit.NewService(nil),
 	}
 
 	form := url.Values{}
@@ -280,17 +210,17 @@ func TestHandler_Delete(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Create_JSON(t *testing.T) {
-	mockRepo := &MockCommentsRepo{
+	mockRepo := &testutil.MockCommentsRepo{
 		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 			return nil
 		},
 	}
-	mockPosts := &MockPostsRepo{
-		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
-			return &models.Post{ID: 1, UserID: 1}, nil
+	mockPosts := &testutil.MockPostsRepo{
+		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: 1, UserID: 1, Approved: true}, nil
 		},
 	}
-	mockNotifs := &MockNotificationsRepo{
+	mockNotifs := &testutil.MockNotificationsRepo{
 		CreateNotificationFunc: func(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error {
 			return nil
 		},
@@ -300,6 +230,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 		Repo:                mockRepo,
 		PostsRepo:           mockPosts,
 		NotificationService: notifications.NewService(mockNotifs, nil),
+		Audit:               audit.NewService(nil),
 	}
 
 	t.Run("Valid JSON request", func(t *testing.T) {

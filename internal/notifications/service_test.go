@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"forum/internal/testutil"
 	"testing"
 )
 
@@ -20,7 +21,7 @@ func (m *MockSignaller) SendToUser(userID int, data []byte) {
 //--------------------------------------------------------------------------------------|
 
 func TestService_Notify(t *testing.T) {
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockNotificationsRepo{
 		CreateNotificationFunc: func(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error {
 			return nil
 		},

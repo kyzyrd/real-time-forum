@@ -3,6 +3,7 @@ package websocket
 import (
 	"context"
 	"encoding/json"
+	"forum/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,7 +16,7 @@ import (
 //--------------------------------------------------------------------------------------|
 
 func TestServeWs(t *testing.T) {
-	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, nil)
+	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, nil)
 	go hub.Run(context.Background())
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

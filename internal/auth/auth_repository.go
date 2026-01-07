@@ -224,9 +224,13 @@ func (r *sqlRepository) LinkOAuth(ctx context.Context, userID int, provider, oau
 		return fmt.Errorf("invalid oauth provider: %s", provider)
 	}
 	query := fmt.Sprintf("UPDATE users SET %s_id = ? WHERE id = ?", provider)
-	_, err := r.db.ExecContext(ctx, query, oauthID, userID)
+	res, err := r.db.ExecContext(ctx, query, oauthID, userID)
 	if err != nil {
 		return fmt.Errorf("link oauth failed: %w", err)
+	}
+	rows, _ := res.RowsAffected()
+	if rows == 0 {
+		return models.ErrUserNotFound
 	}
 	return nil
 }

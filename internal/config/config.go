@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"fmt"
 	"forum/internal/admin"
+	"forum/internal/audit"
 	"forum/internal/auth"
 	"forum/internal/categories"
 	"forum/internal/comments"
@@ -65,6 +66,7 @@ type Container struct {
 	Hub                 *websocket.Hub
 	ChatRepo            websocket.ChatRepository
 	NotificationService *notifications.Service
+	AuditService        *audit.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -175,6 +177,7 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 		Hub:                 hub,
 		ChatRepo:            chatRepo,
 		NotificationService: notifications.NewService(notificationsRepo, hub),
+		AuditService:        audit.NewService(audit.NewRepository(db)),
 	}, nil
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +15,7 @@ import (
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_OAuthLoginRedirects(t *testing.T) {
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockAuthRepo{
 		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
 			return nil, nil
 		},
@@ -57,7 +58,7 @@ func TestHandler_OAuthLoginRedirects(t *testing.T) {
 
 func TestHandler_handleOAuthLogin(t *testing.T) {
 	t.Run("Existing User by OAuth ID", func(t *testing.T) {
-		mockRepo := &MockRepository{
+		mockRepo := &testutil.MockAuthRepo{
 			GetByOAuthIDFunc: func(ctx context.Context, provider, oauthID string) (*models.User, error) {
 				return &models.User{ID: 1, Role: models.RoleUser}, nil
 			},
@@ -84,7 +85,7 @@ func TestHandler_handleOAuthLogin(t *testing.T) {
 	})
 
 	t.Run("New User creation", func(t *testing.T) {
-		mockRepo := &MockRepository{
+		mockRepo := &testutil.MockAuthRepo{
 			GetByOAuthIDFunc: func(ctx context.Context, provider, oauthID string) (*models.User, error) {
 				return nil, nil
 			},
@@ -142,6 +143,46 @@ func TestHandler_OAuthCallbacks_NoCode(t *testing.T) {
 
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("GithubCallback status = %v, want %v", w.Code, http.StatusBadRequest)
+		}
+	})
+
+	t.Run("Google Callback Exchange Error", func(t *testing.T) {
+		// Mock server that returns error
+		tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusUnauthorized)
+		}))
+		defer tokenServer.Close()
+		oldURL := googleTokenURL
+		googleTokenURL = tokenServer.URL
+		defer func() { googleTokenURL = oldURL }()
+
+		req := httptest.NewRequest("GET", "/auth/google/callback?code=abc", nil)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.GoogleCallback)
+		wrapped(w, req)
+
+		if w.Code != http.StatusInternalServerError {
+			t.Errorf("GoogleCallback status = %v, want %v", w.Code, http.StatusInternalServerError)
+		}
+	})
+
+	t.Run("Github Callback Exchange Error", func(t *testing.T) {
+		// Mock server that returns error
+		tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusUnauthorized)
+		}))
+		defer tokenServer.Close()
+		oldURL := githubTokenURL
+		githubTokenURL = tokenServer.URL
+		defer func() { githubTokenURL = oldURL }()
+
+		req := httptest.NewRequest("GET", "/auth/github/callback?code=abc", nil)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.GithubCallback)
+		wrapped(w, req)
+
+		if w.Code != http.StatusInternalServerError {
+			t.Errorf("GithubCallback status = %v, want %v", w.Code, http.StatusInternalServerError)
 		}
 	})
 }

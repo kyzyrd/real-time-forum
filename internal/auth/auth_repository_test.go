@@ -97,6 +97,18 @@ func TestAuthRepository(t *testing.T) {
 		if foundNew.ID != user.ID {
 			t.Errorf("GetByOAuthID(new) ID = %d, want %d", foundNew.ID, user.ID)
 		}
+
+		// Test GetByOAuthID non-existent
+		_, err = repo.GetByOAuthID(ctx, "none", "none")
+		if err == nil {
+			t.Error("GetByOAuthID(none) should return error")
+		}
+
+		// Test LinkOAuth non-existent user
+		err = repo.LinkOAuth(ctx, 9999, "google", "id")
+		if err == nil {
+			t.Error("LinkOAuth(9999) should return error")
+		}
 	})
 
 	t.Run("Update Profile", func(t *testing.T) {

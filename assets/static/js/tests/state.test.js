@@ -78,11 +78,56 @@ describe('state.js', () => {
         expect(callback).toHaveBeenCalledTimes(1);
     });
 
-    it('should set online users from array', () => {
-        const users = [{ id: 1, username: 'user1' }, { id: 2, username: 'user2' }];
-        state.setOnlineUsers(users);
-        expect(state.onlineUsers.size).toBe(2);
-        expect(state.onlineUsers.get(1).username).toBe('user1');
+    it('should set online users from array and handle individual changes', () => {
+        const users1 = [{ id: 1, username: 'user1' }];
+        state.setOnlineUsers(users1);
+        expect(state.onlineUsers.size).toBe(1);
+
+        // Same size but different user
+        const users2 = [{ id: 2, username: 'user2' }];
+        state.setOnlineUsers(users2);
+        expect(state.onlineUsers.get(2).username).toBe('user2');
+
+        // Same users - should not notify twice (though we don't track notify count here easily without spy)
+        state.setOnlineUsers(users2);
+        expect(state.onlineUsers.size).toBe(1);
+    });
+
+    it('should update online status for individual users', () => {
+        state.updateOnlineStatus(1, true, 'newuser');
+        expect(state.onlineUsers.get(1).username).toBe('newuser');
+
+        state.updateOnlineStatus(1, false);
+        expect(state.onlineUsers.has(1)).toBe(false);
+
+        // Fallback username
+        state.updateOnlineStatus(2, true);
+        expect(state.onlineUsers.get(2).username).toBe('user 2');
+    });
+
+    it('should get username with fallbacks', () => {
+        // 1. Online users
+        state.updateOnlineStatus(1, true, 'online_name');
+        expect(state.getUsername(1)).toBe('online_name');
+
+        // 2. Converstation backup
+        state.setUser({ id: 99 });
+        state.addMessage({
+            id: 1,
+            sender_id: 2,
+            receiver_id: 99,
+            username: 'chat_name',
+            body: 'hi'
+        });
+        expect(state.getUsername(2)).toBe('chat_name');
+
+        // 3. Fallback
+        expect(state.getUsername(3)).toBe('user 3');
+    });
+
+    it('should set unread count directly', () => {
+        state.setUnreadNotificationCount(10);
+        expect(state.unreadNotificationCount).toBe(10);
     });
 
     it('should increment unread count', () => {

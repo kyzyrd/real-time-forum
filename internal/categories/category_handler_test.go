@@ -3,6 +3,7 @@ package categories
 import (
 	"context"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
@@ -13,26 +14,9 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-type MockRepository struct {
-	GetCategoriesFunc  func(ctx context.Context) ([]models.Category, error)
-	CreateCategoryFunc func(ctx context.Context, name string) (*models.Category, error)
-}
-
-//--------------------------------------------------------------------------------------|
-
-func (m *MockRepository) GetCategories(ctx context.Context) ([]models.Category, error) {
-	return m.GetCategoriesFunc(ctx)
-}
-
-func (m *MockRepository) CreateCategory(ctx context.Context, name string) (*models.Category, error) {
-	return m.CreateCategoryFunc(ctx, name)
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestHandler_List(t *testing.T) {
 
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockCategoriesRepo{
 		GetCategoriesFunc: func(ctx context.Context) ([]models.Category, error) {
 			return []models.Category{{ID: 1, Name: "General"}}, nil
 		},
@@ -57,7 +41,7 @@ func TestHandler_List(t *testing.T) {
 
 func TestHandler_Create(t *testing.T) {
 
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockCategoriesRepo{
 		CreateCategoryFunc: func(ctx context.Context, name string) (*models.Category, error) {
 			if name == "Duplicate" {
 				return nil, models.ErrUniqueConstraint

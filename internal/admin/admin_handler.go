@@ -6,6 +6,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"forum/internal/audit"
 	"forum/internal/comments"
 	"forum/internal/models"
 	"forum/internal/posts"
@@ -20,6 +21,7 @@ type Handler struct {
 	Repo         Repository
 	PostsRepo    posts.Repository
 	CommentsRepo comments.Repository
+	Audit        *audit.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -79,24 +81,26 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request, identity *
 		log.Printf("[warning] failed to resolve mod request for user %d: %v", targetUserID, err)
 	}
 
+	h.Audit.Log(r.Context(), r, identity.ID, "promote_user", "user", targetUserID, "User promoted to moderator")
+
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
 func (h *Handler) ApprovePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	return h.handleContentStatus(w, r, "post_id", h.PostsRepo.ApprovePost)
+	return h.handleContentStatus(w, r, identity, "post_id", h.PostsRepo.ApprovePost)
 }
 
 func (h *Handler) RejectPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	return h.handleContentStatus(w, r, "post_id", h.PostsRepo.RejectPost)
+	return h.handleContentStatus(w, r, identity, "post_id", h.PostsRepo.RejectPost)
 }
 
 func (h *Handler) ApproveComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	return h.handleContentStatus(w, r, "comment_id", h.CommentsRepo.ApproveComment)
+	return h.handleContentStatus(w, r, identity, "comment_id", h.CommentsRepo.ApproveComment)
 }
 
 func (h *Handler) RejectComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-	return h.handleContentStatus(w, r, "comment_id", h.CommentsRepo.RejectComment)
+	return h.handleContentStatus(w, r, identity, "comment_id", h.CommentsRepo.RejectComment)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -135,13 +139,15 @@ func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request, identity
 		return err
 	}
 
+	h.Audit.Log(r.Context(), r, identity.ID, "resolve_report", "report", reportID, "Report resolved with status: "+status)
+
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Handler) handleContentStatus(w http.ResponseWriter, r *http.Request, idParam string, action func(context.Context, int) error) error {
+func (h *Handler) handleContentStatus(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, idParam string, action func(context.Context, int) error) error {
 	id := web.FormInt(r, idParam, 0)
 	if id == 0 {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid ID")}
@@ -149,6 +155,12 @@ func (h *Handler) handleContentStatus(w http.ResponseWriter, r *http.Request, id
 	if err := action(r.Context(), id); err != nil {
 		return err
 	}
+
+	targetType := "post"
+	if idParam == "comment_id" {
+		targetType = "comment"
+	}
+	h.Audit.Log(r.Context(), r, identity.ID, "moderate_content", targetType, id, "Moderator action on content")
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil

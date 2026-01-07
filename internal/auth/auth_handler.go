@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"time"
 
+	"forum/internal/audit"
 	"forum/internal/models"
 	"forum/internal/sessions"
-	"forum/internal/validator"
 	"forum/internal/web"
 )
 
@@ -22,6 +22,7 @@ type Handler struct {
 	Sessions   *sessions.SessionManager
 	ForceHTTPS bool
 	OAuthCfg   OAuthConfig
+	Audit      *audit.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -35,10 +36,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request, identity *mod
 		return err
 	}
 
-	if err := validator.ValidateEmail(req.Email); err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: err}
-	}
-	if err := validator.ValidatePassword(req.Password); err != nil {
+	if err := req.Validate(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
@@ -46,6 +44,8 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request, identity *mod
 	if err != nil {
 		return err
 	}
+
+	h.Audit.Log(r.Context(), r, user.ID, "register", "user", user.ID, "User registered")
 
 	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
 	if err != nil {
@@ -68,8 +68,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request, identity *models
 
 	user, err := h.Repo.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
+		h.Audit.Log(r.Context(), r, 0, "login_failed", "user", 0, "Failed login attempt for "+req.Email)
 		return err
 	}
+
+	h.Audit.Log(r.Context(), r, user.ID, "login", "user", user.ID, "User logged in")
 
 	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
 	if err != nil {
@@ -87,6 +90,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request, identity *models
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	cookie, err := r.Cookie(web.CookieSessionID)
 	if err == nil {
+		h.Audit.Log(r.Context(), r, identity.ID, "logout", "user", identity.ID, "User logged out")
 		if err := h.Sessions.DeleteSession(r.Context(), cookie.Value); err != nil {
 			log.Printf("Failed to delete session: %v", err)
 		}
@@ -152,21 +156,16 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request, identity
 		return err
 	}
 
-	if err := validator.ValidateEmail(req.Email); err != nil {
+	if err := req.Validate(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
-	if req.Password != "" {
-		if err := validator.ValidatePassword(req.Password); err != nil {
-			return web.StatusError{Code: http.StatusBadRequest, Err: err}
-		}
-	}
-
-	// Basic validation could be added here or in the repo
 	user, err := h.Repo.UpdateProfile(r.Context(), identity.ID, &req)
 	if err != nil {
 		return err
 	}
+
+	h.Audit.Log(r.Context(), r, identity.ID, "update_profile", "user", user.ID, "User updated profile")
 
 	web.JSONResponse(w, http.StatusOK, user)
 	return nil

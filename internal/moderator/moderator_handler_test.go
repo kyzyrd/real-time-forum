@@ -3,6 +3,7 @@ package moderator
 import (
 	"context"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
@@ -13,25 +14,9 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-type MockRepository struct {
-	Repository
-	CreateModRequestFunc func(ctx context.Context, userID int) error
-	CreateReportFunc     func(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error
-}
-
-func (m *MockRepository) CreateModRequest(ctx context.Context, userID int) error {
-	return m.CreateModRequestFunc(ctx, userID)
-}
-
-func (m *MockRepository) CreateReport(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error {
-	return m.CreateReportFunc(ctx, reporterID, targetID, targetType, reason, description)
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestHandler_RequestModerator(t *testing.T) {
 
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockModeratorRepo{
 		CreateModRequestFunc: func(ctx context.Context, userID int) error {
 			return nil
 		},
@@ -93,7 +78,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 
 func TestHandler_Report(t *testing.T) {
 
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockModeratorRepo{
 		CreateReportFunc: func(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error {
 			return nil
 		},

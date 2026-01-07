@@ -21,3 +21,6 @@
 
 # IDE and editor temporary files
 .vscode/
+# Coverage reports
+*.out
+coverage/

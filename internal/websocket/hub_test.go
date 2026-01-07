@@ -4,61 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"testing"
 	"time"
 )
 
 //--------------------------------------------------------------------------------------|
 
-// MockChatRepo implements ChatRepository for testing
-type MockChatRepo struct {
-	saveMessageFunc func(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error)
-	getMessagesFunc func(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error)
-}
-
-//--------------------------------------------------------------------------------------|
-
-func (m *MockChatRepo) SaveMessage(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error) {
-	if m.saveMessageFunc != nil {
-		return m.saveMessageFunc(ctx, senderID, receiverID, body)
-	}
-	return &models.Message{ID: 1, SenderID: senderID, ReceiverID: receiverID, Body: body, Username: "test"}, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
-func (m *MockChatRepo) GetMessages(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error) {
-	if m.getMessagesFunc != nil {
-		return m.getMessagesFunc(ctx, user1ID, user2ID, limit, offset)
-	}
-	return nil, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
-// MockNotificationRepo implements notifications.Repository for testing
-type MockNotificationRepo struct{}
-
-func (m *MockNotificationRepo) CreateNotification(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error {
-	return nil
-}
-func (m *MockNotificationRepo) GetUserNotifications(ctx context.Context, userID, limit, offset int) ([]models.Notification, error) {
-	return nil, nil
-}
-func (m *MockNotificationRepo) GetUnreadCount(ctx context.Context, userID int) (int, error) {
-	return 0, nil
-}
-func (m *MockNotificationRepo) MarkAsRead(ctx context.Context, notificationID, userID int) error {
-	return nil
-}
-func (m *MockNotificationRepo) MarkAllAsRead(ctx context.Context, userID int) error {
-	return nil
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestHub_Run(t *testing.T) {
-	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, nil)
+	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, nil)
 	go hub.Run(context.Background())
 
 	t.Run("Register", func(t *testing.T) {
@@ -142,12 +96,12 @@ func TestHub_Run(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHub_BroadcastStatusUpdate_WithUsername(t *testing.T) {
-	mockUserRepo := &MockUserRepo{
-		getByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
+	mockUserRepo := &testutil.MockUserRepo{
+		GetByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
 			return &models.User{ID: id, Username: "testuser123"}, nil
 		},
 	}
-	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, mockUserRepo)
+	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, mockUserRepo)
 	go hub.Run(context.Background())
 
 	// Create two clients
@@ -194,5 +148,71 @@ func TestHub_BroadcastStatusUpdate_WithUsername(t *testing.T) {
 		}
 	case <-time.After(1 * time.Second):
 		t.Fatal("Timeout waiting for status update")
+	}
+}
+
+//--------------------------------------------------------------------------------------|
+
+func TestHub_ErrorPaths(t *testing.T) {
+	mockChat := &testutil.MockChatRepo{}
+	hub := NewHub(mockChat, &testutil.MockNotificationsRepo{}, nil)
+	go hub.Run(context.Background())
+
+	t.Run("Invalid Inbound JSON", func(t *testing.T) {
+		hub.broadcast <- []byte("invalid json")
+		// Should just log and not panic
+		time.Sleep(10 * time.Millisecond)
+	})
+
+	t.Run("Invalid Private Message Data", func(t *testing.T) {
+		wsMsg := wsMessage{
+			Type:   "private_message",
+			Sender: 1,
+			Data:   []byte("invalid data json"),
+		}
+		raw, _ := json.Marshal(wsMsg)
+		hub.broadcast <- raw
+		time.Sleep(10 * time.Millisecond)
+	})
+
+	t.Run("SaveMessage Error", func(t *testing.T) {
+		mockChat.SaveMessageFunc = func(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error) {
+			return nil, context.DeadlineExceeded
+		}
+		msgData := map[string]interface{}{"receiver_id": 2, "body": "fail"}
+		raw, _ := json.Marshal(msgData)
+		wsMsg := wsMessage{Type: "private_message", Sender: 1, Data: raw}
+		wsRaw, _ := json.Marshal(wsMsg)
+		hub.broadcast <- wsRaw
+		time.Sleep(10 * time.Millisecond)
+	})
+
+	t.Run("JSON Marshal Error", func(t *testing.T) {
+		// Passing a channel will cause json.Marshal to fail
+		hub.broadcastJSON(make(chan int))
+		hub.SendToUserJSON(1, make(chan int))
+		time.Sleep(10 * time.Millisecond)
+	})
+}
+
+//--------------------------------------------------------------------------------------|
+
+func TestHub_Shutdown(t *testing.T) {
+	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+
+	client := &Client{UserID: 1, send: make(chan []byte, 1)}
+	hub.clients[1] = client
+
+	go hub.Run(ctx)
+	cancel()
+
+	// Wait for loop to exit
+	time.Sleep(50 * time.Millisecond)
+
+	hub.mu.Lock()
+	defer hub.mu.Unlock()
+	if len(hub.clients) != 0 {
+		t.Error("Clients should have been cleared on shutdown")
 	}
 }

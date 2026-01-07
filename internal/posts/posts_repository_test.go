@@ -35,7 +35,7 @@ func TestPostsRepository(t *testing.T) {
 		}
 
 		// Test GetPost
-		found, err := repo.GetPost(ctx, post.ID, userID)
+		found, err := repo.GetPost(ctx, post.ID, userID, models.RoleUser)
 		if err != nil {
 			t.Fatalf("GetPost() error = %v", err)
 		}
@@ -58,7 +58,7 @@ func TestPostsRepository(t *testing.T) {
 		}
 
 		// Verify Vote in GetPost
-		found, _ := repo.GetPost(ctx, post.ID, userID)
+		found, _ := repo.GetPost(ctx, post.ID, userID, models.RoleUser)
 		if found.Likes != 1 {
 			t.Errorf("GetPost() likes = %d, want 1", found.Likes)
 		}
@@ -100,7 +100,7 @@ func TestPostsRepository(t *testing.T) {
 			t.Fatalf("ApprovePost() error = %v", err)
 		}
 
-		found, _ := repo.GetPost(ctx, p.ID, userID)
+		found, _ := repo.GetPost(ctx, p.ID, userID, models.RoleUser)
 		if !found.Approved {
 			t.Error("Post should be approved")
 		}
@@ -114,7 +114,7 @@ func TestPostsRepository(t *testing.T) {
 			t.Fatalf("DeletePost() error = %v", err)
 		}
 
-		_, err = repo.GetPost(ctx, p.ID, userID)
+		_, err = repo.GetPost(ctx, p.ID, userID, models.RoleUser)
 		if err == nil {
 			t.Error("GetPost() should return error for deleted post")
 		}
@@ -127,7 +127,7 @@ func TestPostsRepository(t *testing.T) {
 			t.Fatalf("UpdatePost() error = %v", err)
 		}
 
-		updated, _ := repo.GetPost(ctx, p.ID, userID)
+		updated, _ := repo.GetPost(ctx, p.ID, userID, models.RoleUser)
 		if updated.Title != "New Title" || updated.Body != "New Body content that is updated." {
 			t.Errorf("UpdatePost() failed to update content")
 		}
@@ -261,12 +261,44 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Error Paths", func(t *testing.T) {
+		// GetPost non-existent
+		_, err := repo.GetPost(ctx, 999, userID, models.RoleUser)
+		if err == nil {
+			t.Error("GetPost(999) should fail")
+		}
+
+		// GetPost privileged (Admin sees unapproved)
+		p, _ := repo.CreatePost(ctx, userID, false, "Pending", "B", nil, "")
+		found, err := repo.GetPost(ctx, p.ID, 999, models.RoleAdmin)
+		if err != nil || found == nil {
+			t.Errorf("Admin should see pending post, got err %v", err)
+		}
+
+		// GetPostComments privileged
+		db.Exec("INSERT INTO comments (user_id, post_id, body, approved) VALUES (?, ?, ?, ?)", userID, p.ID, "Unapproved", 0)
+		comments, _ := repo.GetPostComments(ctx, p.ID, 999, models.RoleAdmin)
+		if len(comments) != 1 {
+			t.Errorf("Admin should see unapproved comment, got %d", len(comments))
+		}
+
+		// Vote error paths
+		err = repo.Vote(ctx, userID, 999, models.TargetPost, 1)
+		if err == nil {
+			t.Error("Vote for non-existent post should fail")
+		}
+
+		// Delete non-existent post
+		err = repo.DeletePost(ctx, 999)
+		if err != nil {
+			t.Errorf("DeletePost for non-existent post should be idempotent (no error), got %v", err)
+		}
+
 		// Use a separate DB that we close
 		errDB := testutil.SetupDB(t, testutil.UserSchema)
 		errDB.Close()
 		errRepo := NewRepository(errDB)
 
-		_, err := errRepo.CreatePost(ctx, 1, true, "T", "B", []int{1}, "")
+		_, err = errRepo.CreatePost(ctx, 1, true, "T", "B", []int{1}, "")
 		if err == nil {
 			t.Error("CreatePost should fail with closed DB")
 		}

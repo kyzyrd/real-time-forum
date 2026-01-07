@@ -8,20 +8,20 @@ import (
 	"log"
 	"net/http"
 
+	"forum/internal/audit"
 	"forum/internal/auth"
 	"forum/internal/models"
 	"forum/internal/notifications"
 	"forum/internal/posts"
-	"forum/internal/validator"
 	"forum/internal/web"
+	"strconv"
 )
-
-//--------------------------------------------------------------------------------------|
 
 type Handler struct {
 	Repo                Repository
 	PostsRepo           posts.Repository
 	NotificationService *notifications.Service
+	Audit               *audit.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -48,8 +48,11 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *model
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 
-	// Validate comment body
-	if err := validator.ValidateCommentBody(body); err != nil {
+	c := &models.Comment{
+		Body: body,
+	}
+
+	if err := c.Validate(); err != nil {
 		return err
 	}
 
@@ -58,8 +61,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *model
 		return err
 	}
 
+	h.Audit.Log(r.Context(), r, identity.ID, "create_comment", "comment", 0, "Comment created on post "+strconv.Itoa(postID))
+
 	// Create notification for the post author
-	post, err := h.PostsRepo.GetPost(r.Context(), postID, 0)
+	post, err := h.PostsRepo.GetPost(r.Context(), postID, 0, "")
 	if err == nil && post.UserID > 0 {
 		h.NotificationService.Notify(r.Context(), post.UserID, identity.ID, identity.Username, models.TargetPost, postID, models.NotificationTypeComment)
 	}
@@ -91,6 +96,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request, identity *model
 	if err != nil {
 		return err
 	}
+
+	h.Audit.Log(r.Context(), r, identity.ID, "delete_comment", "comment", commentID, "Comment deleted")
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil

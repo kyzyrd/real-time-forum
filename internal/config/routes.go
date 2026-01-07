@@ -39,11 +39,13 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 		Sessions:   c.Sessions,
 		ForceHTTPS: c.ForceHTTPS,
 		OAuthCfg:   c.AuthCfg,
+		Audit:      c.AuditService,
 	}
 	postH := &posts.Handler{
 		Repo:                c.PostsRepo,
 		CategoriesRepo:      c.CategoriesRepo,
 		NotificationService: c.NotificationService,
+		Audit:               c.AuditService,
 	}
 	commentH := &comments.Handler{
 		Repo:                c.CommentsRepo,
@@ -57,6 +59,7 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 		Repo:         c.AdminRepo,
 		PostsRepo:    c.PostsRepo,
 		CommentsRepo: c.CommentsRepo,
+		Audit:        c.AuditService,
 	}
 	moderatorH := &moderator.Handler{
 		Repo: c.ModeratorRepo,

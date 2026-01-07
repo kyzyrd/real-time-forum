@@ -190,3 +190,16 @@ type Notification struct {
 	IsRead           bool      `db:"is_read" json:"is_read"`
 	CreatedAt        time.Time `db:"created_at" json:"created_at"`
 }
+
+//--------------------------------------------------------------------------------------|
+
+type AuditLog struct {
+	ID         int       `db:"id" json:"id"`
+	UserID     *int      `db:"user_id" json:"user_id,omitempty"`
+	Action     string    `db:"action" json:"action"`
+	TargetType *string   `db:"target_type" json:"target_type,omitempty"`
+	TargetID   *int      `db:"target_id" json:"target_id,omitempty"`
+	Details    *string   `db:"details" json:"details,omitempty"`
+	IPAddress  *string   `db:"ip_address" json:"ip_address,omitempty"`
+	CreatedAt  time.Time `db:"created_at" json:"created_at"`
+}

@@ -2,9 +2,10 @@ package admin
 
 import (
 	"context"
-	"forum/internal/comments"
+	"errors"
+	"forum/internal/audit"
 	"forum/internal/models"
-	"forum/internal/posts"
+	"forum/internal/testutil"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
@@ -15,83 +16,9 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-type MockRepository struct {
-	Repository
-	GetPendingModRequestsFunc func(ctx context.Context) ([]models.ModeratorRequest, error)
-	GetPendingReportsFunc     func(ctx context.Context) ([]models.Report, error)
-	UpdateUserRoleFunc        func(ctx context.Context, userID int, role string) error
-	ResolveModRequestFunc     func(ctx context.Context, userID int, status string) error
-	ResolveReportFunc         func(ctx context.Context, reportID int, status string) error
-}
-
-func (m *MockRepository) GetPendingModRequests(ctx context.Context) ([]models.ModeratorRequest, error) {
-	if m.GetPendingModRequestsFunc != nil {
-		return m.GetPendingModRequestsFunc(ctx)
-	}
-	return nil, nil
-}
-func (m *MockRepository) GetPendingReports(ctx context.Context) ([]models.Report, error) {
-	if m.GetPendingReportsFunc != nil {
-		return m.GetPendingReportsFunc(ctx)
-	}
-	return nil, nil
-}
-func (m *MockRepository) UpdateUserRole(ctx context.Context, userID int, role string) error {
-	if m.UpdateUserRoleFunc != nil {
-		return m.UpdateUserRoleFunc(ctx, userID, role)
-	}
-	return nil
-}
-func (m *MockRepository) ResolveModRequest(ctx context.Context, userID int, status string) error {
-	if m.ResolveModRequestFunc != nil {
-		return m.ResolveModRequestFunc(ctx, userID, status)
-	}
-	return nil
-}
-func (m *MockRepository) ResolveReport(ctx context.Context, reportID int, status string) error {
-	if m.ResolveReportFunc != nil {
-		return m.ResolveReportFunc(ctx, reportID, status)
-	}
-	return nil
-}
-
-//--------------------------------------------------------------------------------------|
-
-type MockPostsRepo struct {
-	posts.Repository
-	GetPendingPostsFunc func(ctx context.Context) ([]models.Post, error)
-}
-
-func (m *MockPostsRepo) GetPendingPosts(ctx context.Context) ([]models.Post, error) {
-	if m.GetPendingPostsFunc != nil {
-		return m.GetPendingPostsFunc(ctx)
-	}
-	return nil, nil
-}
-func (m *MockPostsRepo) ApprovePost(ctx context.Context, id int) error { return nil }
-func (m *MockPostsRepo) RejectPost(ctx context.Context, id int) error  { return nil }
-
-//--------------------------------------------------------------------------------------|
-
-type MockCommentsRepo struct {
-	comments.Repository
-	GetPendingCommentsFunc func(ctx context.Context) ([]models.Comment, error)
-}
-
-func (m *MockCommentsRepo) GetPendingComments(ctx context.Context) ([]models.Comment, error) {
-	if m.GetPendingCommentsFunc != nil {
-		return m.GetPendingCommentsFunc(ctx)
-	}
-	return nil, nil
-}
-func (m *MockCommentsRepo) ApproveComment(ctx context.Context, id int) error { return nil }
-func (m *MockCommentsRepo) RejectComment(ctx context.Context, id int) error  { return nil }
-
-//--------------------------------------------------------------------------------------|
-
 func TestHandler_Dashboard(t *testing.T) {
 
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockAdminRepo{
 		GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) {
 			return []models.ModeratorRequest{}, nil
 		},
@@ -100,12 +27,12 @@ func TestHandler_Dashboard(t *testing.T) {
 		},
 	}
 
-	mockPosts := &MockPostsRepo{
+	mockPosts := &testutil.MockPostsRepo{
 		GetPendingPostsFunc: func(ctx context.Context) ([]models.Post, error) {
 			return []models.Post{}, nil
 		},
 	}
-	mockCommentRepo := &MockCommentsRepo{
+	mockCommentRepo := &testutil.MockCommentsRepo{
 		GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) {
 			return []models.Comment{}, nil
 		},
@@ -115,6 +42,7 @@ func TestHandler_Dashboard(t *testing.T) {
 		Repo:         mockRepo,
 		PostsRepo:    mockPosts,
 		CommentsRepo: mockCommentRepo,
+		Audit:        audit.NewService(nil),
 	}
 
 	req := httptest.NewRequest("GET", "/admin", nil)
@@ -129,13 +57,33 @@ func TestHandler_Dashboard(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Errorf("Dashboard status = %v, want %v", w.Code, http.StatusOK)
 	}
+
+	t.Run("Categories Error", func(t *testing.T) {
+		mockRepo := &testutil.MockAdminRepo{}
+		mockPosts := &testutil.MockPostsRepo{}
+		mockCommentRepo := &testutil.MockCommentsRepo{}
+		h := &Handler{
+			Repo:         mockRepo,
+			PostsRepo:    mockPosts,
+			CommentsRepo: mockCommentRepo,
+		}
+		mockCommentRepo.GetPendingCommentsFunc = func(ctx context.Context) ([]models.Comment, error) {
+			return nil, errors.New("db error")
+		}
+		req := httptest.NewRequest("GET", "/admin", nil)
+		w := httptest.NewRecorder()
+		err := h.Dashboard(w, req, &models.UserIdentity{Role: models.RoleAdmin})
+		if err == nil {
+			t.Error("expected error, got nil")
+		}
+	})
 }
 
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_PromoteUser(t *testing.T) {
 
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockAdminRepo{
 		ResolveModRequestFunc: func(ctx context.Context, userID int, status string) error {
 			return nil
 		},
@@ -145,7 +93,8 @@ func TestHandler_PromoteUser(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo: mockRepo,
+		Repo:  mockRepo,
+		Audit: audit.NewService(nil),
 	}
 
 	form := url.Values{}
@@ -170,8 +119,9 @@ func TestHandler_PromoteUser(t *testing.T) {
 func TestHandler_ApproveRejectContent(t *testing.T) {
 
 	h := &Handler{
-		PostsRepo:    &MockPostsRepo{},
-		CommentsRepo: &MockCommentsRepo{},
+		PostsRepo:    &testutil.MockPostsRepo{},
+		CommentsRepo: &testutil.MockCommentsRepo{},
+		Audit:        audit.NewService(nil),
 	}
 
 	tests := []struct {
@@ -210,7 +160,7 @@ func TestHandler_ApproveRejectContent(t *testing.T) {
 
 func TestHandler_ResolveReport(t *testing.T) {
 
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockAdminRepo{
 		ResolveReportFunc: func(ctx context.Context, reportID int, status string) error {
 			return nil
 		},
@@ -218,8 +168,9 @@ func TestHandler_ResolveReport(t *testing.T) {
 
 	h := &Handler{
 		Repo:         mockRepo,
-		PostsRepo:    &MockPostsRepo{},
-		CommentsRepo: &MockCommentsRepo{},
+		PostsRepo:    &testutil.MockPostsRepo{},
+		CommentsRepo: &testutil.MockCommentsRepo{},
+		Audit:        audit.NewService(nil),
 	}
 
 	t.Run("Dismiss Report", func(t *testing.T) {
@@ -278,19 +229,73 @@ func TestHandler_ResolveReport(t *testing.T) {
 			t.Errorf("ResolveReport invalid ID status = %v, want %v", w.Code, http.StatusBadRequest)
 		}
 	})
+
+	t.Run("ResolveReport Error", func(t *testing.T) {
+		mockRepo := &testutil.MockAdminRepo{
+			ResolveReportFunc: func(ctx context.Context, reportID int, status string) error {
+				return errors.New("db error")
+			},
+		}
+		h := &Handler{Repo: mockRepo, Audit: audit.NewService(nil)}
+		form := url.Values{}
+		form.Add("report_id", "1")
+		req := httptest.NewRequest("POST", "/resolve", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		err := h.ResolveReport(httptest.NewRecorder(), req, &models.UserIdentity{ID: 1})
+		if err == nil {
+			t.Error("expected error, got nil")
+		}
+	})
+
+	t.Run("RejectPost Error", func(t *testing.T) {
+		mockRepo := &testutil.MockAdminRepo{}
+		mockPosts := &testutil.MockPostsRepo{
+			RejectPostFunc: func(ctx context.Context, id int) error {
+				return errors.New("reject failed")
+			},
+		}
+		h := &Handler{Repo: mockRepo, PostsRepo: mockPosts, Audit: audit.NewService(nil)}
+		form := url.Values{}
+		form.Add("report_id", "1")
+		form.Add("action", "accept")
+		form.Add("target_type", "post")
+		form.Add("target_id", "10")
+		req := httptest.NewRequest("POST", "/resolve", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		// RejectPost error is logged but doesn't stop ResolveReport
+		err := h.ResolveReport(httptest.NewRecorder(), req, &models.UserIdentity{ID: 1})
+		if err != nil {
+			t.Errorf("expected nil error (error is logged), got %v", err)
+		}
+	})
+
+	t.Run("Invalid Target ID", func(t *testing.T) {
+		h := &Handler{}
+		form := url.Values{}
+		form.Add("report_id", "1")
+		form.Add("action", "accept")
+		form.Add("target_id", "abc")
+		req := httptest.NewRequest("POST", "/resolve", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		err := h.ResolveReport(httptest.NewRecorder(), req, &models.UserIdentity{ID: 1})
+		if err == nil {
+			t.Error("expected error for invalid target_id, got nil")
+		}
+	})
 }
 
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_Dashboard_Roles(t *testing.T) {
-	mockRepo := &MockRepository{
+	mockRepo := &testutil.MockAdminRepo{
 		GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) { return nil, nil },
 		GetPendingReportsFunc:     func(ctx context.Context) ([]models.Report, error) { return nil, nil },
 	}
 	h := &Handler{
 		Repo:         mockRepo,
-		PostsRepo:    &MockPostsRepo{GetPendingPostsFunc: func(ctx context.Context) ([]models.Post, error) { return nil, nil }},
-		CommentsRepo: &MockCommentsRepo{GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) { return nil, nil }},
+		PostsRepo:    &testutil.MockPostsRepo{GetPendingPostsFunc: func(ctx context.Context) ([]models.Post, error) { return nil, nil }},
+		CommentsRepo: &testutil.MockCommentsRepo{GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) { return nil, nil }},
+		Audit:        audit.NewService(nil),
 	}
 
 	t.Run("Moderator Role", func(t *testing.T) {
@@ -311,7 +316,7 @@ func TestHandler_Dashboard_Roles(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_PromoteUser_Errors(t *testing.T) {
-	h := &Handler{Repo: &MockRepository{}}
+	h := &Handler{Repo: &testutil.MockAdminRepo{}, Audit: audit.NewService(nil)}
 
 	t.Run("Invalid User ID", func(t *testing.T) {
 		form := url.Values{}
@@ -326,6 +331,23 @@ func TestHandler_PromoteUser_Errors(t *testing.T) {
 
 		if w.Code != http.StatusBadRequest {
 			t.Errorf("PromoteUser invalid ID status = %v, want %v", w.Code, http.StatusBadRequest)
+		}
+	})
+
+	t.Run("UpdateUserRole Error", func(t *testing.T) {
+		mockRepo := &testutil.MockAdminRepo{
+			UpdateUserRoleFunc: func(ctx context.Context, userID int, role string) error {
+				return errors.New("db error")
+			},
+		}
+		h := &Handler{Repo: mockRepo}
+		form := url.Values{}
+		form.Add("user_id", "1")
+		req := httptest.NewRequest("POST", "/promote", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		err := h.PromoteUser(httptest.NewRecorder(), req, &models.UserIdentity{ID: 1})
+		if err == nil {
+			t.Error("expected error, got nil")
 		}
 	})
 }

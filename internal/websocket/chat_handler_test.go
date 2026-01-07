@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -11,29 +12,13 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-// MockUserRepo implements UserRepository for testing
-type MockUserRepo struct {
-	getByIDFunc func(ctx context.Context, id int) (*models.User, error)
-}
-
-//--------------------------------------------------------------------------------------|
-
-func (m *MockUserRepo) GetByID(ctx context.Context, id int) (*models.User, error) {
-	if m.getByIDFunc != nil {
-		return m.getByIDFunc(ctx, id)
-	}
-	return &models.User{ID: id, Username: "testuser"}, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestChatHandler_GetOnlineUsers(t *testing.T) {
-	mockUserRepo := &MockUserRepo{
-		getByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
+	mockUserRepo := &testutil.MockUserRepo{
+		GetByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
 			return &models.User{ID: id, Username: "user" + string(rune('0'+id))}, nil
 		},
 	}
-	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, mockUserRepo)
+	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, mockUserRepo)
 	handler := &ChatHandler{Hub: hub, UserRepo: mockUserRepo}
 
 	hub.clients[1] = &Client{UserID: 1}
@@ -63,8 +48,8 @@ func TestChatHandler_GetOnlineUsers(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestChatHandler_GetMessages(t *testing.T) {
-	mockRepo := &MockChatRepo{
-		getMessagesFunc: func(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error) {
+	mockRepo := &testutil.MockChatRepo{
+		GetMessagesFunc: func(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error) {
 			return []models.Message{{ID: 1, Body: "test"}}, nil
 		},
 	}

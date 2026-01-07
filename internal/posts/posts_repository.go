@@ -16,7 +16,7 @@ import (
 
 type Repository interface {
 	GetPosts(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error)
-	GetPost(ctx context.Context, postID, userID int) (*models.Post, error)
+	GetPost(ctx context.Context, postID, userID int, role string) (*models.Post, error)
 	GetPostComments(ctx context.Context, postID, userID int, role string) ([]models.Comment, error)
 	CreatePost(ctx context.Context, userID int, isPrivileged bool, title, body string, categoryIDs []int, imageURL string) (*models.Post, error)
 	UpdatePost(ctx context.Context, postID int, title, body string, categoryIDs []int) error
@@ -155,7 +155,7 @@ func (r *sqlRepository) scanPost(scanner interface {
 
 //--------------------------------------------------------------------------------------|
 
-func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int) (*models.Post, error) {
+func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
 	query := fmt.Sprintf(`
 		SELECT %s
 		FROM posts p
@@ -163,6 +163,17 @@ func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int) (*model
 		LEFT JOIN likes l ON l.target_id = p.id AND l.target_type = '%s'
 		WHERE p.id = ?
 		GROUP BY p.id`, postSelectFields, models.TargetPost)
+
+	if role == models.RoleUser || userID == 0 {
+		query = fmt.Sprintf("SELECT * FROM (%s) WHERE approved = 1 OR user_id = ?", query)
+		row := r.db.QueryRowContext(ctx, query, userID, postID, userID)
+		p, err := r.scanPost(row)
+		if err != nil {
+			return nil, err
+		}
+		p.Categories, _ = r.getPostCategories(ctx, p.ID)
+		return p, nil
+	}
 
 	row := r.db.QueryRowContext(ctx, query, userID, postID)
 	p, err := r.scanPost(row)

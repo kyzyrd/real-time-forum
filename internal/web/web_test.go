@@ -279,3 +279,127 @@ func TestStatusError(t *testing.T) {
 		t.Errorf("StatusError.Error() = %q, want %q", err.Error(), "not found")
 	}
 }
+
+//--------------------------------------------------------------------------------------|
+
+func TestJSONResponse(t *testing.T) {
+	w := httptest.NewRecorder()
+	JSONResponse(w, http.StatusCreated, map[string]any{"foo": "bar"})
+
+	if w.Code != http.StatusCreated {
+		t.Errorf("JSONResponse() status = %v, want %v", w.Code, http.StatusCreated)
+	}
+	if w.Header().Get("Content-Type") != "application/json" {
+		t.Errorf("JSONResponse() Content-Type = %v, want application/json", w.Header().Get("Content-Type"))
+	}
+	if !strings.Contains(w.Body.String(), `"foo":"bar"`) {
+		t.Errorf("JSONResponse() body = %v, want foo:bar", w.Body.String())
+	}
+}
+
+//--------------------------------------------------------------------------------------|
+
+func TestSPAOrAPI(t *testing.T) {
+	// Create a dummy index.html in a temp dir
+	tempDir := t.TempDir()
+	indexPath := filepath.Join(tempDir, "index.html")
+	os.WriteFile(indexPath, []byte("spa shell"), 0644)
+
+	oldStaticDir := defaultStaticDir
+	defaultStaticDir = tempDir
+	defer func() { defaultStaticDir = oldStaticDir }()
+
+	handler := func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
+		w.Header().Set("X-Handler", "true")
+		return nil
+	}
+	wrapped := SPAOrAPI(handler)
+
+	t.Run("Browser Navigation (GET, no JSON Accept)", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/some-page", nil)
+		w := httptest.NewRecorder()
+		err := wrapped(w, req, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Body.String() != "spa shell" {
+			t.Errorf("SPAOrAPI() body = %v, want 'spa shell'", w.Body.String())
+		}
+		if w.Header().Get("X-Handler") != "" {
+			t.Error("Handler should NOT have been called")
+		}
+	})
+
+	t.Run("API Request (GET, JSON Accept)", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/some-page", nil)
+		req.Header.Set("Accept", "application/json")
+		w := httptest.NewRecorder()
+		err := wrapped(w, req, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Header().Get("X-Handler") != "true" {
+			t.Error("Handler SHOULD have been called")
+		}
+	})
+
+	t.Run("API POST Request", func(t *testing.T) {
+		req := httptest.NewRequest("POST", "/some-page", nil)
+		w := httptest.NewRecorder()
+		err := wrapped(w, req, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Header().Get("X-Handler") != "true" {
+			t.Error("Handler SHOULD have been called (not a GET)")
+		}
+	})
+}
+
+//--------------------------------------------------------------------------------------|
+
+func TestHandleError(t *testing.T) {
+	t.Run("JSON API Error", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("Accept", "application/json")
+		w := httptest.NewRecorder()
+		HandleError(w, req, StatusError{Code: http.StatusBadRequest, Err: errors.New("bad request")})
+
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("HandleError() status = %v, want %v", w.Code, http.StatusBadRequest)
+		}
+		if !strings.Contains(w.Body.String(), `"error":"bad request"`) {
+			t.Errorf("HandleError() body = %v, want error:bad request", w.Body.String())
+		}
+	})
+
+	t.Run("JSON Internal Error", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("Accept", "application/json")
+		w := httptest.NewRecorder()
+		HandleError(w, req, errors.New("secret db error"))
+
+		if w.Code != http.StatusInternalServerError {
+			t.Errorf("HandleError() status = %v, want %v", w.Code, http.StatusInternalServerError)
+		}
+		if strings.Contains(w.Body.String(), "secret db error") {
+			t.Error("Internal error should NOT be leaked in JSON")
+		}
+		if !strings.Contains(w.Body.String(), "Internal server error") {
+			t.Errorf("HandleError() body = %v, want 'Internal server error'", w.Body.String())
+		}
+	})
+
+	t.Run("Static Error Page", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/", nil)
+		w := httptest.NewRecorder()
+		HandleError(w, req, StatusError{Code: http.StatusTeapot, Err: errors.New("i am a teapot")})
+
+		if w.Code != http.StatusTeapot {
+			t.Errorf("HandleError() status = %v, want %v", w.Code, http.StatusTeapot)
+		}
+		if !strings.Contains(w.Body.String(), "Error 418") {
+			t.Errorf("HandleError() body = %v, want Error 418", w.Body.String())
+		}
+	})
+}

@@ -3,9 +3,10 @@ package posts
 import (
 	"bytes"
 	"context"
-	"forum/internal/categories"
+	"forum/internal/audit"
 	"forum/internal/models"
 	"forum/internal/notifications"
+	"forum/internal/testutil"
 	"forum/internal/web"
 	"mime/multipart"
 	"net/http"
@@ -17,94 +18,19 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-// Mock repositories
-type MockPostsRepo struct {
-	Repository   // Embed interface
-	GetPostsFunc func(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error)
-	GetPostFunc  func(ctx context.Context, postID, userID int) (*models.Post, error)
-	VoteFunc     func(ctx context.Context, userID, targetID int, targetType string, value int) error
-}
-
-func (m *MockPostsRepo) GetPosts(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error) {
-	if m.GetPostsFunc != nil {
-		return m.GetPostsFunc(ctx, userID, role, categoryIDs, filter, limit, offset)
-	}
-	return nil, nil
-}
-func (m *MockPostsRepo) GetPost(ctx context.Context, postID, userID int) (*models.Post, error) {
-	if m.GetPostFunc != nil {
-		return m.GetPostFunc(ctx, postID, userID)
-	}
-	return &models.Post{ID: postID, UserID: userID}, nil
-}
-func (m *MockPostsRepo) Vote(ctx context.Context, userID, targetID int, targetType string, value int) error {
-	if m.VoteFunc != nil {
-		return m.VoteFunc(ctx, userID, targetID, targetType, value)
-	}
-	return nil
-}
-
-func (m *MockPostsRepo) CreatePost(ctx context.Context, userID int, isPrivileged bool, title, body string, categoryIDs []int, imageURL string) (*models.Post, error) {
-	return &models.Post{ID: 1, Title: title}, nil
-}
-func (m *MockPostsRepo) UpdatePost(ctx context.Context, postID int, title, body string, categoryIDs []int) error {
-	return nil
-}
-func (m *MockPostsRepo) DeletePost(ctx context.Context, id int) error { return nil }
-func (m *MockPostsRepo) GetPostComments(ctx context.Context, postID, userID int, role string) ([]models.Comment, error) {
-	return nil, nil
-}
-func (m *MockPostsRepo) GetTargetAuthor(ctx context.Context, targetID int, targetType string) (int, error) {
-	return 1, nil
-}
-func (m *MockPostsRepo) GetParentPostID(ctx context.Context, targetID int, targetType string) (int, error) {
-	return 1, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
-type MockCategoriesRepo struct {
-	categories.Repository // Embed interface
-	GetCategoriesFunc     func(ctx context.Context) ([]models.Category, error)
-}
-
-func (m *MockCategoriesRepo) GetCategories(ctx context.Context) ([]models.Category, error) {
-	if m.GetCategoriesFunc != nil {
-		return m.GetCategoriesFunc(ctx)
-	}
-	return []models.Category{{ID: 1, Name: "General"}}, nil
-}
-func (m *MockCategoriesRepo) CreateCategory(ctx context.Context, name string) (*models.Category, error) {
-	return &models.Category{ID: 1, Name: name}, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
-type MockNotificationsRepo struct {
-	notifications.Repository // Embed interface
-}
-
-func (m *MockNotificationsRepo) CreateNotification(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error {
-	return nil
-}
-func (m *MockNotificationsRepo) GetUnreadCount(ctx context.Context, userID int) (int, error) {
-	return 0, nil
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestHandler_GetPosts(t *testing.T) {
-	mockPosts := &MockPostsRepo{
+	mockPosts := &testutil.MockPostsRepo{
 		GetPostsFunc: func(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error) {
 			return []models.Post{{ID: 1, Title: "Test Post"}}, nil
 		},
 	}
-	mockCats := &MockCategoriesRepo{}
+	mockCats := &testutil.MockCategoriesRepo{}
 
 	h := &Handler{
 		Repo:                mockPosts,
 		CategoriesRepo:      mockCats,
-		NotificationService: notifications.NewService(&MockNotificationsRepo{}, nil),
+		NotificationService: notifications.NewService(&testutil.MockNotificationsRepo{}, nil),
+		Audit:               audit.NewService(nil),
 	}
 
 	req := httptest.NewRequest("GET", "/posts", nil)
@@ -123,10 +49,10 @@ func TestHandler_GetPosts(t *testing.T) {
 
 func TestHandler_GetPost(t *testing.T) {
 
-	mockPosts := &MockPostsRepo{
-		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
+	mockPosts := &testutil.MockPostsRepo{
+		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
 			if postID == 1 {
-				return &models.Post{ID: 1, Title: "Single Post"}, nil
+				return &models.Post{ID: 1, Title: "Single Post", Approved: true}, nil
 			}
 			return nil, models.ErrPostNotFound
 		},
@@ -165,18 +91,19 @@ func TestHandler_GetPost(t *testing.T) {
 
 func TestHandler_Like(t *testing.T) {
 
-	mockPosts := &MockPostsRepo{
+	mockPosts := &testutil.MockPostsRepo{
 		VoteFunc: func(ctx context.Context, userID, targetID int, targetType string, value int) error {
 			return nil
 		},
-		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
-			return &models.Post{ID: 1, UserID: 1}, nil
+		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: 1, UserID: 1, Approved: true}, nil
 		},
 	}
 
 	h := &Handler{
 		Repo:                mockPosts,
-		NotificationService: notifications.NewService(&MockNotificationsRepo{}, nil),
+		NotificationService: notifications.NewService(&testutil.MockNotificationsRepo{}, nil),
+		Audit:               audit.NewService(nil),
 	}
 
 	form := url.Values{}
@@ -200,15 +127,16 @@ func TestHandler_Like(t *testing.T) {
 
 func TestHandler_CreatePost(t *testing.T) {
 
-	mockCats := &MockCategoriesRepo{
+	mockCats := &testutil.MockCategoriesRepo{
 		GetCategoriesFunc: func(ctx context.Context) ([]models.Category, error) {
 			return []models.Category{{ID: 1, Name: "General"}}, nil
 		},
 	}
 
 	h := &Handler{
-		Repo:           &MockPostsRepo{},
+		Repo:           &testutil.MockPostsRepo{},
 		CategoriesRepo: mockCats,
+		Audit:          audit.NewService(nil),
 	}
 
 	t.Run("GET Fallback to SPA", func(t *testing.T) {
@@ -275,12 +203,12 @@ func TestHandler_CreatePost(t *testing.T) {
 
 func TestHandler_EditPost(t *testing.T) {
 
-	mockPosts := &MockPostsRepo{
-		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
-			return &models.Post{ID: 1, UserID: 1, Title: "Original Title", Body: "Original Body content that is long enough."}, nil
+	mockPosts := &testutil.MockPostsRepo{
+		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: 1, UserID: 1, Title: "Original Title", Body: "Original Body content that is long enough.", Approved: true}, nil
 		},
 	}
-	mockCats := &MockCategoriesRepo{
+	mockCats := &testutil.MockCategoriesRepo{
 		GetCategoriesFunc: func(ctx context.Context) ([]models.Category, error) {
 			return []models.Category{{ID: 1, Name: "General"}}, nil
 		},
@@ -289,6 +217,7 @@ func TestHandler_EditPost(t *testing.T) {
 	h := &Handler{
 		Repo:           mockPosts,
 		CategoriesRepo: mockCats,
+		Audit:          audit.NewService(nil),
 	}
 
 	t.Run("GET Edit Fallback", func(t *testing.T) {
@@ -366,9 +295,9 @@ func TestHandler_EditPost(t *testing.T) {
 
 func TestHandler_DeletePost(t *testing.T) {
 
-	mockPosts := &MockPostsRepo{
-		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
-			return &models.Post{ID: 1, UserID: 1}, nil
+	mockPosts := &testutil.MockPostsRepo{
+		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: 1, UserID: 1, Approved: true}, nil
 		},
 	}
 
@@ -433,7 +362,9 @@ func TestHandler_DeletePost(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_HandleImageUpload(t *testing.T) {
-	h := &Handler{}
+	h := &Handler{
+		Audit: audit.NewService(nil),
+	}
 
 	t.Run("Valid Image", func(t *testing.T) {
 		if h == nil {
@@ -453,12 +384,15 @@ func TestHandler_HandleImageUpload(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_EditPost_ErrorPaths(t *testing.T) {
-	mockPosts := &MockPostsRepo{
-		GetPostFunc: func(ctx context.Context, postID, userID int) (*models.Post, error) {
+	mockPosts := &testutil.MockPostsRepo{
+		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
 			return nil, models.ErrPostNotFound
 		},
 	}
-	h := &Handler{Repo: mockPosts}
+	h := &Handler{
+		Repo:  mockPosts,
+		Audit: audit.NewService(nil),
+	}
 
 	t.Run("Edit Non-existent Post", func(t *testing.T) {
 		req := httptest.NewRequest("POST", "/posts/edit/999", nil)
@@ -471,6 +405,97 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 
 		if w.Code != http.StatusNotFound {
 			t.Errorf("EditPost non-existent status = %v, want %v", w.Code, http.StatusNotFound)
+		}
+	})
+
+	t.Run("Edit Post Forbidden", func(t *testing.T) {
+		mockPosts.GetPostFunc = func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: postID, UserID: 10, Approved: true}, nil
+		}
+		req := httptest.NewRequest("GET", "/posts/edit/1", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.EditPost)
+		wrapped(w, req)
+
+		if w.Code != http.StatusForbidden {
+			t.Errorf("EditPost forbidden status = %v, want %v", w.Code, http.StatusForbidden)
+		}
+	})
+
+	t.Run("Edit Post GET Success", func(t *testing.T) {
+		mockPosts.GetPostFunc = func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+			return &models.Post{ID: postID, UserID: 1, Approved: true, Categories: []models.Category{{ID: 1}}}, nil
+		}
+		mockCats := &testutil.MockCategoriesRepo{}
+		h.CategoriesRepo = mockCats
+
+		req := httptest.NewRequest("GET", "/posts/edit/1", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.EditPost)
+		wrapped(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("EditPost GET status = %v, want %v", w.Code, http.StatusOK)
+		}
+		if !strings.Contains(w.Body.String(), `"post"`) {
+			t.Errorf("EditPost GET body = %v, want post JSON", w.Body.String())
+		}
+	})
+}
+
+//--------------------------------------------------------------------------------------|
+
+func TestHandler_GetPosts_Filters(t *testing.T) {
+	mockPosts := &testutil.MockPostsRepo{
+		GetPostsFunc: func(ctx context.Context, userID int, role string, catIDs []int, filter string, limit, offset int) ([]models.Post, error) {
+			return []models.Post{{ID: 1}}, nil
+		},
+	}
+	mockCats := &testutil.MockCategoriesRepo{}
+	h := &Handler{Repo: mockPosts, CategoriesRepo: mockCats}
+
+	t.Run("Category Filter", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/posts?categories=1&categories=2&category=3", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.GetPosts)
+		wrapped(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("GetPosts status = %v, want %v", w.Code, http.StatusOK)
+		}
+	})
+
+	t.Run("Liked Filter", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/posts?filter=liked", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.GetPosts)
+		wrapped(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("GetPosts liked status = %v, want %v", w.Code, http.StatusOK)
+		}
+	})
+
+	t.Run("Created Filter", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/posts?filter=created", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.GetPosts)
+		wrapped(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("GetPosts created status = %v, want %v", w.Code, http.StatusOK)
 		}
 	})
 }

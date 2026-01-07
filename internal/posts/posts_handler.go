@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 
+	"forum/internal/audit"
 	"forum/internal/auth"
 	"forum/internal/categories"
 	"forum/internal/models"
@@ -23,6 +24,7 @@ type Handler struct {
 	Repo                Repository
 	CategoriesRepo      categories.Repository
 	NotificationService *notifications.Service
+	Audit               *audit.Service
 }
 
 //--------------------------------------------------------------------------------------|
@@ -78,7 +80,7 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request, identity *mod
 func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	postID, err := web.RouteInt(r, web.SegmentPost)
 
-	post, err := h.Repo.GetPost(r.Context(), postID, identity.ID)
+	post, err := h.Repo.GetPost(r.Context(), postID, identity.ID, identity.Role)
 
 	if err != nil {
 		return err
@@ -115,10 +117,8 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *m
 	body := r.FormValue("body")
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
-	if err := validator.ValidatePostTitle(title); err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: err}
-	}
-	if err := validator.ValidatePostBody(body); err != nil {
+	p := &models.Post{Title: title, Body: body}
+	if err := p.Validate(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
@@ -139,6 +139,8 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *m
 		return err
 	}
 
+	h.Audit.Log(r.Context(), r, identity.ID, "create_post", "post", post.ID, "Post created: "+post.Title)
+
 	web.JSONResponse(w, http.StatusCreated, post)
 	return nil
 }
@@ -152,7 +154,7 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *mod
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 
-	post, err := h.Repo.GetPost(r.Context(), postID, identity.ID)
+	post, err := h.Repo.GetPost(r.Context(), postID, identity.ID, identity.Role)
 	if err != nil {
 		return err
 	}
@@ -194,10 +196,8 @@ func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, pos
 	body := r.FormValue("body")
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
-	if err := validator.ValidatePostTitle(title); err != nil {
-		return web.StatusError{Code: http.StatusBadRequest, Err: err}
-	}
-	if err := validator.ValidatePostBody(body); err != nil {
+	p := &models.Post{Title: title, Body: body}
+	if err := p.Validate(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
@@ -224,7 +224,7 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request, identity *m
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 
-	post, err := h.Repo.GetPost(r.Context(), postID, 0)
+	post, err := h.Repo.GetPost(r.Context(), postID, 0, "")
 	if err != nil {
 		return err
 	}
@@ -237,6 +237,8 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request, identity *m
 	if err := h.Repo.DeletePost(r.Context(), postID); err != nil {
 		return err
 	}
+
+	h.Audit.Log(r.Context(), r, identity.ID, "delete_post", "post", postID, "Post deleted: "+post.Title)
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
