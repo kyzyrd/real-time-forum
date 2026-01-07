@@ -1,21 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700&display=swap');
+
 :root {
-    --hn-orange: #ff6600;
-    --hn-bg: #f6f6ef;
-    --hn-meta-gray: #828282;
-    --hn-text: #000000;
-    --hn-font: Verdana, Geneva, sans-serif;
-    
+    --hn-orange: #eb5e28;
+    --hn-bg: #fffcf2;
+    --hn-meta-gray: #403d39;
+    --hn-text: #252422;
+    --hn-font: 'Inter', system-ui, -apple-system, sans-serif;
+    --hn-heading-font: 'Outfit', sans-serif;
+
     /* Font Sizes */
-    --font-size-xs: 7pt;
-    --font-size-sm: 8pt;
-    --font-size-md: 10pt;
-    --font-size-lg: 12pt;
+    --font-size-xs: 7.5pt;
+    --font-size-sm: 8.5pt;
+    --font-size-md: 10.5pt;
+    --font-size-lg: 13pt;
     --hn-font-size: var(--font-size-md);
 
     /* Common Colors */
-    --color-border-light: #eee;
-    --color-border-medium: #ddd;
-    --color-shadow: rgba(0,0,0,0.1);
+    --color-border-light: rgba(204, 197, 185, 0.3);
+    --color-border-medium: #ccc5b9;
+    --color-shadow: rgba(37, 36, 34, 0.08);
+    /* Softened shadow */
+    --color-shadow-hover: rgba(37, 36, 34, 0.15);
+
+    /* Transitions */
+    --transition-speed: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 * {

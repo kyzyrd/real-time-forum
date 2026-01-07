@@ -1,6 +1,7 @@
 .hn-header {
     background-color: var(--hn-orange);
-    padding: 0 5px 0 5px;
+    padding: 0 10px;
+    box-shadow: 0 2px 4px var(--color-shadow);
 }
 
 .header-content {
@@ -47,8 +48,12 @@
 }
 
 #chat-sidebar {
-    padding: 10px;
-    border-top: 1px dotted #ccc;
+    padding: 15px;
+    border-top: 1px solid var(--color-border-medium);
+    background: rgba(255, 252, 242, 0.5);
+    backdrop-filter: blur(5px);
+    border-radius: 8px;
+    margin: 10px 0;
 }
 
 .top-row {
@@ -90,7 +95,7 @@
 
 .comment-item {
     padding-bottom: 5px;
-    border-bottom: 1px dotted #e0e0e0;
+    border-bottom: 1px solid var(--color-border-medium);
 }
 
 /* --- FOOTER STYLES --- */
@@ -134,10 +139,12 @@
 .footer-links a {
     color: var(--hn-text);
     text-decoration: none;
+    transition: color var(--transition-speed);
 }
 
 .footer-links a:hover {
-    text-decoration: underline;
+    color: var(--hn-orange);
+    text-decoration: none;
 }
 
 .footer-links .separator {
@@ -214,9 +221,9 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: #f6f6ef;
+    background: var(--hn-bg);
     padding: 5px;
-    border: 1px solid #d0d0c0;
+    border: 1px solid var(--color-border-medium);
     font-size: 8pt;
     margin-top: 5px;
 }

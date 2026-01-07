@@ -32,9 +32,11 @@ real-time-forum/
 ├── assets/          # Templates, Static files (SPA logic), Database & Schema
 │   ├── static/      # JavaScript components, views, and styles
 │   └── templates/   # Go HTML templates (Server-side & SPA layout)
+├── bin/             # Compiled Go binaries
 ├── certs/           # SSL Certificates
 ├── cmd/             # Application entrypoints (main.go)
 ├── internal/        # Private Go application code (business logic)
+├── scripts/         # Development and maintenance scripts (runserver.sh)
 ├── .env             # Environment configuration
 ├── package.json     # Node.js dependencies and scripts
 ├── vitest.config.js # Frontend testing configuration
@@ -188,16 +190,16 @@ openssl req -x509 -newkey rsa:4096 -keyout certs/key.pem -out certs/cert.pem -sh
 #### Local Development
 ```bash
 # Start the engine from root
-go build -o forum ./cmd/server/main.go && ./forum
+go build -o bin/real-time-forum ./cmd/server/main.go && ./bin/real-time-forum
 ```
 
 #### Using Docker
 ```bash
 # Make the script executable
-chmod +x runserver.sh
+chmod +x scripts/runserver.sh
 
 # Run with desired mapping (e.g., localhost:8443)
-./runserver.sh 8443
+./scripts/runserver.sh 8443
 ```
 
 > **Note:** Since the application enforces HSTS and uses self-signed certificates, your browser will show a security warning. Click **"Advanced"** -> **"Proceed to localhost"**. Always access the site via **`https://localhost:8443`**.

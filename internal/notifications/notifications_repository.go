@@ -48,16 +48,16 @@ func (r *sqlRepository) GetUserNotifications(ctx context.Context, userID, limit,
 		SELECT 
 			n.id, n.user_id, n.actor_id, u.username as actor_username,
 			n.target_type, n.target_id,
-			CASE 
+			COALESCE(CASE 
 				WHEN n.target_type = 'post' THEN p.title
 				WHEN n.target_type = 'comment' THEN (SELECT p2.title FROM posts p2 JOIN comments c ON c.post_id = p2.id WHERE c.id = n.target_id)
 				ELSE ''
-			END as target_title,
-			CASE 
+			END, 'Deleted post/comment') as target_title,
+			COALESCE(CASE 
 				WHEN n.target_type = 'post' THEN n.target_id
 				WHEN n.target_type = 'comment' THEN (SELECT post_id FROM comments WHERE id = n.target_id)
 				ELSE 0
-			END as link_id,
+			END, 0) as link_id,
 			n.notification_type, n.is_read, n.created_at
 		FROM notifications n
 		JOIN users u ON n.actor_id = u.id

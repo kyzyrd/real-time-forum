@@ -1,13 +1,15 @@
 h2 {
+    font-family: var(--hn-heading-font);
     font-size: var(--font-size-md);
-    font-weight: bold;
+    font-weight: 600;
     margin-top: 10px;
 }
 
 .logo-link {
+    font-family: var(--hn-heading-font);
     color: var(--hn-text);
     font-size: var(--font-size-lg);
-    font-weight: bold;
+    font-weight: 700;
 }
 
 h1.logo {
@@ -60,9 +62,10 @@ h1.logo {
 
 /* --- SINGLE POST & COMMENT VIEW --- */
 .main-post-content h2 {
+    font-family: var(--hn-heading-font);
     font-size: var(--font-size-lg);
     margin-bottom: 5px;
-    font-weight: normal;
+    font-weight: 600;
 }
 
 .post-title-link,

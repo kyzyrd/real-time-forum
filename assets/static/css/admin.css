@@ -27,8 +27,8 @@
     justify-content: space-between;
     align-items: flex-start;
     padding: 5px;
-    background-color: #f6f6ef;
-    border-bottom: 1px dotted #ccc;
+    background-color: var(--hn-bg);
+    border-bottom: 1px solid var(--color-border-medium);
 }
 
 .item-info {
@@ -39,7 +39,7 @@
 .item-info .meta {
     display: block;
     font-size: 8pt;
-    color: #828282;
+    color: var(--hn-meta-gray);
     margin-top: 2px;
 }
 
@@ -67,13 +67,13 @@
     font-style: italic;
     margin: 3px 0;
     padding-left: 10px;
-    border-left: 2px solid #ccc;
+    border-left: 2px solid var(--color-border-medium);
     font-size: 9pt;
 }
 
 .none-text {
     font-size: 9pt;
-    color: #828282;
+    color: var(--hn-meta-gray);
     font-style: italic;
     padding-left: 5px;
 }

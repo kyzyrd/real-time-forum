@@ -26,14 +26,15 @@ textarea {
     font-family: var(--hn-font);
     font-size: 9pt;
     padding: 2px 4px;
-    border: 1px solid #ccc;
-    background-color: #fff;
+    border: 1px solid var(--color-border-medium);
+    background-color: var(--hn-bg);
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
     line-height: 1.2;
     box-sizing: border-box;
     width: 100%;
+    color: var(--hn-text);
 }
 
 textarea {
@@ -140,9 +141,9 @@ legend {
 
 .create-post-categories {
     grid-column: 2 / 3;
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-border-medium);
     padding: 5px;
-    background-color: #fff;
+    background-color: var(--hn-bg);
     max-height: 150px;
 }
 
@@ -172,7 +173,7 @@ legend {
     text-align: center;
     margin: 15px 0 10px 0;
     font-size: 10pt;
-    color: #828282;
+    color: var(--hn-meta-gray);
     max-width: 500px;
 }
 
@@ -180,7 +181,7 @@ legend {
 .oauth-separator::after {
     content: '';
     flex: 1;
-    border-bottom: 1px solid #ccc;
+    border-bottom: 1px solid var(--color-border-medium);
 }
 
 .oauth-separator span {
@@ -208,15 +209,15 @@ legend {
 
 .google-btn {
     /* Using a generic style to match the theme */
-    background-color: #fff;
-    color: #000;
-    border: 1px solid #ccc;
+    background-color: var(--hn-bg);
+    color: var(--hn-text);
+    border: 1px solid var(--color-border-medium);
 }
 
 .github-btn {
-    background-color: #f6f6ef;
-    border: 1px solid #999;
-    color: #000;
+    background-color: var(--color-border-light);
+    border: 1px solid var(--color-border-medium);
+    color: var(--hn-text);
 }
 
 /* User Profile Styles */
@@ -231,10 +232,10 @@ legend {
 }
 
 .readonly-input {
-    background-color: #f8f9fa;
+    background-color: var(--color-border-light);
     cursor: default;
-    border-color: #ddd;
-    color: #6c757d;
+    border-color: var(--color-border-medium);
+    color: var(--hn-meta-gray);
 }
 
 .form-divider {

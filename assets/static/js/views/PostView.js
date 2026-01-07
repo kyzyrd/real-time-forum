@@ -139,7 +139,7 @@ export class PostView extends BaseView {
         return comments.map(c => {
             const isOwner = user && user.id === c.user_id;
             return `
-                <div class="comment-item" style="--depth: ${c.depth}">
+                <div class="comment-item">
                     ${BaseView.renderVoteButtons(c.id, 'comment', c.user_like)}
                     <div class="comment-main">
                         <div class="comment-meta-row">
@@ -153,7 +153,11 @@ export class PostView extends BaseView {
                         </div>
                         <div class="comment-body-text">${escapeHTML(c.body)}</div>
                         <div id="reply-container-${c.id}" class="reply-container"></div>
-                        ${this.renderComments(c.replies, user)}
+                        ${c.replies && c.replies.length > 0 ? `
+                            <div class="comment-replies">
+                                ${this.renderComments(c.replies, user)}
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
             `;

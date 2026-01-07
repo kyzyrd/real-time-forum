@@ -127,7 +127,7 @@ type Comment struct {
 	ApprovalStatus string     `db:"approval_status" json:"approval_status"`
 	Approved       bool       `db:"approved" json:"approved"`
 	MaxDepth       int        `json:"max_depth"`
-	Children       []*Comment `json:"children"`
+	Children       []*Comment `json:"replies"`
 }
 
 //--------------------------------------------------------------------------------------|
