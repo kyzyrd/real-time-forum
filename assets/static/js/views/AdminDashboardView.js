@@ -51,6 +51,16 @@ export const AdminDashboardView = {
                             ${this.renderModRequests(requests)}
                         </div>
                     </section>
+
+                    <section class="admin-section">
+                        <h3>create new category</h3>
+                        <div class="admin-list">
+                            <form id="create-category-form" class="hn-form category-create-form">
+                                <input type="text" name="name" required maxlength="50" class="form-input" placeholder="Enter category name...">
+                                <button type="submit" class="button primary-button">create category</button>
+                            </form>
+                        </div>
+                    </section>
                     ` : ''}
                 </div>
             `;
@@ -174,5 +184,19 @@ export const AdminDashboardView = {
                 refresh();
             };
         });
+
+        const categoryForm = container.querySelector('#create-category-form');
+        if (categoryForm) {
+            categoryForm.onsubmit = async (e) => {
+                e.preventDefault();
+                const name = new FormData(categoryForm).get('name');
+                try {
+                    await API.createCategory(name);
+                    refresh();
+                } catch (err) {
+                    alert(err.message);
+                }
+            };
+        }
     }
-};
+}

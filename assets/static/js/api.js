@@ -94,6 +94,13 @@ export const API = {
         return this.request('/categories');
     },
 
+    createCategory(name) {
+        return this.request('/categories/create', {
+            method: 'POST',
+            params: { name }
+        });
+    },
+
     createPost(formData) {
         // formData can be plain object or FormData instance
         const isFormData = formData instanceof FormData;
