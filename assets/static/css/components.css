@@ -497,3 +497,22 @@
         width: 100%;
     }
 }
+
+.post-header {
+    display: flex;
+    gap: 15px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.header-main {
+    flex: 1;
+}
+
+.header-main h1 {
+    font-family: var(--hn-heading-font);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    margin-bottom: 5px;
+    line-height: 1.2;
+}

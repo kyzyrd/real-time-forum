@@ -39,15 +39,15 @@ h1.logo {
     font-weight: normal;
 }
 
-.post-meta-row {
+.post-meta-row,
+.meta-row {
     font-size: var(--font-size-xs);
     color: var(--hn-meta-gray);
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 3px;
+    gap: 5px;
     line-height: 1.2;
-
 }
 
 .post-meta-row a {

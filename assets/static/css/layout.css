@@ -77,9 +77,25 @@
 .post-item {
     display: grid;
     grid-template-columns: 20px 15px 1fr;
-    padding: 1px 0;
-    margin-bottom: 2px;
+    padding: 2px 0;
+    margin-bottom: 4px;
     line-height: 1.2;
+}
+
+.title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 2px;
+}
+
+.post-meta {
+    font-size: var(--font-size-xs);
+    color: var(--hn-meta-gray);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
 }
 
 .post-rank {

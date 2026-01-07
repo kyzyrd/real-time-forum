@@ -162,7 +162,22 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *mod
 	}
 
 	if r.Method == http.MethodGet {
-		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
+		categoriesList, err := h.CategoriesRepo.GetCategories(r.Context())
+		if err != nil {
+			return err
+		}
+
+		selectedCatsMap := make(map[int]bool)
+		for _, cat := range post.Categories {
+			selectedCatsMap[cat.ID] = true
+		}
+
+		web.JSONResponse(w, http.StatusOK, map[string]any{
+			"post":                post,
+			"categories":          categoriesList,
+			"selected_categories": selectedCatsMap,
+		})
+		return nil
 	}
 
 	return h.handleEditPostPOST(w, r, post, identity)
