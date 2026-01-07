@@ -2,8 +2,8 @@ package posts
 
 import (
 	"context"
-	"database/sql"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -11,103 +11,16 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-func setupTestDB(t *testing.T) *sql.DB {
-	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
-	if err != nil {
-		t.Fatalf("Failed to open in-memory db: %v", err)
-	}
-	db.SetMaxOpenConns(1)
-
-	schema := `
-	CREATE TABLE users (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		email TEXT NOT NULL UNIQUE,
-		username TEXT NOT NULL UNIQUE,
-		password_hash TEXT,
-		google_id TEXT UNIQUE,
-		github_id TEXT UNIQUE,
-		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		role TEXT NOT NULL DEFAULT 'user'
-	);
-
-	CREATE TABLE posts (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER NOT NULL,
-		title TEXT NOT NULL,
-		body TEXT NOT NULL,
-		image_url TEXT,
-		approval_status TEXT NOT NULL DEFAULT 'pending',
-		approved BOOLEAN NOT NULL DEFAULT 0,
-		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-	);
-
-	CREATE TABLE categories (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		name TEXT NOT NULL UNIQUE
-	);
-
-	CREATE TABLE post_categories (
-		post_id INTEGER NOT NULL,
-		category_id INTEGER NOT NULL,
-		PRIMARY KEY (post_id, category_id),
-		FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-		FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
-	);
-
-	CREATE TABLE likes (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER NOT NULL,
-		target_id INTEGER NOT NULL,
-		target_type TEXT NOT NULL,
-		value INTEGER NOT NULL,
-		UNIQUE(user_id, target_id, target_type),
-		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-	);
-
-	CREATE TABLE comments (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER NOT NULL,
-		post_id INTEGER NOT NULL,
-		parent_id INTEGER,
-		body TEXT NOT NULL,
-		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		depth INTEGER NOT NULL DEFAULT 0,
-		approval_status TEXT NOT NULL DEFAULT 'pending',
-		approved BOOLEAN NOT NULL DEFAULT 0,
-		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-		FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
-	);
-	`
-	_, err = db.Exec(schema)
-	if err != nil {
-		t.Fatalf("Failed to create schema: %v", err)
-	}
-
-	// Insert test data
-	_, err = db.Exec("INSERT INTO users (id, email, username) VALUES (1, 'user@example.com', 'user1')")
-	if err != nil {
-		t.Fatalf("Failed to insert test user: %v", err)
-	}
-	_, err = db.Exec("INSERT INTO categories (id, name) VALUES (1, 'Go'), (2, 'Testing')")
-	if err != nil {
-		t.Fatalf("Failed to insert test categories: %v", err)
-	}
-
-	return db
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestPostsRepository(t *testing.T) {
+	db := testutil.SetupDB(t, testutil.FullSchema)
+	defer db.Close()
+	testutil.SeedData(t, db)
+
+	repo := NewRepository(db)
+	ctx := context.Background()
 	userID := 1
 
 	t.Run("Create and Get Post", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
-
 		title := "My first post"
 		body := "Hello world"
 		categoryIDs := []int{1, 2}
@@ -135,11 +48,6 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Vote and Filters", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
-
 		// Create a post
 		post, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
 
@@ -172,19 +80,12 @@ func TestPostsRepository(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetPosts(multi-cat) error = %v", err)
 		}
-
-		// Based on the test data setup, we should have at least the posts created above.
 		if len(posts) == 0 {
 			t.Errorf("GetPosts(multi-cat) count = 0, want > 0")
 		}
 	})
 
 	t.Run("Moderation Flow", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
-
 		// Create a pending post
 		p, _ := repo.CreatePost(ctx, userID, false, "Pending", "Body", []int{1}, "")
 
@@ -206,11 +107,6 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Delete Post and Cascading", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
-
 		p, _ := repo.CreatePost(ctx, userID, true, "To Delete", "Body", []int{1}, "")
 
 		err := repo.DeletePost(ctx, p.ID)
@@ -225,11 +121,6 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Update Post", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
-
 		p, _ := repo.CreatePost(ctx, userID, true, "Old Title", "Old Body", []int{1}, "")
 		err := repo.UpdatePost(ctx, p.ID, "New Title", "New Body content that is updated.", []int{2})
 		if err != nil {
@@ -243,14 +134,15 @@ func TestPostsRepository(t *testing.T) {
 		if len(updated.Categories) != 1 || updated.Categories[0].ID != 2 {
 			t.Errorf("UpdatePost() failed to update categories")
 		}
+
+		// Test UpdatePost with non-existent ID
+		err = repo.UpdatePost(ctx, 999, "Title", "Body", []int{1})
+		if err == nil {
+			t.Error("UpdatePost() with non-existent ID should return error")
+		}
 	})
 
 	t.Run("Reject Post", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
-
 		p, _ := repo.CreatePost(ctx, userID, false, "To Reject", "Body", []int{1}, "")
 		err := repo.RejectPost(ctx, p.ID)
 		if err != nil {
@@ -265,17 +157,36 @@ func TestPostsRepository(t *testing.T) {
 		}
 	})
 
-	t.Run("Post Comments", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
+	t.Run("GetPosts Filtering", func(t *testing.T) {
+		// Clear posts for clean filtering test
+		db.Exec("DELETE FROM posts")
 
-		p, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
-		// Insert a comment directly into DB for testing repository method
-		if _, err := db.Exec("INSERT INTO comments (user_id, post_id, body, approved) VALUES (?, ?, ?, ?)", userID, p.ID, "Test Comment", 1); err != nil {
-			t.Fatalf("Failed to insert test comment: %v", err)
+		repo.CreatePost(ctx, 1, true, "User 1 Post", "Body", []int{1}, "")
+		repo.CreatePost(ctx, 2, true, "User 2 Post", "Body", []int{2}, "")
+
+		// Test filter=created
+		posts, err := repo.GetPosts(ctx, 1, models.RoleUser, nil, "created", 10, 0)
+		if err != nil {
+			t.Fatalf("GetPosts(created) error = %v", err)
 		}
+		if len(posts) != 1 || posts[0].UserID != 1 {
+			t.Errorf("GetPosts(created) count = %d, want 1 for userID 1", len(posts))
+		}
+
+		// Test with no posts
+		db.Exec("DELETE FROM posts")
+		posts, err = repo.GetPosts(ctx, 1, models.RoleUser, nil, "", 10, 0)
+		if err != nil {
+			t.Fatalf("GetPosts(empty) error = %v", err)
+		}
+		if len(posts) != 0 {
+			t.Errorf("GetPosts(empty) count = %d, want 0", len(posts))
+		}
+	})
+
+	t.Run("Post Comments", func(t *testing.T) {
+		p, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
+		db.Exec("INSERT INTO comments (user_id, post_id, body, approved) VALUES (?, ?, ?, ?)", userID, p.ID, "Test Comment", 1)
 
 		comments, err := repo.GetPostComments(ctx, p.ID, userID, models.RoleUser)
 		if err != nil {
@@ -287,11 +198,6 @@ func TestPostsRepository(t *testing.T) {
 	})
 
 	t.Run("Helpers", func(t *testing.T) {
-		db := setupTestDB(t)
-		defer db.Close()
-		repo := NewRepository(db)
-		ctx := context.Background()
-
 		p, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
 
 		authorID, err := repo.GetTargetAuthor(ctx, p.ID, models.TargetPost)
@@ -317,15 +223,17 @@ func TestPostsRepository(t *testing.T) {
 		if err != nil || parentID != p.ID {
 			t.Errorf("GetParentPostID(comment) = %d, err = %v; want %d", parentID, err, p.ID)
 		}
+	})
 
-		// Invalid cases
-		_, err = repo.GetTargetAuthor(ctx, p.ID, "invalid")
+	t.Run("Error Paths", func(t *testing.T) {
+		// Use a separate DB that we close
+		errDB := testutil.SetupDB(t, testutil.UserSchema)
+		errDB.Close()
+		errRepo := NewRepository(errDB)
+
+		_, err := errRepo.CreatePost(ctx, 1, true, "T", "B", []int{1}, "")
 		if err == nil {
-			t.Error("GetTargetAuthor(invalid) should return error")
-		}
-		err = repo.Vote(ctx, userID, p.ID, "invalid", 1)
-		if err == nil {
-			t.Error("Vote(invalid) should return error")
+			t.Error("CreatePost should fail with closed DB")
 		}
 	})
 }

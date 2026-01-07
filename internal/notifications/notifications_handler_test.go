@@ -78,7 +78,6 @@ func TestHandler_MarkAllRead(t *testing.T) {
 		},
 	}
 
-
 	h := &Handler{
 		Repo: mockRepo,
 	}
@@ -114,7 +113,6 @@ func TestHandler_MarkAsRead(t *testing.T) {
 			return nil
 		},
 	}
-
 
 	h := &Handler{
 		Repo: mockRepo,
@@ -203,4 +201,28 @@ func TestHandler_MarkAsRead_Errors(t *testing.T) {
 			t.Errorf("MarkAsRead GET status = %v, want %v", w.Code, http.StatusMethodNotAllowed)
 		}
 	})
+}
+func TestHandler_GetUnreadCountHandler(t *testing.T) {
+	mockRepo := &MockRepository{
+		GetUnreadCountFunc: func(ctx context.Context, userID int) (int, error) {
+			return 3, nil
+		},
+	}
+
+	h := &Handler{Repo: mockRepo}
+
+	req := httptest.NewRequest("GET", "/notifications/unread-count", nil)
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	req = req.WithContext(ctx)
+
+	w := httptest.NewRecorder()
+	wrapped := web.NewAppHandler(h.GetUnreadCountHandler)
+	wrapped(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("GetUnreadCountHandler status = %v, want %v", w.Code, http.StatusOK)
+	}
+	if !strings.Contains(w.Body.String(), `"count":3`) {
+		t.Errorf("GetUnreadCountHandler body = %v, want count:3", w.Body.String())
+	}
 }

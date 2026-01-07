@@ -24,7 +24,36 @@ type MockRepository struct {
 	ResolveReportFunc         func(ctx context.Context, reportID int, status string) error
 }
 
-//--------------------------------------------------------------------------------------|
+func (m *MockRepository) GetPendingModRequests(ctx context.Context) ([]models.ModeratorRequest, error) {
+	if m.GetPendingModRequestsFunc != nil {
+		return m.GetPendingModRequestsFunc(ctx)
+	}
+	return nil, nil
+}
+func (m *MockRepository) GetPendingReports(ctx context.Context) ([]models.Report, error) {
+	if m.GetPendingReportsFunc != nil {
+		return m.GetPendingReportsFunc(ctx)
+	}
+	return nil, nil
+}
+func (m *MockRepository) UpdateUserRole(ctx context.Context, userID int, role string) error {
+	if m.UpdateUserRoleFunc != nil {
+		return m.UpdateUserRoleFunc(ctx, userID, role)
+	}
+	return nil
+}
+func (m *MockRepository) ResolveModRequest(ctx context.Context, userID int, status string) error {
+	if m.ResolveModRequestFunc != nil {
+		return m.ResolveModRequestFunc(ctx, userID, status)
+	}
+	return nil
+}
+func (m *MockRepository) ResolveReport(ctx context.Context, reportID int, status string) error {
+	if m.ResolveReportFunc != nil {
+		return m.ResolveReportFunc(ctx, reportID, status)
+	}
+	return nil
+}
 
 type MockPostsRepo struct {
 	posts.Repository
@@ -32,9 +61,11 @@ type MockPostsRepo struct {
 }
 
 func (m *MockPostsRepo) GetPendingPosts(ctx context.Context) ([]models.Post, error) {
-	return m.GetPendingPostsFunc(ctx)
+	if m.GetPendingPostsFunc != nil {
+		return m.GetPendingPostsFunc(ctx)
+	}
+	return nil, nil
 }
-
 func (m *MockPostsRepo) ApprovePost(ctx context.Context, id int) error { return nil }
 func (m *MockPostsRepo) RejectPost(ctx context.Context, id int) error  { return nil }
 
@@ -44,31 +75,13 @@ type MockCommentsRepo struct {
 }
 
 func (m *MockCommentsRepo) GetPendingComments(ctx context.Context) ([]models.Comment, error) {
-	return m.GetPendingCommentsFunc(ctx)
+	if m.GetPendingCommentsFunc != nil {
+		return m.GetPendingCommentsFunc(ctx)
+	}
+	return nil, nil
 }
-
 func (m *MockCommentsRepo) ApproveComment(ctx context.Context, id int) error { return nil }
 func (m *MockCommentsRepo) RejectComment(ctx context.Context, id int) error  { return nil }
-
-func (m *MockRepository) GetPendingModRequests(ctx context.Context) ([]models.ModeratorRequest, error) {
-	return m.GetPendingModRequestsFunc(ctx)
-}
-
-func (m *MockRepository) GetPendingReports(ctx context.Context) ([]models.Report, error) {
-	return m.GetPendingReportsFunc(ctx)
-}
-
-func (m *MockRepository) UpdateUserRole(ctx context.Context, userID int, role string) error {
-	return m.UpdateUserRoleFunc(ctx, userID, role)
-}
-
-func (m *MockRepository) ResolveModRequest(ctx context.Context, userID int, status string) error {
-	return m.ResolveModRequestFunc(ctx, userID, status)
-}
-
-func (m *MockRepository) ResolveReport(ctx context.Context, reportID int, status string) error {
-	return m.ResolveReportFunc(ctx, reportID, status)
-}
 
 //--------------------------------------------------------------------------------------|
 
@@ -242,6 +255,69 @@ func TestHandler_ResolveReport(t *testing.T) {
 
 		if w.Code != http.StatusOK {
 			t.Errorf("ResolveReport status = %v, want %v", w.Code, http.StatusOK)
+		}
+	})
+
+	t.Run("Invalid Report ID", func(t *testing.T) {
+		form := url.Values{}
+		form.Add("report_id", "abc") // web.FormInt should return 0
+		req := httptest.NewRequest("POST", "/admin/reports/resolve", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleAdmin})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.ResolveReport)
+		wrapped(w, req)
+
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("ResolveReport invalid ID status = %v, want %v", w.Code, http.StatusBadRequest)
+		}
+	})
+}
+
+func TestHandler_Dashboard_Roles(t *testing.T) {
+	mockRepo := &MockRepository{
+		GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) { return nil, nil },
+		GetPendingReportsFunc:     func(ctx context.Context) ([]models.Report, error) { return nil, nil },
+	}
+	h := &Handler{
+		Repo:         mockRepo,
+		PostsRepo:    &MockPostsRepo{GetPendingPostsFunc: func(ctx context.Context) ([]models.Post, error) { return nil, nil }},
+		CommentsRepo: &MockCommentsRepo{GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) { return nil, nil }},
+	}
+
+	t.Run("Moderator Role", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/admin", nil)
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleModerator})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.Dashboard)
+		wrapped(w, req)
+
+		if w.Code != http.StatusOK {
+			t.Errorf("Dashboard moderator status = %v, want %v", w.Code, http.StatusOK)
+		}
+	})
+}
+
+func TestHandler_PromoteUser_Errors(t *testing.T) {
+	h := &Handler{Repo: &MockRepository{}}
+
+	t.Run("Invalid User ID", func(t *testing.T) {
+		form := url.Values{}
+		req := httptest.NewRequest("POST", "/admin/promote", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleAdmin})
+		req = req.WithContext(ctx)
+
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.PromoteUser)
+		wrapped(w, req)
+
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("PromoteUser invalid ID status = %v, want %v", w.Code, http.StatusBadRequest)
 		}
 	})
 }

@@ -2,7 +2,8 @@ package auth
 
 import (
 	"context"
-	"database/sql"
+	"forum/internal/models"
+	"forum/internal/testutil"
 	"forum/internal/validator"
 	"testing"
 
@@ -11,42 +12,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-func setupTestDB(t *testing.T) *sql.DB {
-	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
-	if err != nil {
-		t.Fatalf("Failed to open in-memory db: %v", err)
-	}
-
-	schema := `
-	CREATE TABLE users (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		email TEXT NOT NULL UNIQUE,
-		username TEXT NOT NULL UNIQUE,
-		password_hash TEXT,
-		age INTEGER,
-		gender TEXT,
-		first_name TEXT,
-		last_name TEXT,
-		google_id TEXT UNIQUE,
-		github_id TEXT UNIQUE,
-		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		role TEXT NOT NULL DEFAULT 'user'
-	);
-	CREATE UNIQUE INDEX idx_users_email_ci ON users(LOWER(email));
-	CREATE UNIQUE INDEX idx_users_username_ci ON users(LOWER(username));
-	`
-	_, err = db.Exec(schema)
-	if err != nil {
-		t.Fatalf("Failed to create schema: %v", err)
-	}
-
-	return db
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestAuthRepository(t *testing.T) {
-	db := setupTestDB(t)
+	db := testutil.SetupDB(t, testutil.UserSchema)
 	defer db.Close()
 
 	repo := NewRepository(db, NewHasher())
@@ -132,6 +99,42 @@ func TestAuthRepository(t *testing.T) {
 		}
 	})
 
+	t.Run("Update Profile", func(t *testing.T) {
+		user, _ := repo.Register(ctx, "profile@example.com", "profileuser", "Pass123!", 20, "nb", "F", "L")
+
+		req := &models.UpdateProfileRequest{
+			Email:     "new@example.com",
+			FirstName: "Updated",
+			LastName:  "Name",
+			Age:       30,
+			Gender:    "female",
+			Password:  "NewPass123!",
+		}
+
+		updated, err := repo.UpdateProfile(ctx, user.ID, req)
+		if err != nil {
+			t.Fatalf("UpdateProfile() error = %v", err)
+		}
+
+		if updated.Email != req.Email || updated.FirstName != req.FirstName || updated.Age != req.Age {
+			t.Errorf("UpdateProfile() returned unexpected data: %+v", updated)
+		}
+
+		// Verify login with new password
+		_, err = repo.Login(ctx, req.Email, "NewPass123!")
+		if err != nil {
+			t.Errorf("Login with new password failed: %v", err)
+		}
+
+		// Test duplicate email update
+		repo.Register(ctx, "taken@example.com", "takenuser", "Pass123!", 20, "m", "F", "L")
+		req.Email = "taken@example.com"
+		_, err = repo.UpdateProfile(ctx, user.ID, req)
+		if err == nil || err != validator.ErrUserAlreadyExists {
+			t.Errorf("UpdateProfile() duplicate email error = %v, want %v", err, validator.ErrUserAlreadyExists)
+		}
+	})
+
 	t.Run("Utility Methods", func(t *testing.T) {
 		user, _ := repo.GetByEmail(ctx, "test@example.com")
 		if user == nil {
@@ -141,6 +144,17 @@ func TestAuthRepository(t *testing.T) {
 		foundByID, _ := repo.GetByID(ctx, user.ID)
 		if foundByID.ID != user.ID {
 			t.Errorf("GetByID() ID = %d, want %d", foundByID.ID, user.ID)
+		}
+
+		// Non-existent cases
+		_, err := repo.GetByEmail(ctx, "nonexistent@example.com")
+		if err == nil {
+			t.Error("GetByEmail(nonexistent) should return error")
+		}
+
+		_, err = repo.GetByID(ctx, 9999)
+		if err == nil {
+			t.Error("GetByID(nonexistent) should return error")
 		}
 	})
 }
