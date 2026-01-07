@@ -97,7 +97,7 @@
 .comment-item {
     display: flex;
     gap: 10px;
-    margin-top: 15px;
+    margin-top: 10px;
 }
 
 .category-filter-bar {
@@ -179,7 +179,7 @@
 .comment-item {
     display: flex;
     gap: 10px;
-    margin-top: 15px;
+    margin-top: 10px;
 }
 
 .comment-replies {
@@ -273,14 +273,22 @@
 /* Posts Layout & Sidebar */
 .posts-layout {
     display: flex;
-    gap: 20px;
+    gap: 24px;
     align-items: flex-start;
+    margin-top: 10px;
 }
 
 .posts-sidebar {
-    width: 180px;
+    width: 200px;
     flex-shrink: 0;
-    padding-top: 5px;
+    position: sticky;
+    top: 20px;
+    background: rgba(255, 252, 242, 0.5);
+    backdrop-filter: blur(4px);
+    border: 1px solid var(--color-border-medium);
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 0 4px 12px var(--color-shadow);
 }
 
 .posts-main {
@@ -309,22 +317,33 @@
 .filter-links {
     list-style: none;
     padding: 0;
-    margin: 0;
+    margin: 8px 0;
 }
 
 .filter-links li {
-    margin-bottom: 4px;
+    margin-bottom: 8px;
 }
 
 .filter-links a {
-    font-size: 9pt;
-    color: #000;
+    font-size: var(--font-size-sm);
+    color: var(--hn-text);
     text-decoration: none;
+    display: block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all var(--transition-speed);
+}
+
+.filter-links a:hover {
+    background-color: var(--color-border-light);
+    color: var(--hn-orange);
 }
 
 .filter-links a.active {
     font-weight: bold;
-    color: var(--hn-orange);
+    color: white;
+    background-color: var(--hn-orange);
+    box-shadow: 0 2px 4px var(--color-shadow);
 }
 
 .sidebar-header-row h3 {
@@ -434,4 +453,47 @@
     height: 2px;
     background-color: var(--hn-orange);
     width: 100%;
+}
+/* Post Detail Compactness (Media Object Pattern) */
+.post-detail-card {
+    max-width: 850px;
+}
+
+.post-body {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.post-image-container {
+    flex: 0 0 250px;
+    max-width: 250px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px var(--color-shadow);
+}
+
+.post-detail-image {
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+    display: block;
+    object-fit: cover;
+}
+
+.post-text {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 650px) {
+    .post-body {
+        flex-direction: column;
+    }
+    .post-image-container {
+        flex: 1;
+        max-width: 100%;
+        width: 100%;
+    }
 }

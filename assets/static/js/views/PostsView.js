@@ -1,4 +1,5 @@
 import { API } from '../api.js';
+import { state } from '../state.js';
 import { escapeHTML, formatDate } from '../utils.js';
 import { BaseView } from './BaseView.js';
 
@@ -12,12 +13,29 @@ export class PostsView extends BaseView {
         const activeFilter = urlParams.get('filter') || 'all';
         const selectedCategories = urlParams.getAll('category').map(Number);
 
+        const getFilterUrl = (f) => {
+            const p = new URLSearchParams(window.location.search);
+            p.set('filter', f);
+            return `/posts?${p.toString()}`;
+        };
+
         try {
-            const data = await API.getPosts(activeFilter, selectedCategories);
+            const data = await API.getPosts({ filter: activeFilter, category: selectedCategories });
 
             container.innerHTML = `
-                <div class="posts-view-layout">
+                <div class="posts-layout">
                     <aside class="posts-sidebar">
+                        <section class="sidebar-section">
+                            <h3>filters</h3>
+                            <ul class="filter-links">
+                                <li><a href="${getFilterUrl('all')}" class="${activeFilter === 'all' ? 'active' : ''}" data-link>all posts</a></li>
+                                ${state.user ? `
+                                    <li><a href="${getFilterUrl('created')}" class="${activeFilter === 'created' ? 'active' : ''}" data-link>my posts</a></li>
+                                    <li><a href="${getFilterUrl('liked')}" class="${activeFilter === 'liked' ? 'active' : ''}" data-link>liked posts</a></li>
+                                ` : ''}
+                            </ul>
+                        </section>
+
                         <section class="sidebar-section">
                             <div class="sidebar-header">
                                 <h3>categories</h3>
@@ -38,7 +56,7 @@ export class PostsView extends BaseView {
 
                     <main class="posts-main">
                         <div class="top-row">
-                            <h2>${activeFilter === 'all' ? 'top posts' : activeFilter === 'created' ? 'my posts' : 'liked posts'}</h2>
+                            <h2>${activeFilter === 'all' ? 'all posts' : activeFilter === 'created' ? 'my posts' : 'liked posts'}</h2>
                         </div>
 
                         <div class="post-list-container">

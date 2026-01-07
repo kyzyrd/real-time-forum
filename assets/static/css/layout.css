@@ -77,8 +77,8 @@
 .post-item {
     display: grid;
     grid-template-columns: 20px 15px 1fr;
-    padding: 2px 0;
-    margin-bottom: 3px;
+    padding: 1px 0;
+    margin-bottom: 2px;
     line-height: 1.2;
 }
 
@@ -94,7 +94,7 @@
 }
 
 .comment-item {
-    padding-bottom: 5px;
+    padding-bottom: 4px;
     border-bottom: 1px solid var(--color-border-medium);
 }
 

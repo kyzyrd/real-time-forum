@@ -77,12 +77,13 @@ h1.logo {
     overflow-wrap: break-word;
 }
 
+.post-text,
 .post-body,
 .comment-body,
 .toptext {
     font-size: var(--font-size-md);
-    margin: 10px 0;
-    line-height: 1.5;
+    margin: 6px 0;
+    line-height: 1.4;
     word-wrap: break-word;
     overflow-wrap: break-word;
     white-space: pre-wrap;
@@ -103,11 +104,11 @@ h1.logo {
     color: var(--hn-text);
 }
 
+.comment-body-text,
 .comment-body {
     font-size: 9pt;
-    /* Keeping 9pt for body if not in variables, or define var-sm-plus */
-    line-height: 1.3;
-    margin: 5px 0;
+    line-height: 1.35;
+    margin: 4px 0;
 }
 
 .login-prompt {
