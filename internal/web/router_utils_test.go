@@ -9,6 +9,8 @@ import (
 	"testing"
 )
 
+//--------------------------------------------------------------------------------------|
+
 func TestParseJSON(t *testing.T) {
 	type TestData struct {
 		Name string `json:"name"`
@@ -50,6 +52,8 @@ func TestParseJSON(t *testing.T) {
 	})
 }
 
+//--------------------------------------------------------------------------------------|
+
 func TestQueryInt(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -72,6 +76,8 @@ func TestQueryInt(t *testing.T) {
 		})
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestFormInt(t *testing.T) {
 	t.Run("Valid Form Value", func(t *testing.T) {
@@ -103,6 +109,8 @@ func TestFormInt(t *testing.T) {
 		}
 	})
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestRouteInt(t *testing.T) {
 	t.Run("Valid Route ID", func(t *testing.T) {

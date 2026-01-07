@@ -9,9 +9,13 @@ import (
 	"time"
 )
 
+//--------------------------------------------------------------------------------------|
+
 const (
 	dbTimeout = 5 * time.Second
 )
+
+//--------------------------------------------------------------------------------------|
 
 // Hub maintains the set of active clients and broadcasts messages to the clients.
 type Hub struct {
@@ -34,6 +38,8 @@ type Hub struct {
 	UserRepo          UserRepository
 }
 
+//--------------------------------------------------------------------------------------|
+
 func NewHub(chatRepo ChatRepository, notificationsRepo notifications.Repository, userRepo UserRepository) *Hub {
 	return &Hub{
 		broadcast:         make(chan []byte),
@@ -46,11 +52,15 @@ func NewHub(chatRepo ChatRepository, notificationsRepo notifications.Repository,
 	}
 }
 
+//--------------------------------------------------------------------------------------|
+
 type wsMessage struct {
 	Type   string          `json:"type"`
 	Sender int             `json:"sender,omitempty"`
 	Data   json.RawMessage `json:"data"`
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (h *Hub) Run(ctx context.Context) {
 	for {
@@ -86,6 +96,8 @@ func (h *Hub) Run(ctx context.Context) {
 	}
 }
 
+//--------------------------------------------------------------------------------------|
+
 func (h *Hub) handleInbound(message []byte) {
 	var wsMsg wsMessage
 	if err := json.Unmarshal(message, &wsMsg); err != nil {
@@ -100,6 +112,8 @@ func (h *Hub) handleInbound(message []byte) {
 		// Broadcast other types (like typing) if needed, otherwise ignore.
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 	var data struct {
@@ -126,6 +140,8 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 	h.sendJSON(wsMsg.Sender, "private_message", msg)
 }
 
+//--------------------------------------------------------------------------------------|
+
 func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
 	// Fetch username for the user
 	username := ""
@@ -148,6 +164,8 @@ func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
 	})
 }
 
+//--------------------------------------------------------------------------------------|
+
 func (h *Hub) sendJSON(userID int, msgType string, data interface{}) {
 	payload := map[string]interface{}{
 		"type": msgType,
@@ -155,6 +173,8 @@ func (h *Hub) sendJSON(userID int, msgType string, data interface{}) {
 	}
 	h.SendToUserJSON(userID, payload)
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (h *Hub) broadcastJSON(payload interface{}) {
 	b, err := json.Marshal(payload)
@@ -173,6 +193,8 @@ func (h *Hub) broadcastJSON(payload interface{}) {
 	}
 }
 
+//--------------------------------------------------------------------------------------|
+
 func (h *Hub) SendToUserJSON(userID int, payload interface{}) {
 	b, err := json.Marshal(payload)
 	if err != nil {
@@ -181,6 +203,8 @@ func (h *Hub) SendToUserJSON(userID int, payload interface{}) {
 	}
 	h.SendToUser(userID, b)
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (h *Hub) SendToUser(userID int, message []byte) {
 	h.mu.RLock()
@@ -193,6 +217,8 @@ func (h *Hub) SendToUser(userID int, message []byte) {
 		}
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (h *Hub) GetOnlineUsers() []int {
 	h.mu.RLock()

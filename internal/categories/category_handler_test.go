@@ -30,8 +30,6 @@ func (m *MockRepository) CreateCategory(ctx context.Context, name string) (*mode
 
 //--------------------------------------------------------------------------------------|
 
-//--------------------------------------------------------------------------------------|
-
 func TestHandler_List(t *testing.T) {
 
 	mockRepo := &MockRepository{

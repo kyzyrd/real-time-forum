@@ -35,6 +35,8 @@ func QueryInt(r *http.Request, key string, defaultVal int) int {
 	return i
 }
 
+//--------------------------------------------------------------------------------------|
+
 // FormInt extracts an integer from the request form (query or body) with a default value.
 func FormInt(r *http.Request, key string, defaultVal int) int {
 	val := r.FormValue(key)

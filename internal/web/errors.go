@@ -8,6 +8,8 @@ import (
 	"net/http"
 )
 
+//--------------------------------------------------------------------------------------|
+
 // MapError converts standard domain errors to HTTP status codes.
 func MapError(err error) int {
 	var se StatusError
@@ -50,6 +52,8 @@ func MapError(err error) int {
 
 	return http.StatusInternalServerError
 }
+
+//--------------------------------------------------------------------------------------|
 
 // HandleError centralizes error writing for both JSON and HTML responses.
 func HandleError(w http.ResponseWriter, r *http.Request, err error) {

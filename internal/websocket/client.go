@@ -10,6 +10,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+//--------------------------------------------------------------------------------------|
+
 const (
 	// Time allowed to write a message to the peer.
 	writeWait = 10 * time.Second
@@ -24,6 +26,8 @@ const (
 	maxMessageSize = 512
 )
 
+//--------------------------------------------------------------------------------------|
+
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
@@ -37,6 +41,8 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
+//--------------------------------------------------------------------------------------|
+
 // Client is a middleman between the websocket connection and the hub.
 type Client struct {
 	Hub *Hub
@@ -49,6 +55,8 @@ type Client struct {
 
 	UserID int
 }
+
+//--------------------------------------------------------------------------------------|
 
 // readPump pumps messages from the websocket connection to the hub.
 func (c *Client) readPump() {
@@ -92,6 +100,8 @@ func (c *Client) readPump() {
 	}
 }
 
+//--------------------------------------------------------------------------------------|
+
 // writePump pumps messages from the hub to the websocket connection.
 func (c *Client) writePump() {
 	ticker := time.NewTicker(pingPeriod)
@@ -133,6 +143,8 @@ func (c *Client) writePump() {
 		}
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 // ServeWs handles websocket requests from the peer.
 func ServeWs(hub *Hub, w http.ResponseWriter, r *http.Request, userID int) {

@@ -54,6 +54,8 @@ func TestLoadAppConfig_Defaults(t *testing.T) {
 	}
 }
 
+//--------------------------------------------------------------------------------------|
+
 func TestLoadAppConfig_EnvironmentVariables(t *testing.T) {
 	// Set environment variables
 	os.Setenv("PORT", "9000")

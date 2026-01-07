@@ -2,8 +2,7 @@
 # Compiled application and packages
 # ----------------------------------------
 # Go build artifacts
-/real-time-forum
-/bin/
+/bin/real-time-forum
 
 # Dependency cache
 /vendor/

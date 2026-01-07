@@ -266,7 +266,7 @@ func (h *Handler) handleOAuthLogin(w http.ResponseWriter, r *http.Request, provi
 		}
 
 		user, err = h.Repo.GetByEmail(ctx, oUser.Email)
-		if err != nil {
+		if err != nil && !errors.Is(err, models.ErrUserNotFound) {
 			return err
 		}
 

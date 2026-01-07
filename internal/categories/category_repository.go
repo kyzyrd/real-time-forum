@@ -35,7 +35,7 @@ func (r *sqlRepository) GetCategories(ctx context.Context) ([]models.Category, e
 	}
 	defer rows.Close()
 
-	var categories []models.Category
+	categories := []models.Category{}
 	for rows.Next() {
 		var c models.Category
 		if err := rows.Scan(&c.ID, &c.Name); err != nil {

@@ -48,5 +48,3 @@ func (r *sqlRepository) CreateReport(ctx context.Context, reporterID, targetID i
 	}
 	return nil
 }
-
-//--------------------------------------------------------------------------------------|

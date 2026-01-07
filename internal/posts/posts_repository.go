@@ -103,7 +103,7 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) scanPosts(rows *sql.Rows) ([]models.Post, error) {
-	var posts []models.Post
+	posts := []models.Post{}
 	for rows.Next() {
 		p, err := r.scanPost(rows)
 		if err != nil {
@@ -118,6 +118,7 @@ func (r *sqlRepository) scanPost(scanner interface {
 	Scan(dest ...any) error
 }) (*models.Post, error) {
 	var p models.Post
+	p.Categories = []models.Category{}
 	var imageURL sql.NullString
 	var userLike sql.NullInt64
 

@@ -6,6 +6,8 @@ import (
 	"forum/internal/models"
 )
 
+//--------------------------------------------------------------------------------------|
+
 type ChatRepository interface {
 	SaveMessage(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error)
 	GetMessages(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error)
@@ -18,6 +20,8 @@ type sqlChatRepository struct {
 func NewChatRepository(db *sql.DB) ChatRepository {
 	return &sqlChatRepository{db: db}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (r *sqlChatRepository) SaveMessage(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error) {
 	msg := &models.Message{
@@ -40,6 +44,8 @@ func (r *sqlChatRepository) SaveMessage(ctx context.Context, senderID, receiverI
 
 	return msg, nil
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (r *sqlChatRepository) GetMessages(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error) {
 	rows, err := r.db.QueryContext(ctx, `

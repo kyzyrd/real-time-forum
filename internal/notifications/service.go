@@ -5,14 +5,20 @@ import (
 	"encoding/json"
 )
 
+//--------------------------------------------------------------------------------------|
+
 type Signaller interface {
 	SendToUser(userID int, data []byte)
 }
+
+//--------------------------------------------------------------------------------------|
 
 type Service struct {
 	repo Repository
 	hub  Signaller
 }
+
+//--------------------------------------------------------------------------------------|
 
 func NewService(repo Repository, hub Signaller) *Service {
 	return &Service{
@@ -20,6 +26,8 @@ func NewService(repo Repository, hub Signaller) *Service {
 		hub:  hub,
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (s *Service) Notify(ctx context.Context, userID, actorID int, actorUsername string, targetType string, targetID int, notifType string) {
 	// 1. Create DB notification

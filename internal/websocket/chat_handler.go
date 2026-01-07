@@ -9,16 +9,22 @@ import (
 	"net/http"
 )
 
+//--------------------------------------------------------------------------------------|
+
 type ChatHandler struct {
 	Repo     ChatRepository
 	Hub      *Hub
 	UserRepo UserRepository
 }
 
+//--------------------------------------------------------------------------------------|
+
 // UserRepository interface for fetching user information
 type UserRepository interface {
 	GetByID(ctx context.Context, id int) (*models.User, error)
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	otherUserID := web.QueryInt(r, "user_id", 0)
@@ -38,6 +44,8 @@ func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request, identi
 	json.NewEncoder(w).Encode(messages)
 	return nil
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (h *ChatHandler) GetOnlineUsers(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	onlineIDs := h.Hub.GetOnlineUsers()

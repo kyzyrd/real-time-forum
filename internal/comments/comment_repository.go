@@ -117,6 +117,8 @@ func (r *sqlRepository) scanComments(rows *sql.Rows) ([]models.Comment, error) {
 	return comments, nil
 }
 
+//--------------------------------------------------------------------------------------|
+
 func (r *sqlRepository) scanComment(scanner interface {
 	Scan(dest ...any) error
 }) (*models.Comment, error) {
@@ -173,5 +175,3 @@ func (r *sqlRepository) RejectComment(ctx context.Context, commentID int) error 
 	}
 	return nil
 }
-
-//--------------------------------------------------------------------------------------|

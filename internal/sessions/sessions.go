@@ -43,13 +43,11 @@ func (sm *SessionManager) CreateSession(ctx context.Context, userID int) (*model
 	return sm.storage.CreateSession(ctx, userID, sm.ttl)
 }
 
-//--------------------------------------------------------------------------------------|
 
 func (sm *SessionManager) GetSession(ctx context.Context, id string) (*models.Session, error) {
 	return sm.storage.GetSession(ctx, id)
 }
 
-//--------------------------------------------------------------------------------------|
 
 func (sm *SessionManager) DeleteSession(ctx context.Context, id string) error {
 	return sm.storage.DeleteSession(ctx, id)

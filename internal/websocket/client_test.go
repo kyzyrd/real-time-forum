@@ -12,6 +12,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+//--------------------------------------------------------------------------------------|
+
 func TestServeWs(t *testing.T) {
 	hub := NewHub(&MockChatRepo{}, &MockNotificationRepo{}, nil)
 	go hub.Run(context.Background())
@@ -59,6 +61,8 @@ func TestServeWs(t *testing.T) {
 		// Wait and check if offline
 	})
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestClient_WritePump(t *testing.T) {
 	// Testing writePump specifically by giving it a mock Hub and Conn

@@ -7,6 +7,7 @@ func OrganizeComments(comments []Comment, maxDepth int) []Comment {
 	for i := range comments {
 		commentMap[comments[i].ID] = &comments[i]
 		comments[i].MaxDepth = maxDepth
+		comments[i].Children = []*Comment{}
 	}
 
 	var rootComments []*Comment

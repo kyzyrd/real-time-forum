@@ -95,5 +95,3 @@ func (h *Handler) GetUnreadCount(r *http.Request, userID int) int {
 	}
 	return count
 }
-
-//--------------------------------------------------------------------------------------|

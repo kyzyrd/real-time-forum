@@ -11,7 +11,7 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=1 go build -o real-time-forum -ldflags="-s -w" ./cmd/server/main.go
+RUN CGO_ENABLED=1 go build -o bin/real-time-forum -ldflags="-s -w" ./cmd/server/main.go
 
 # --- STAGE 2: Runner (Minimal Image) ---
 FROM alpine:latest
@@ -19,7 +19,7 @@ RUN apk --no-cache add sqlite-libs libstdc++
 
 WORKDIR /real-time-forum
 
-COPY --from=builder /app/forum .
+COPY --from=builder /app/bin/real-time-forum .
 COPY --from=builder /app/assets/ ./assets/
 
 # # Final adjustments if needed

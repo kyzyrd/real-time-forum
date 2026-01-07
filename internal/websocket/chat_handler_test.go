@@ -9,10 +9,14 @@ import (
 	"testing"
 )
 
+//--------------------------------------------------------------------------------------|
+
 // MockUserRepo implements UserRepository for testing
 type MockUserRepo struct {
 	getByIDFunc func(ctx context.Context, id int) (*models.User, error)
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (m *MockUserRepo) GetByID(ctx context.Context, id int) (*models.User, error) {
 	if m.getByIDFunc != nil {
@@ -20,6 +24,8 @@ func (m *MockUserRepo) GetByID(ctx context.Context, id int) (*models.User, error
 	}
 	return &models.User{ID: id, Username: "testuser"}, nil
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestChatHandler_GetOnlineUsers(t *testing.T) {
 	mockUserRepo := &MockUserRepo{
@@ -53,6 +59,8 @@ func TestChatHandler_GetOnlineUsers(t *testing.T) {
 		t.Errorf("Expected 2 online users, got %d", len(online))
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestChatHandler_GetMessages(t *testing.T) {
 	mockRepo := &MockChatRepo{

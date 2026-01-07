@@ -10,9 +10,8 @@
 # Local/Development Files to Exclude
 # ----------------------------------------
 # Scripts and Binaries
-/runserver.sh
-/bin/
-/forum
+/scripts/runserver.sh
+/bin/real-time-forum
 
 # The development database file
 /assets/database/*.db

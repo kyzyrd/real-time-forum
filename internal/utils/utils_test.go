@@ -113,6 +113,8 @@ func TestLoadEnv(t *testing.T) {
 	}
 }
 
+//--------------------------------------------------------------------------------------|
+
 func TestGetUserID(t *testing.T) {
 	// Identity in context case
 	identity := &models.UserIdentity{ID: 42}
@@ -126,6 +128,8 @@ func TestGetUserID(t *testing.T) {
 		t.Errorf("GetUserID with empty context = %d, want 0", id)
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestIsLoggedIn(t *testing.T) {
 	identity := &models.UserIdentity{ID: 42}
