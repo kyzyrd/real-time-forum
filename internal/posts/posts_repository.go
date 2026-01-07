@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"forum/internal/models"
+	"forum/internal/utils"
 	"strconv"
 	"strings"
 	"time"
@@ -51,40 +52,13 @@ const postSelectFields = `p.id, p.user_id, u.username, p.title, p.body, p.image_
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error) {
-	var whereClause string
-	var whereArgs []any
-
-	if len(categoryIDs) > 0 {
-		placeholders := make([]string, len(categoryIDs))
-		for i, id := range categoryIDs {
-			placeholders[i] = "?"
-			whereArgs = append(whereArgs, id)
-		}
-		whereClause += fmt.Sprintf(` JOIN post_categories pc ON pc.post_id = p.id AND pc.category_id IN (%s)`, strings.Join(placeholders, ","))
-	}
-
-	if filter == "created" && userID > 0 {
-		whereClause += ` WHERE p.user_id = ?`
-		whereArgs = append(whereArgs, userID)
-	} else if filter == "liked" && userID > 0 {
-		whereClause += fmt.Sprintf(` JOIN likes l2 ON l2.target_id = p.id AND l2.target_type = '%s' AND l2.user_id = ? AND l2.value = 1`, models.TargetPost)
-		whereArgs = append(whereArgs, userID)
-	}
-
+	whereClause, whereArgs := r.buildWhereClause(userID, categoryIDs, filter)
 	query := r.buildPostsQuery(userID, whereClause, role)
-
-	args := []any{userID}
-	args = append(args, whereArgs...)
-	if role == models.RoleUser || userID == 0 {
-		args = append(args, userID)
-	}
-
-	query += r.getPostsOrderAndLimit(role, userID)
-	args = append(args, limit, offset)
+	args := r.buildQueryArgs(userID, whereArgs, role, limit, offset)
 
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("query posts failed: %w", err)
 	}
 	defer rows.Close()
 
@@ -102,6 +76,44 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 
 //--------------------------------------------------------------------------------------|
 
+func (r *sqlRepository) buildWhereClause(userID int, categoryIDs []int, filter string) (string, []any) {
+	var clause string
+	var args []any
+
+	if len(categoryIDs) > 0 {
+		placeholders := make([]string, len(categoryIDs))
+		for i, id := range categoryIDs {
+			placeholders[i] = "?"
+			args = append(args, id)
+		}
+		clause += fmt.Sprintf(` JOIN post_categories pc ON pc.post_id = p.id AND pc.category_id IN (%s)`, strings.Join(placeholders, ","))
+	}
+
+	if filter == "created" && userID > 0 {
+		clause += ` WHERE p.user_id = ?`
+		args = append(args, userID)
+	} else if filter == "liked" && userID > 0 {
+		clause += fmt.Sprintf(` JOIN likes l2 ON l2.target_id = p.id AND l2.target_type = '%s' AND l2.user_id = ? AND l2.value = 1`, models.TargetPost)
+		args = append(args, userID)
+	}
+
+	return clause, args
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (r *sqlRepository) buildQueryArgs(userID int, whereArgs []any, role string, limit, offset int) []any {
+	args := []any{userID}
+	args = append(args, whereArgs...)
+	if role == models.RoleUser || userID == 0 {
+		args = append(args, userID)
+	}
+	args = append(args, limit, offset)
+	return args
+}
+
+//--------------------------------------------------------------------------------------|
+
 func (r *sqlRepository) scanPosts(rows *sql.Rows) ([]models.Post, error) {
 	posts := []models.Post{}
 	for rows.Next() {
@@ -113,6 +125,8 @@ func (r *sqlRepository) scanPosts(rows *sql.Rows) ([]models.Post, error) {
 	}
 	return posts, nil
 }
+
+//--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) scanPost(scanner interface {
 	Scan(dest ...any) error
@@ -197,117 +211,114 @@ func (r *sqlRepository) GetPostComments(ctx context.Context, postID, userID int,
 func (r *sqlRepository) scanComments(rows *sql.Rows, userID int) ([]models.Comment, error) {
 	comments := []models.Comment{}
 	for rows.Next() {
-		var c models.Comment
-		var parentID, userLike sql.NullInt64
-		if err := rows.Scan(&c.ID, &c.UserID, &c.PostID, &c.Username, &c.Body, &c.CreatedAt, &parentID, &c.Depth, &c.Likes, &c.Dislikes, &userLike, &c.ApprovalStatus, &c.Approved); err != nil {
+		c, err := r.scanComment(rows)
+		if err != nil {
 			return nil, err
 		}
-
-		if parentID.Valid {
-			pID := int(parentID.Int64)
-			c.ParentID = &pID
-		}
-		if userLike.Valid {
-			uL := int(userLike.Int64)
-			c.UserLike = &uL
-		}
-
 		c.ViewerID = userID
-		comments = append(comments, c)
+		comments = append(comments, *c)
 	}
 	return comments, nil
+}
+
+func (r *sqlRepository) scanComment(scanner interface {
+	Scan(dest ...any) error
+}) (*models.Comment, error) {
+	var c models.Comment
+	var parentID, userLike sql.NullInt64
+	err := scanner.Scan(
+		&c.ID, &c.UserID, &c.PostID, &c.Username, &c.Body, &c.CreatedAt, &parentID, &c.Depth,
+		&c.Likes, &c.Dislikes, &userLike, &c.ApprovalStatus, &c.Approved)
+	if err != nil {
+		return nil, err
+	}
+
+	if parentID.Valid {
+		pID := int(parentID.Int64)
+		c.ParentID = &pID
+	}
+	if userLike.Valid {
+		uL := int(userLike.Int64)
+		c.UserLike = &uL
+	}
+
+	return &c, nil
 }
 
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) CreatePost(ctx context.Context, userID int, isPrivileged bool, title, body string, categoryIDs []int, imageURL string) (*models.Post, error) {
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("could not begin transaction: %w", err)
-	}
-
-	defer func() {
-		if err != nil {
-			tx.Rollback()
+	var post models.Post
+	err := utils.WithTx(ctx, r.db, func(tx *sql.Tx) error {
+		approvalStatus := models.StatusPending
+		approved := 0
+		if isPrivileged {
+			approvalStatus = models.StatusApproved
+			approved = 1
 		}
-	}()
 
-	approvalStatus := models.StatusPending
-	approved := 0
-	if isPrivileged {
-		approvalStatus = models.StatusApproved
-		approved = 1
-	}
-
-	sqlImageURL := sql.NullString{String: imageURL, Valid: imageURL != ""}
-	result, err := tx.ExecContext(ctx, `INSERT INTO posts (user_id, title, body, image_url, created_at, approval_status, approved) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		userID, title, body, sqlImageURL, time.Now(), approvalStatus, approved)
-	if err != nil {
-		return nil, fmt.Errorf("failed to insert post: %w", err)
-	}
-	id, _ := result.LastInsertId()
-	postID := int(id)
-
-	for _, catID := range categoryIDs {
-		_, err = tx.ExecContext(ctx, `INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)`, postID, catID)
+		sqlImageURL := sql.NullString{String: imageURL, Valid: imageURL != ""}
+		result, err := tx.ExecContext(ctx, `INSERT INTO posts (user_id, title, body, image_url, created_at, approval_status, approved) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			userID, title, body, sqlImageURL, time.Now(), approvalStatus, approved)
 		if err != nil {
-			return nil, fmt.Errorf("failed to link category %d: %w", catID, err)
+			return fmt.Errorf("failed to insert post: %w", err)
 		}
-	}
+		id, _ := result.LastInsertId()
+		postID := int(id)
 
-	var pImageURL *string
-	if imageURL != "" {
-		pImageURL = &imageURL
-	}
+		for _, catID := range categoryIDs {
+			_, err = tx.ExecContext(ctx, `INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)`, postID, catID)
+			if err != nil {
+				return fmt.Errorf("failed to link category %d: %w", catID, err)
+			}
+		}
 
-	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("failed to commit transaction: %w", err)
-	}
+		var pImageURL *string
+		if imageURL != "" {
+			pImageURL = &imageURL
+		}
 
-	return &models.Post{
-		ID:             postID,
-		UserID:         userID,
-		Title:          title,
-		Body:           body,
-		ImageURL:       pImageURL,
-		ApprovalStatus: approvalStatus,
-		Approved:       approved == 1,
-	}, nil
+		post = models.Post{
+			ID:             postID,
+			UserID:         userID,
+			Title:          title,
+			Body:           body,
+			ImageURL:       pImageURL,
+			ApprovalStatus: approvalStatus,
+			Approved:       approved == 1,
+		}
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+	return &post, nil
 }
 
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) UpdatePost(ctx context.Context, postID int, title, body string, categoryIDs []int) error {
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("could not begin transaction: %w", err)
-	}
-
-	defer func() {
+	return utils.WithTx(ctx, r.db, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE posts SET title = ?, body = ?, approval_status = ?, approved = 0 WHERE id = ?`,
+			title, body, models.StatusPending, postID)
 		if err != nil {
-			tx.Rollback()
+			return fmt.Errorf("failed to update post: %w", err)
 		}
-	}()
 
-	_, err = tx.ExecContext(ctx, `UPDATE posts SET title = ?, body = ?, approval_status = ?, approved = 0 WHERE id = ?`,
-		title, body, models.StatusPending, postID)
-	if err != nil {
-		return fmt.Errorf("failed to update post: %w", err)
-	}
-
-	_, err = tx.ExecContext(ctx, `DELETE FROM post_categories WHERE post_id = ?`, postID)
-	if err != nil {
-		return fmt.Errorf("failed to clear old categories: %w", err)
-	}
-
-	for _, catID := range categoryIDs {
-		_, err = tx.ExecContext(ctx, `INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)`, postID, catID)
+		_, err = tx.ExecContext(ctx, `DELETE FROM post_categories WHERE post_id = ?`, postID)
 		if err != nil {
-			return fmt.Errorf("failed to link category %d: %w", catID, err)
+			return fmt.Errorf("failed to clear old categories: %w", err)
 		}
-	}
 
-	return tx.Commit()
+		for _, catID := range categoryIDs {
+			_, err = tx.ExecContext(ctx, `INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)`, postID, catID)
+			if err != nil {
+				return fmt.Errorf("failed to link category %d: %w", catID, err)
+			}
+		}
+		return nil
+	})
 }
 
 //--------------------------------------------------------------------------------------|
@@ -487,23 +498,23 @@ func (r *sqlRepository) buildPostsQuery(userID int, whereClause, role string) st
 		LEFT JOIN likes l ON l.target_id = p.id AND l.target_type = '%s'
 	`, postSelectFields, models.TargetPost)
 
+	query := baseSelect + whereClause + ` GROUP BY p.id`
+
 	if role == models.RoleUser || userID == 0 {
-		return fmt.Sprintf(`
+		query = fmt.Sprintf(`
 			SELECT * FROM (
 				%s
-				%s
-				GROUP BY p.id
-			) WHERE approved = 1 OR user_id = ?`, baseSelect, whereClause)
+			) WHERE approved = 1 OR user_id = ?`, query)
+	} else {
+		// Wrap to avoid ambiguity in ORDER BY (both posts and users have created_at)
+		query = fmt.Sprintf(`SELECT * FROM (%s)`, query)
 	}
 
-	return baseSelect + whereClause + ` GROUP BY p.id`
+	return query + r.getPostsOrderAndLimit(role, userID)
 }
 
 //--------------------------------------------------------------------------------------|
 
 func (r *sqlRepository) getPostsOrderAndLimit(role string, userID int) string {
-	if role == models.RoleUser || userID == 0 {
-		return ` ORDER BY created_at DESC LIMIT ? OFFSET ?`
-	}
-	return ` ORDER BY p.created_at DESC LIMIT ? OFFSET ?`
+	return ` ORDER BY created_at DESC LIMIT ? OFFSET ?`
 }

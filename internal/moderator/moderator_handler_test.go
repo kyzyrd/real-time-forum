@@ -19,13 +19,9 @@ type MockRepository struct {
 	CreateReportFunc     func(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error
 }
 
-//--------------------------------------------------------------------------------------|
-
 func (m *MockRepository) CreateModRequest(ctx context.Context, userID int) error {
 	return m.CreateModRequestFunc(ctx, userID)
 }
-
-//--------------------------------------------------------------------------------------|
 
 func (m *MockRepository) CreateReport(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error {
 	return m.CreateReportFunc(ctx, reporterID, targetID, targetType, reason, description)

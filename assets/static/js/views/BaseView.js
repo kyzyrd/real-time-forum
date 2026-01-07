@@ -7,6 +7,19 @@ import { Toast } from '../components/Toast.js';
  */
 export class BaseView {
     /**
+     * Binds an event to elements matching a selector within a container.
+     * @param {HTMLElement} container - The container element.
+     * @param {string} selector - CSS selector for elements.
+     * @param {string} eventType - The event type (e.g., 'click').
+     * @param {Function} handler - The event handler.
+     */
+    static bindEvents(container, selector, eventType, handler) {
+        container.querySelectorAll(selector).forEach(el => {
+            el.addEventListener(eventType, handler);
+        });
+    }
+
+    /**
      * Set the page title.
      * @param {string} title - The title to set.
      */
@@ -49,26 +62,23 @@ export class BaseView {
      * @param {HTMLElement} container - The container element to scan for vote buttons.
      */
     static bindVoteEvents(container) {
-        container.querySelectorAll('.vote-button').forEach(btn => {
-            btn.onclick = async (e) => {
-                e.preventDefault();
-                const id = btn.dataset.id;
-                const type = btn.dataset.type;
-                let value = parseInt(btn.dataset.value);
+        this.bindEvents(container, '.vote-button', 'click', async (e) => {
+            e.preventDefault();
+            const btn = e.currentTarget;
+            const id = btn.dataset.id;
+            const type = btn.dataset.type;
+            let value = parseInt(btn.dataset.value);
 
-                // Toggle logic: if already active, set value to 0 to remove vote
-                if (btn.classList.contains('active')) {
-                    value = 0;
-                }
+            if (btn.classList.contains('active')) {
+                value = 0;
+            }
 
-                try {
-                    await API.vote(id, type, value);
-                    // Refresh current view by triggering popstate or custom event
-                    window.dispatchEvent(new Event('popstate'));
-                } catch (err) {
-                    Toast.show(err.message, 'error');
-                }
-            };
+            try {
+                await API.vote(id, type, value);
+                window.dispatchEvent(new Event('popstate'));
+            } catch (err) {
+                Toast.show(err.message, 'error');
+            }
         });
     }
 
@@ -81,21 +91,20 @@ export class BaseView {
      * @param {string} redirectUrl - Optional URL to redirect to after deletion.
      */
     static bindDeleteEvents(container, selector, deleteFn, confirmMsg, redirectUrl = null) {
-        container.querySelectorAll(selector).forEach(btn => {
-            btn.onclick = async (e) => {
-                e.preventDefault();
-                if (!confirm(confirmMsg)) return;
-                try {
-                    await deleteFn(btn.dataset.id);
-                    if (redirectUrl) {
-                        window.location.href = redirectUrl;
-                    } else {
-                        window.dispatchEvent(new Event('popstate'));
-                    }
-                } catch (err) {
-                    Toast.show(err.message, 'error');
+        this.bindEvents(container, selector, 'click', async (e) => {
+            const btn = e.currentTarget;
+            e.preventDefault();
+            if (!confirm(confirmMsg)) return;
+            try {
+                await deleteFn(btn.dataset.id);
+                if (redirectUrl) {
+                    window.location.href = redirectUrl;
+                } else {
+                    window.dispatchEvent(new Event('popstate'));
                 }
-            };
+            } catch (err) {
+                Toast.show(err.message, 'error');
+            }
         });
     }
 
@@ -105,19 +114,18 @@ export class BaseView {
      * @param {string} selector - CSS selector for report buttons.
      */
     static bindReportEvents(container, selector) {
-        container.querySelectorAll(selector).forEach(btn => {
-            btn.onclick = async (e) => {
-                e.preventDefault();
-                const reason = prompt('Reason for reporting (irrelevant, obscene, illegal, insulting):');
-                if (!reason) return;
-                const description = prompt('Additional details (optional):') || '';
-                try {
-                    await API.reportContent(btn.dataset.id, btn.dataset.type, reason, description);
-                    Toast.show('Report submitted. Thank you.', 'success');
-                } catch (err) {
-                    Toast.show(err.message, 'error');
-                }
-            };
+        this.bindEvents(container, selector, 'click', async (e) => {
+            const btn = e.currentTarget;
+            e.preventDefault();
+            const reason = prompt('Reason for reporting (irrelevant, obscene, illegal, insulting):');
+            if (!reason) return;
+            const description = prompt('Additional details (optional):') || '';
+            try {
+                await API.reportContent(btn.dataset.id, btn.dataset.type, reason, description);
+                Toast.show('Report submitted. Thank you.', 'success');
+            } catch (err) {
+                Toast.show(err.message, 'error');
+            }
         });
     }
 }

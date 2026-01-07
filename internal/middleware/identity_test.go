@@ -18,8 +18,6 @@ import (
 
 type mockUserLoader struct{}
 
-//--------------------------------------------------------------------------------------|
-
 func (m *mockUserLoader) GetByID(ctx context.Context, id int) (*models.User, error) {
 	if id == 1 {
 		return &models.User{ID: 1, Role: models.RoleAdmin}, nil

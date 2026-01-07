@@ -55,6 +55,8 @@ func (m *MockRepository) ResolveReport(ctx context.Context, reportID int, status
 	return nil
 }
 
+//--------------------------------------------------------------------------------------|
+
 type MockPostsRepo struct {
 	posts.Repository
 	GetPendingPostsFunc func(ctx context.Context) ([]models.Post, error)
@@ -68,6 +70,8 @@ func (m *MockPostsRepo) GetPendingPosts(ctx context.Context) ([]models.Post, err
 }
 func (m *MockPostsRepo) ApprovePost(ctx context.Context, id int) error { return nil }
 func (m *MockPostsRepo) RejectPost(ctx context.Context, id int) error  { return nil }
+
+//--------------------------------------------------------------------------------------|
 
 type MockCommentsRepo struct {
 	comments.Repository
@@ -276,6 +280,8 @@ func TestHandler_ResolveReport(t *testing.T) {
 	})
 }
 
+//--------------------------------------------------------------------------------------|
+
 func TestHandler_Dashboard_Roles(t *testing.T) {
 	mockRepo := &MockRepository{
 		GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) { return nil, nil },
@@ -301,6 +307,8 @@ func TestHandler_Dashboard_Roles(t *testing.T) {
 		}
 	})
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestHandler_PromoteUser_Errors(t *testing.T) {
 	h := &Handler{Repo: &MockRepository{}}

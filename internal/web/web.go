@@ -37,10 +37,10 @@ const (
 	MaxImageSize = 20 * 1024 * 1024
 
 	// Path segments for ID extraction
-	SegmentPost         = 2 // /posts/{id}
-	SegmentPostEdit     = 3 // /posts/edit/{id}
-	SegmentComment      = 2 // /comments/{id}
-	SegmentNotification = 2 // /notifications/{id}
+	SegmentPost         = 1 // posts/{id}
+	SegmentPostEdit     = 2 // posts/edit/{id}
+	SegmentComment      = 1 // comments/{id}
+	SegmentNotification = 1 // notifications/{id}
 )
 
 //--------------------------------------------------------------------------------------|
@@ -108,17 +108,15 @@ func renderStaticError(w http.ResponseWriter, code int, message string) {
 //--------------------------------------------------------------------------------------|
 
 func GetLimitOffset(r *http.Request) (int, int) {
-	limit, _ := utils.ParseInt(r.URL.Query().Get("limit"))
-
-	if limit <= 0 {
-		limit = DefaultLimit
-	}
+	limit := QueryInt(r, "limit", DefaultLimit)
 	if limit > MaxLimit {
 		limit = MaxLimit
 	}
+	if limit <= 0 {
+		limit = DefaultLimit
+	}
 
-	offset, _ := utils.ParseInt(r.URL.Query().Get("offset"))
-
+	offset := QueryInt(r, "offset", 0)
 	if offset < 0 {
 		offset = 0
 	}
@@ -129,18 +127,14 @@ func GetLimitOffset(r *http.Request) (int, int) {
 //--------------------------------------------------------------------------------------|
 
 func ExtractIDFromPath(path string, segmentIndex int) (int, error) {
-	parts := strings.Split(path, "/")
+	parts := strings.Split(strings.Trim(path, "/"), "/")
 	if len(parts) <= segmentIndex {
 		return 0, errors.New("invalid URL structure")
 	}
 
 	id, err := utils.ParseInt(parts[segmentIndex])
-	if err != nil {
-		return 0, fmt.Errorf("invalid ID: %w", err)
-	}
-
-	if id == 0 {
-		return 0, errors.New("invalid ID: cannot be zero")
+	if err != nil || id <= 0 {
+		return 0, errors.New("invalid or missing ID in path")
 	}
 
 	return id, nil

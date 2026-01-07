@@ -115,7 +115,7 @@ func TestFormInt(t *testing.T) {
 func TestRouteInt(t *testing.T) {
 	t.Run("Valid Route ID", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/789", nil)
-		got, err := RouteInt(req, 2)
+		got, err := RouteInt(req, 1)
 		if err != nil {
 			t.Errorf("RouteInt() error = %v, want nil", err)
 		}
@@ -126,7 +126,7 @@ func TestRouteInt(t *testing.T) {
 
 	t.Run("Invalid Route ID", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/abc", nil)
-		_, err := RouteInt(req, 2)
+		_, err := RouteInt(req, 1)
 		if err == nil {
 			t.Error("RouteInt() error = nil, want error")
 		}

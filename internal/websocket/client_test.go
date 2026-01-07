@@ -23,7 +23,6 @@ func TestServeWs(t *testing.T) {
 	}))
 	defer server.Close()
 
-	// Convert http to ws
 	url := "ws" + strings.TrimPrefix(server.URL, "http")
 
 	t.Run("Full loop: join and message", func(t *testing.T) {
@@ -33,38 +32,62 @@ func TestServeWs(t *testing.T) {
 		}
 		defer conn.Close()
 
-		// Wait for registration
-		time.Sleep(50 * time.Millisecond)
-		online := hub.GetOnlineUsers()
-		found := false
-		for _, id := range online {
-			if id == 1 {
-				found = true
+		// Wait for registration with a timeout-aware check
+		deadline := time.Now().Add(1 * time.Second)
+		registered := false
+		for time.Now().Before(deadline) {
+			online := hub.GetOnlineUsers()
+			for _, id := range online {
+				if id == 1 {
+					registered = true
+					break
+				}
+			}
+			if registered {
 				break
 			}
+			time.Sleep(10 * time.Millisecond)
 		}
-		if !found {
-			t.Error("User 1 should be online")
+
+		if !registered {
+			t.Fatal("User 1 failed to register in time")
 		}
 
 		// Send a message from client
 		msg := map[string]interface{}{
 			"type": "typing",
-			"data": map[string]string{"status": "typing"},
+			"data": map[string]string{"status": "active"},
 		}
 		b, _ := json.Marshal(msg)
 		if err := conn.WriteMessage(websocket.TextMessage, b); err != nil {
 			t.Fatalf("Failed to write: %v", err)
 		}
 
-		// The hub should broadcast it back if it unmarshals correctly (typing is ignored but broadcast)
-		// Wait and check if offline
+		// We might receive the status update message first.
+		// We loop until we find the typing message.
+		deadline = time.Now().Add(2 * time.Second)
+		for time.Now().Before(deadline) {
+			_, p, err := conn.ReadMessage()
+			if err != nil {
+				t.Fatalf("Failed to read: %v", err)
+			}
+
+			var received struct {
+				Type   string `json:"type"`
+				Sender int    `json:"sender"`
+			}
+			if err := json.Unmarshal(p, &received); err != nil {
+				t.Fatalf("Failed to unmarshal: %v", err)
+			}
+
+			if received.Type == "typing" {
+				if received.Sender != 1 {
+					t.Errorf("Expected sender 1, got %d", received.Sender)
+				}
+				return // Success
+			}
+			// Otherwise it's probably a status_update, keep waiting
+		}
+		t.Fatal("Timed out waiting for typing message")
 	})
-}
-
-//--------------------------------------------------------------------------------------|
-
-func TestClient_WritePump(t *testing.T) {
-	// Testing writePump specifically by giving it a mock Hub and Conn
-	// But it's easier via the full Server integration above.
 }

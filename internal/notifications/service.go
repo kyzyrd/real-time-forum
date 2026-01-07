@@ -11,14 +11,10 @@ type Signaller interface {
 	SendToUser(userID int, data []byte)
 }
 
-//--------------------------------------------------------------------------------------|
-
 type Service struct {
 	repo Repository
 	hub  Signaller
 }
-
-//--------------------------------------------------------------------------------------|
 
 func NewService(repo Repository, hub Signaller) *Service {
 	return &Service{

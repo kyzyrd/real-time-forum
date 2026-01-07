@@ -184,6 +184,41 @@ func TestPostsRepository(t *testing.T) {
 		}
 	})
 
+	t.Run("GetPosts Roles (Guest and Admin)", func(t *testing.T) {
+		db.Exec("DELETE FROM posts")
+		// 1. Approved post
+		repo.CreatePost(ctx, 1, true, "Approved", "Body", nil, "")
+		// 2. Pending post
+		repo.CreatePost(ctx, 1, false, "Pending", "Body", nil, "")
+
+		// Guest should only see Approved
+		posts, err := repo.GetPosts(ctx, 0, "", nil, "", 10, 0)
+		if err != nil {
+			t.Fatalf("GetPosts(Guest) error = %v", err)
+		}
+		if len(posts) != 1 {
+			t.Errorf("GetPosts(Guest) count = %d, want 1", len(posts))
+		}
+
+		// Regular User should see Approved + their own Pending (which they have 1 of here)
+		posts, err = repo.GetPosts(ctx, 1, models.RoleUser, nil, "", 10, 0)
+		if err != nil {
+			t.Fatalf("GetPosts(User) error = %v", err)
+		}
+		if len(posts) != 2 {
+			t.Errorf("GetPosts(User) count = %d, want 2", len(posts))
+		}
+
+		// Admin should see ALL (Approved + Pending)
+		posts, err = repo.GetPosts(ctx, 3, models.RoleAdmin, nil, "", 10, 0)
+		if err != nil {
+			t.Fatalf("GetPosts(Admin) error = %v", err)
+		}
+		if len(posts) != 2 {
+			t.Errorf("GetPosts(Admin) count = %d, want 2", len(posts))
+		}
+	})
+
 	t.Run("Post Comments", func(t *testing.T) {
 		p, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
 		db.Exec("INSERT INTO comments (user_id, post_id, body, approved) VALUES (?, ?, ?, ?)", userID, p.ID, "Test Comment", 1)

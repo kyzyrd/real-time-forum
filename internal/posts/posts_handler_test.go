@@ -61,6 +61,8 @@ func (m *MockPostsRepo) GetParentPostID(ctx context.Context, targetID int, targe
 	return 1, nil
 }
 
+//--------------------------------------------------------------------------------------|
+
 type MockCategoriesRepo struct {
 	categories.Repository // Embed interface
 	GetCategoriesFunc     func(ctx context.Context) ([]models.Category, error)
@@ -75,6 +77,8 @@ func (m *MockCategoriesRepo) GetCategories(ctx context.Context) ([]models.Catego
 func (m *MockCategoriesRepo) CreateCategory(ctx context.Context, name string) (*models.Category, error) {
 	return &models.Category{ID: 1, Name: name}, nil
 }
+
+//--------------------------------------------------------------------------------------|
 
 type MockNotificationsRepo struct {
 	notifications.Repository // Embed interface
@@ -426,6 +430,8 @@ func TestHandler_DeletePost(t *testing.T) {
 	})
 }
 
+//--------------------------------------------------------------------------------------|
+
 func TestHandler_HandleImageUpload(t *testing.T) {
 	h := &Handler{}
 
@@ -443,6 +449,8 @@ func TestHandler_HandleImageUpload(t *testing.T) {
 		req.Header.Set("Content-Type", writer.FormDataContentType())
 	})
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 	mockPosts := &MockPostsRepo{

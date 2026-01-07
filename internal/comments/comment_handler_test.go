@@ -277,6 +277,8 @@ func TestHandler_Delete(t *testing.T) {
 	})
 }
 
+//--------------------------------------------------------------------------------------|
+
 func TestHandler_Create_JSON(t *testing.T) {
 	mockRepo := &MockCommentsRepo{
 		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {

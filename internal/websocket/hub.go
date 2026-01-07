@@ -109,7 +109,8 @@ func (h *Hub) handleInbound(message []byte) {
 	case "private_message":
 		h.handlePrivateMessage(wsMsg)
 	default:
-		// Broadcast other types (like typing) if needed, otherwise ignore.
+		// Broadcast other types (like typing, status) to everyone
+		h.doBroadcast(message)
 	}
 }
 
@@ -125,7 +126,6 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 		return
 	}
 
-	// Persist to database
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
 
@@ -135,9 +135,8 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 		return
 	}
 
-	// Send to receiver and sender
-	h.sendJSON(data.ReceiverID, "private_message", msg)
-	h.sendJSON(wsMsg.Sender, "private_message", msg)
+	h.sendToUser(data.ReceiverID, "private_message", msg)
+	h.sendToUser(wsMsg.Sender, "private_message", msg)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -166,8 +165,8 @@ func (h *Hub) broadcastStatusUpdate(userID int, online bool) {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Hub) sendJSON(userID int, msgType string, data interface{}) {
-	payload := map[string]interface{}{
+func (h *Hub) sendToUser(userID int, msgType string, data any) {
+	payload := map[string]any{
 		"type": msgType,
 		"data": data,
 	}
@@ -176,18 +175,23 @@ func (h *Hub) sendJSON(userID int, msgType string, data interface{}) {
 
 //--------------------------------------------------------------------------------------|
 
-func (h *Hub) broadcastJSON(payload interface{}) {
+func (h *Hub) broadcastJSON(payload any) {
 	b, err := json.Marshal(payload)
 	if err != nil {
 		log.Printf("Failed to marshal broadcast payload: %v", err)
 		return
 	}
+	h.doBroadcast(b)
+}
 
+//--------------------------------------------------------------------------------------|
+
+func (h *Hub) doBroadcast(message []byte) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	for _, client := range h.clients {
 		select {
-		case client.send <- b:
+		case client.send <- message:
 		default:
 		}
 	}

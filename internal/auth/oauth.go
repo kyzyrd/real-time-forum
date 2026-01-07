@@ -147,6 +147,8 @@ func exchangeGoogleCodeWithClient(client HTTPClient, code, clientID, clientSecre
 	return googleUser, nil
 }
 
+//--------------------------------------------------------------------------------------|
+
 // exchangeGoogleCode exchanges an authorization code for Google user information
 func exchangeGoogleCode(code, clientID, clientSecret, redirectURI string) (OAuthUser, error) {
 	return exchangeGoogleCodeWithClient(&defaultHTTPClient{}, code, clientID, clientSecret, redirectURI)

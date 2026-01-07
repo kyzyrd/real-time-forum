@@ -83,25 +83,17 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request, identity *
 	return nil
 }
 
-//--------------------------------------------------------------------------------------|
-
 func (h *Handler) ApprovePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "post_id", h.PostsRepo.ApprovePost)
 }
-
-//--------------------------------------------------------------------------------------|
 
 func (h *Handler) RejectPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "post_id", h.PostsRepo.RejectPost)
 }
 
-//--------------------------------------------------------------------------------------|
-
 func (h *Handler) ApproveComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "comment_id", h.CommentsRepo.ApproveComment)
 }
-
-//--------------------------------------------------------------------------------------|
 
 func (h *Handler) RejectComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	return h.handleContentStatus(w, r, "comment_id", h.CommentsRepo.RejectComment)

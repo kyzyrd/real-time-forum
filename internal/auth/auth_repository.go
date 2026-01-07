@@ -311,5 +311,3 @@ func (r *sqlRepository) ensureUniqueUsername(ctx context.Context, username strin
 func isValidProvider(provider string) bool {
 	return provider == "google" || provider == "github"
 }
-
-//--------------------------------------------------------------------------------------|

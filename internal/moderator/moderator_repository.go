@@ -14,8 +14,6 @@ type Repository interface {
 	CreateReport(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error
 }
 
-//--------------------------------------------------------------------------------------|
-
 type sqlRepository struct {
 	db *sql.DB
 }

@@ -112,5 +112,3 @@ func (r *sqlRepository) ResolveReport(ctx context.Context, reportID int, status 
 	}
 	return nil
 }
-
-//--------------------------------------------------------------------------------------|

@@ -7,6 +7,8 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+//--------------------------------------------------------------------------------------|
+
 const (
 	UserSchema = `
 	CREATE TABLE users (
@@ -112,6 +114,8 @@ const (
 	`
 )
 
+//--------------------------------------------------------------------------------------|
+
 // SetupDB initializes an in-memory SQLite database with a base schema
 func SetupDB(t *testing.T, schema string) *sql.DB {
 	t.Helper()
@@ -131,6 +135,8 @@ func SetupDB(t *testing.T, schema string) *sql.DB {
 
 	return db
 }
+
+//--------------------------------------------------------------------------------------|
 
 // SeedData inserts basic test data into the database
 func SeedData(t *testing.T, db *sql.DB) {

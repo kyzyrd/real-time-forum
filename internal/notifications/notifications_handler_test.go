@@ -202,6 +202,9 @@ func TestHandler_MarkAsRead_Errors(t *testing.T) {
 		}
 	})
 }
+
+//--------------------------------------------------------------------------------------|
+
 func TestHandler_GetUnreadCountHandler(t *testing.T) {
 	mockRepo := &MockRepository{
 		GetUnreadCountFunc: func(ctx context.Context, userID int) (int, error) {

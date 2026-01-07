@@ -333,6 +333,9 @@ func TestHandler_Logout(t *testing.T) {
 		}
 	})
 }
+
+//--------------------------------------------------------------------------------------|
+
 func TestHandler_Me(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		h, _, cleanup := setupTestHandler(t, nil)
@@ -398,6 +401,9 @@ func TestHandler_Me(t *testing.T) {
 		}
 	})
 }
+
+//--------------------------------------------------------------------------------------|
+
 func TestHandler_UpdateProfile(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		h, _, cleanup := setupTestHandler(t, nil)

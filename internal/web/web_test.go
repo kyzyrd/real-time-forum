@@ -24,11 +24,11 @@ func TestExtractIDFromPath(t *testing.T) {
 		want    int
 		wantErr bool
 	}{
-		{"Valid ID at index 2", "/posts/123", 2, 123, false},
-		{"Valid ID at index 3", "/posts/edit/456", 3, 456, false},
+		{"Valid ID at index 1", "/posts/123", 1, 123, false},
+		{"Valid ID at index 2", "/posts/edit/456", 2, 456, false},
 		{"Invalid ID (string)", "/posts/abc", 2, 0, true},
-		{"Index out of bounds", "/posts", 2, 0, true},
-		{"Empty path", "", 2, 0, true},
+		{"Index out of bounds", "/posts", 1, 0, true},
+		{"Empty path", "", 1, 0, true},
 	}
 
 	for _, tt := range tests {

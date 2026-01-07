@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+//--------------------------------------------------------------------------------------|
+
 type MockSignaller struct {
 	SendToUserFunc func(userID int, data []byte)
 }
@@ -14,6 +16,8 @@ func (m *MockSignaller) SendToUser(userID int, data []byte) {
 		m.SendToUserFunc(userID, data)
 	}
 }
+
+//--------------------------------------------------------------------------------------|
 
 func TestService_Notify(t *testing.T) {
 	mockRepo := &MockRepository{

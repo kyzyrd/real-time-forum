@@ -1,52 +1,48 @@
 export const API = {
     async request(url, options = {}) {
-        const { params, ...fetchOptions } = options;
-
-        const isGetRequest = !fetchOptions.method || ['GET', 'HEAD'].includes(fetchOptions.method.toUpperCase());
+        const { params, method = 'GET', headers = {}, body } = options;
+        const isGet = ['GET', 'HEAD'].includes(method.toUpperCase());
 
         let finalUrl = url;
-        if (params && isGetRequest) {
-            const query = new URLSearchParams();
-            for (const [key, value] of Object.entries(params)) {
-                if (Array.isArray(value)) {
-                    value.forEach(v => query.append(key, v));
-                } else if (value !== undefined && value !== null && value !== '') {
-                    query.append(key, value);
-                }
-            }
-            const queryString = query.toString();
-            if (queryString) {
-                finalUrl += (url.includes('?') ? '&' : '?') + queryString;
-            }
-        }
-
-        const headers = {
+        let finalBody = body;
+        const finalHeaders = {
             'Accept': 'application/json',
             'Cache-Control': 'no-store, no-cache, must-revalidate',
             'Pragma': 'no-cache',
-            ...fetchOptions.headers,
+            ...headers,
         };
 
-        if (params && !isGetRequest && !fetchOptions.body) {
-            const bodyParams = new URLSearchParams();
-            for (const [key, value] of Object.entries(params)) {
-                if (Array.isArray(value)) {
-                    value.forEach(v => bodyParams.append(key, v));
-                } else if (value !== undefined && value !== null && value !== '') {
-                    bodyParams.append(key, value);
+        if (params) {
+            const searchParams = new URLSearchParams();
+            Object.entries(params).forEach(([key, value]) => {
+                const values = Array.isArray(value) ? value : [value];
+                values.forEach(v => {
+                    if (v !== undefined && v !== null && v !== '') {
+                        searchParams.append(key, v);
+                    }
+                });
+            });
+
+            if (isGet) {
+                const query = searchParams.toString();
+                if (query) {
+                    finalUrl += (url.includes('?') ? '&' : '?') + query;
                 }
+            } else if (!finalBody) {
+                finalBody = searchParams.toString();
+                finalHeaders['Content-Type'] = 'application/x-www-form-urlencoded';
             }
-            fetchOptions.body = bodyParams.toString();
-            headers['Content-Type'] = 'application/x-www-form-urlencoded';
         }
 
-        if (fetchOptions.body && !(fetchOptions.body instanceof FormData) && !headers['Content-Type']) {
-            headers['Content-Type'] = 'application/json';
+        if (finalBody && !(finalBody instanceof FormData) && !finalHeaders['Content-Type']) {
+            finalHeaders['Content-Type'] = 'application/json';
         }
 
         const response = await fetch(finalUrl, {
-            ...fetchOptions,
-            headers: headers,
+            ...options,
+            method,
+            headers: finalHeaders,
+            body: finalBody,
         });
 
         if (response.status === 401) {
