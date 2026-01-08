@@ -1,5 +1,6 @@
 import { API } from '../api.js';
 import { Toast } from '../components/Toast.js';
+import { ReportModal } from '../components/ReportModal.js';
 
 /**
  * BaseView provides shared utility methods for handling common event bindings
@@ -117,14 +118,16 @@ export class BaseView {
         this.bindEvents(container, selector, 'click', async (e) => {
             const btn = e.currentTarget;
             e.preventDefault();
-            const reason = prompt('Reason for reporting (irrelevant, obscene, illegal, insulting):');
-            if (!reason) return;
-            const description = prompt('Additional details (optional):') || '';
+
             try {
+                const { reason, description } = await ReportModal.show(btn.dataset.id, btn.dataset.type);
                 await API.reportContent(btn.dataset.id, btn.dataset.type, reason, description);
                 Toast.show('Report submitted. Thank you.', 'success');
             } catch (err) {
-                Toast.show(err.message, 'error');
+                // User cancelled or error occurred
+                if (err.message !== 'Report cancelled') {
+                    Toast.show(err.message, 'error');
+                }
             }
         });
     }

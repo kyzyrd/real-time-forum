@@ -108,8 +108,12 @@ func (h *Hub) handleInbound(message []byte) {
 	switch wsMsg.Type {
 	case "private_message":
 		h.handlePrivateMessage(wsMsg)
+	case "typing":
+		h.handleTypingIndicator(wsMsg, true)
+	case "stop_typing":
+		h.handleTypingIndicator(wsMsg, false)
 	default:
-		// Broadcast other types (like typing, status) to everyone
+		// Broadcast other types (like status) to everyone
 		h.doBroadcast(message)
 	}
 }
@@ -137,6 +141,34 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 
 	h.sendToUser(data.ReceiverID, "private_message", msg)
 	h.sendToUser(wsMsg.Sender, "private_message", msg)
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (h *Hub) handleTypingIndicator(wsMsg wsMessage, isTyping bool) {
+	var data struct {
+		ReceiverID int    `json:"receiver_id"`
+		SenderName string `json:"sender_name"`
+	}
+	if err := json.Unmarshal(wsMsg.Data, &data); err != nil {
+		log.Printf("HandleTypingIndicator unmarshal error: %v", err)
+		return
+	}
+
+	// Determine message type
+	msgType := "stop_typing"
+	if isTyping {
+		msgType = "typing"
+	}
+
+	// Create typing indicator message
+	typingMsg := map[string]interface{}{
+		"sender_id":   wsMsg.Sender,
+		"sender_name": data.SenderName,
+	}
+
+	// Send to receiver only
+	h.sendToUser(data.ReceiverID, msgType, typingMsg)
 }
 
 //--------------------------------------------------------------------------------------|

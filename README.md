@@ -208,16 +208,43 @@ chmod +x scripts/runserver.sh
 
 ## Testing
 
-The project maintains high standards for both backend and frontend quality.
+The project maintains **high test coverage** (85%+ frontend, comprehensive backend) with a focus on clean, maintainable test code.
 
 ### Backend (Go)
-Comprehensive unit and integration tests for repository and handler layers.
+
+Comprehensive unit and integration tests for all layers using domain-specific mock repositories.
+
 ```bash
+# Run all backend tests
 go test ./...
+
+# Run with verbose output
+go test -v ./...
+
+# Run specific package tests
+go test ./internal/auth
+```
+
+#### Test Organization
+Backend mocks are organized by domain in `internal/testutil/`:
+- **`mocks_auth.go`** - Authentication & user mocks
+- **`mocks_content.go`** - Posts, comments, categories, chat mocks
+- **`mocks_moderation.go`** - Notifications, admin, moderator, audit mocks
+- **`mocks_services.go`** - Service layer mocks
+
+Each mock uses a **function pointer pattern** for maximum flexibility:
+```go
+mockRepo := &testutil.MockPostsRepo{
+    GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
+        return &models.Post{ID: postID, Title: "Test"}, nil
+    },
+}
 ```
 
 ### Frontend (JavaScript/SPA)
-Unit tests for the SPA logic using **Vitest** and **JSDOM**.
+
+Unit tests for the SPA using **Vitest** with **JSDOM** environment and powerful test utilities.
+
 ```bash
 # Install dependencies
 npm install
@@ -225,10 +252,47 @@ npm install
 # Run tests
 npm test
 
+# Run tests in watch mode
+npm run test:watch
+
 # Generate coverage report
 npm run coverage
 ```
-The coverage report is generated in the `coverage/` directory.
+
+#### Test Utilities
+Frontend tests leverage `TestUtils.js` for clean, concise test code:
+
+```javascript
+import { TestUtils } from './TestUtils.js';
+
+// Mock API responses
+TestUtils.mockAPIResponse(API, 'getPosts', { posts: [...] });
+
+// Mock API errors
+TestUtils.mockAPIError(API, 'createPost', 'Title too short');
+
+// Mock authentication state
+TestUtils.mockAuthState(state, { id: 1, username: 'testuser', role: 'admin' });
+
+// Submit forms with one line
+TestUtils.submitForm(element, '#login-form', { 
+    email: 'test@example.com', 
+    password: 'password' 
+});
+```
+
+#### Auto-Mocking
+All frontend tests use **Vitest auto-mocking** to eliminate boilerplate:
+```javascript
+vi.mock('../api.js');  // Automatically mocks all exports
+vi.mock('../state.js');
+```
+
+### Coverage Reports
+- **Frontend**: HTML coverage report generated in `coverage/` directory
+- **Backend**: Use `go test -cover ./...` for coverage summary
+- **Target**: Maintain 85%+ statement coverage across the codebase
+
 
 ---
 
@@ -244,10 +308,10 @@ The coverage report is generated in the `coverage/` directory.
 ### Sophisticated Content Lifecycle
 *   **Approval Workflow:** Regulated content submission where new posts/comments enter a `pending` state for staff review.
 *   **Centralized Error Mapping:** Standardized backend error handling maps domain errors (SQL, validation) to consistent HTTP responses automatically.
-*   **Community Reporting:** Integrated reporting system allowing users to flag inappropriate content for moderation.
+*   **Community Reporting:** Integrated reporting system with modal-based UI and predefined report categories (irrelevant, obscene, illegal, insulting).
 *   **Staff Dashboard:** Centralized hub for admins and moderators to approve content, promote users, and resolve reports.
 *   **Nested Discussions:** Deeply recursive comment engine with visual threading and depth limitations.
-*   **Real-time Chat:** Instant private messaging system between online users via WebSocket synchronization.
+*   **Real-time Chat:** Instant private messaging system between online users via WebSocket synchronization with typing indicators.
 
 ### Modern Minimalist Aesthetic
 *   **Scoped Styling:** Separation of concerns between component-level CSS and template structure.
@@ -256,7 +320,9 @@ The coverage report is generated in the `coverage/` directory.
 
 ### Advanced User Engagement
 *   **Real-time Notifications:** Users receive instant alerts for likes, dislikes, or comments on their content via WebSockets.
+*   **Typing Indicators:** Live "user is typing" indicators in private chat with smooth animations and 1-second debouncing.
 *   **Activity Tracking:** Dedicated views for users to track their own interaction history.
 *   **Self-Correction:** Integrated editing and deletion tools for user-owned content.
 *   **Notification Center:** A central hub for managing unread notifications and quick navigation.
+*   **Modal-Based Interactions:** Professional modal dialogs for reporting content with dropdown-based reason selection.
 

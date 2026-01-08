@@ -86,6 +86,19 @@ export const Socket = {
                 state.incrementUnreadCount();
                 Toast.show(`${event.data.actor_username} ${event.data.type === 'comment' ? 'commented on' : 'liked'} your ${event.data.target_type}`, 'success');
                 break;
+            case 'typing':
+                window.dispatchEvent(new CustomEvent('user-typing', {
+                    detail: {
+                        userId: event.data.sender_id,
+                        username: event.data.sender_name
+                    }
+                }));
+                break;
+            case 'stop_typing':
+                window.dispatchEvent(new CustomEvent('user-stop-typing', {
+                    detail: { userId: event.data.sender_id }
+                }));
+                break;
         }
     },
 
@@ -97,6 +110,30 @@ export const Socket = {
         this.conn.send(JSON.stringify({
             type: 'private_message',
             data: { receiver_id: receiverId, body }
+        }));
+    },
+
+    sendTypingIndicator(receiverId) {
+        if (!this.conn || this.conn.readyState !== WebSocket.OPEN) return;
+
+        this.conn.send(JSON.stringify({
+            type: 'typing',
+            data: {
+                receiver_id: receiverId,
+                sender_name: state.user.username
+            }
+        }));
+    },
+
+    sendStopTyping(receiverId) {
+        if (!this.conn || this.conn.readyState !== WebSocket.OPEN) return;
+
+        this.conn.send(JSON.stringify({
+            type: 'stop_typing',
+            data: {
+                receiver_id: receiverId,
+                sender_name: state.user.username
+            }
         }));
     }
 };

@@ -39,6 +39,14 @@ export const ChatView = {
                     ${this.renderMessages(messages)}
                 </div>
             </div>
+            <div id="typing-indicator" class="typing-indicator hidden">
+                <span class="typing-user"></span>
+                <span class="typing-animation">
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </span>
+            </div>
             <form id="chat-form" class="chat-input-row">
                 <input type="text" name="message" id="chat-input" placeholder="type a message..." required autocomplete="off">
                 <button type="submit" class="button primary-button">send</button>
@@ -47,6 +55,55 @@ export const ChatView = {
 
         const chatForm = container.querySelector('#chat-form');
         const loadMoreBtn = container.querySelector('#load-more');
+        const chatInput = container.querySelector('#chat-input');
+
+        // Typing indicator logic
+        let typingTimeout;
+        let isTyping = false;
+
+        chatInput.addEventListener('input', () => {
+            if (!isTyping) {
+                isTyping = true;
+                Socket.sendTypingIndicator(userId);
+            }
+
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                isTyping = false;
+                Socket.sendStopTyping(userId);
+            }, 1000);
+        });
+
+        chatInput.addEventListener('blur', () => {
+            clearTimeout(typingTimeout);
+            if (isTyping) {
+                isTyping = false;
+                Socket.sendStopTyping(userId);
+            }
+        });
+
+        // Listen for incoming typing events
+        const handleUserTyping = (e) => {
+            if (e.detail.userId === userId) {
+                this.showTypingIndicator(container, e.detail.username);
+            }
+        };
+
+        const handleUserStopTyping = (e) => {
+            if (e.detail.userId === userId) {
+                this.hideTypingIndicator(container);
+            }
+        };
+
+        window.addEventListener('user-typing', handleUserTyping);
+        window.addEventListener('user-stop-typing', handleUserStopTyping);
+
+        // Store cleanup function
+        container._cleanup = () => {
+            window.removeEventListener('user-typing', handleUserTyping);
+            window.removeEventListener('user-stop-typing', handleUserStopTyping);
+            clearTimeout(typingTimeout);
+        };
 
         chatForm.onsubmit = (e) => {
             e.preventDefault();
@@ -55,6 +112,12 @@ export const ChatView = {
             if (body) {
                 Socket.sendMessage(userId, body);
                 input.value = '';
+                // Stop typing indicator on send
+                clearTimeout(typingTimeout);
+                if (isTyping) {
+                    isTyping = false;
+                    Socket.sendStopTyping(userId);
+                }
             }
         };
 
@@ -134,5 +197,21 @@ export const ChatView = {
                 <div class="message-body">${escapeHTML(m.body)}</div>
             </div>
         `).join('');
+    },
+
+    showTypingIndicator(container, username) {
+        const indicator = container.querySelector('#typing-indicator');
+        const userSpan = indicator.querySelector('.typing-user');
+        if (indicator && userSpan) {
+            userSpan.textContent = `${username} is typing`;
+            indicator.classList.remove('hidden');
+        }
+    },
+
+    hideTypingIndicator(container) {
+        const indicator = container.querySelector('#typing-indicator');
+        if (indicator) {
+            indicator.classList.add('hidden');
+        }
     }
 };
