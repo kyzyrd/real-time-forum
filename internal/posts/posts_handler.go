@@ -9,6 +9,7 @@ import (
 
 	"forum/internal/models"
 	"forum/internal/utils"
+	"forum/internal/validator"
 	"forum/internal/web"
 )
 
@@ -89,12 +90,24 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *m
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
 	p := &models.Post{Title: title, Body: body}
-	if err := p.Validate(); err != nil {
+	if err := validator.ValidatePost(p); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
-	imageURL, err := web.HandleImageUpload(r, identity.ID)
-	if err != nil && !errors.Is(err, http.ErrMissingFile) {
+	var imageURL string
+	file, header, err := r.FormFile("image")
+	if err == nil {
+		defer file.Close()
+		// Basic validation in handler before passing to usecase
+		if header.Size > web.MaxImageSize {
+			return web.StatusError{Code: http.StatusBadRequest, Err: models.ErrImageTooBig}
+		}
+
+		imageURL, err = h.UseCase.UploadImage(r.Context(), identity.ID, header.Filename, file)
+		if err != nil {
+			return err
+		}
+	} else if !errors.Is(err, http.ErrMissingFile) && !errors.Is(err, http.ErrNotMultipart) {
 		return err
 	}
 
@@ -152,7 +165,7 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *mod
 	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
 	p := &models.Post{Title: title, Body: body}
-	if err := p.Validate(); err != nil {
+	if err := validator.ValidatePost(p); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 

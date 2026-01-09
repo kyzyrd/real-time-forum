@@ -21,13 +21,13 @@ func TestChatHandler_GetOnlineUsers(t *testing.T) {
 	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, mockUserRepo)
 	handler := &ChatHandler{Hub: hub, UserRepo: mockUserRepo}
 
-	hub.clients[1] = &Client{UserID: 1}
-	hub.clients[2] = &Client{UserID: 2}
+	hub.clients[testutil.TestUserID] = &Client{UserID: testutil.TestUserID}
+	hub.clients[testutil.TestUserID2] = &Client{UserID: testutil.TestUserID2}
 
 	req := httptest.NewRequest("GET", "/api/online-users", nil)
 	w := httptest.NewRecorder()
 
-	if err := handler.GetOnlineUsers(w, req, &models.UserIdentity{ID: 1}); err != nil {
+	if err := handler.GetOnlineUsers(w, req, &models.UserIdentity{ID: testutil.TestUserID}); err != nil {
 		t.Fatalf("GetOnlineUsers failed: %v", err)
 	}
 
@@ -58,12 +58,12 @@ func TestChatHandler_GetMessages(t *testing.T) {
 	t.Run("Valid request", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/api/messages?user_id=2", nil)
 		// Set identity in context
-		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID})
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
 
-		if err := handler.GetMessages(w, req, &models.UserIdentity{ID: 1}); err != nil {
+		if err := handler.GetMessages(w, req, &models.UserIdentity{ID: testutil.TestUserID}); err != nil {
 			t.Fatalf("GetMessages failed: %v", err)
 		}
 
@@ -80,11 +80,11 @@ func TestChatHandler_GetMessages(t *testing.T) {
 
 	t.Run("Invalid user ID", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/api/messages?user_id=abc", nil)
-		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID})
 		req = req.WithContext(ctx)
 		w := httptest.NewRecorder()
 
-		err := handler.GetMessages(w, req, &models.UserIdentity{ID: 1})
+		err := handler.GetMessages(w, req, &models.UserIdentity{ID: testutil.TestUserID})
 		if err == nil {
 			t.Fatal("Expected error for invalid user_id, got nil")
 		}

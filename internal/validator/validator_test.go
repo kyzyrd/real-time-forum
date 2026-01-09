@@ -2,6 +2,8 @@ package validator
 
 import (
 	"errors"
+	"forum/internal/models"
+	"strings"
 	"testing"
 )
 
@@ -14,12 +16,12 @@ func TestValidateEmail(t *testing.T) {
 		wantErr error
 	}{
 		{"Valid email", "test@example.com", nil},
-		{"Empty email", "", ErrInvalidEmail},
-		{"No @ symbol", "invalidemail", ErrInvalidEmail},
-		{"No domain", "test@", ErrInvalidEmail},
-		{"Multiple @ symbols", "test@extra@example.com", ErrInvalidEmail},
-		{"Too long", string(make([]rune, 255)), ErrInvalidEmail},
-		{"Invalid characters", "test!@example.com", ErrInvalidEmail},
+		{"Empty email", "", models.ErrInvalidEmail},
+		{"No @ symbol", "invalidemail", models.ErrInvalidEmail},
+		{"No domain", "test@", models.ErrInvalidEmail},
+		{"Multiple @ symbols", "test@extra@example.com", models.ErrInvalidEmail},
+		{"Too long", string(make([]rune, 255)), models.ErrInvalidEmail},
+		{"Invalid characters", "test!@example.com", models.ErrInvalidEmail},
 	}
 
 	for _, tt := range tests {
@@ -43,10 +45,10 @@ func TestValidateUsername(t *testing.T) {
 		{"Valid username", "johndoe", nil},
 		{"Valid with hyphen", "john-doe", nil},
 		{"Valid with underscore", "john_doe", nil},
-		{"Too short", "jo", ErrUsernameLength},
-		{"Too long", "thisusernameistoolong", ErrUsernameLength},
-		{"Invalid characters", "john doe", ErrUsernameFormat},
-		{"Special characters", "john@doe", ErrUsernameFormat},
+		{"Too short", "jo", models.ErrUsernameLength},
+		{"Too long", "thisusernameistoolong", models.ErrUsernameLength},
+		{"Invalid characters", "john doe", models.ErrUsernameFormat},
+		{"Special characters", "john@doe", models.ErrUsernameFormat},
 	}
 
 	for _, tt := range tests {
@@ -68,11 +70,11 @@ func TestValidatePassword(t *testing.T) {
 		wantErr  error
 	}{
 		{"Valid password", "Password123!", nil},
-		{"Too short", "Pass1!", ErrPasswordLength},
-		{"No lowercase", "PASSWORD123!", ErrPasswordComplexity},
-		{"No uppercase", "password123!", ErrPasswordComplexity},
-		{"No digit", "Password!", ErrPasswordComplexity},
-		{"No symbol", "Password123", ErrPasswordComplexity},
+		{"Too short", "Pass1!", models.ErrPasswordLength},
+		{"No lowercase", "PASSWORD123!", models.ErrPasswordComplexity},
+		{"No uppercase", "password123!", models.ErrPasswordComplexity},
+		{"No digit", "Password!", models.ErrPasswordComplexity},
+		{"No symbol", "Password123", models.ErrPasswordComplexity},
 	}
 
 	for _, tt := range tests {
@@ -87,40 +89,49 @@ func TestValidatePassword(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-func TestValidateOther(t *testing.T) {
-	t.Run("ValidateCategoryName", func(t *testing.T) {
-		if err := ValidateCategoryName("Valid Category"); err != nil {
-			t.Errorf("ValidateCategoryName() error = %v, want nil", err)
-		}
-		if err := ValidateCategoryName(""); err == nil {
-			t.Errorf("ValidateCategoryName() error = nil, want error")
-		}
-	})
+func TestValidateRegister(t *testing.T) {
+	tests := []struct {
+		name    string
+		request models.RegisterRequest
+		wantErr bool
+	}{
+		{"Valid request", models.RegisterRequest{Email: "test@example.com", Username: "user1", Password: "Password123!"}, false},
+		{"Invalid email", models.RegisterRequest{Email: "invalid", Username: "user1", Password: "Password123!"}, true},
+		{"Empty email", models.RegisterRequest{Email: "", Username: "user1", Password: "Password123!"}, true},
+		{"Short username", models.RegisterRequest{Email: "test@example.com", Username: "u", Password: "Password123!"}, true},
+		{"Empty username", models.RegisterRequest{Email: "test@example.com", Username: "", Password: "Password123!"}, true},
+		{"Short password", models.RegisterRequest{Email: "test@example.com", Username: "user1", Password: "123"}, true},
+		{"Empty password", models.RegisterRequest{Email: "test@example.com", Username: "user1", Password: ""}, true},
+		{"Password missing symbol", models.RegisterRequest{Email: "test@example.com", Username: "user1", Password: "Password123"}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := ValidateRegister(&tt.request); (err != nil) != tt.wantErr {
+				t.Errorf("ValidateRegister() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
 
-	t.Run("ValidatePostTitle", func(t *testing.T) {
-		if err := ValidatePostTitle("Valid Title"); err != nil {
-			t.Errorf("ValidatePostTitle() error = %v, want nil", err)
-		}
-		if err := ValidatePostTitle(""); err == nil {
-			t.Errorf("ValidatePostTitle() error = nil, want error")
-		}
-	})
+//--------------------------------------------------------------------------------------|
 
-	t.Run("ValidatePostBody", func(t *testing.T) {
-		if err := ValidatePostBody("Valid Body"); err != nil {
-			t.Errorf("ValidatePostBody() error = %v, want nil", err)
-		}
-		if err := ValidatePostBody(""); err == nil {
-			t.Errorf("ValidatePostBody() error = nil, want error")
-		}
-	})
-
-	t.Run("ValidateCommentBody", func(t *testing.T) {
-		if err := ValidateCommentBody("Valid Comment"); err != nil {
-			t.Errorf("ValidateCommentBody() error = %v, want nil", err)
-		}
-		if err := ValidateCommentBody(""); err == nil {
-			t.Errorf("ValidateCommentBody() error = nil, want error")
-		}
-	})
+func TestValidatePost(t *testing.T) {
+	tests := []struct {
+		name    string
+		post    models.Post
+		wantErr bool
+	}{
+		{"Valid post", models.Post{Title: "Valid Title", Body: "Valid body content."}, false},
+		{"Empty title", models.Post{Title: "", Body: "Valid body content."}, true},
+		{"Empty body", models.Post{Title: "Valid Title", Body: ""}, true},
+		{"Whitespace title", models.Post{Title: "  ", Body: "Valid body content."}, true},
+		{"Long title", models.Post{Title: strings.Repeat("a", 201), Body: "Valid body content."}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := ValidatePost(&tt.post); (err != nil) != tt.wantErr {
+				t.Errorf("ValidatePost() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
 }

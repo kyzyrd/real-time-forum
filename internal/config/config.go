@@ -21,6 +21,8 @@ import (
 	"net/http"
 	"time"
 
+	"forum/internal/infrastructure/storage"
+
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -161,34 +163,52 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 		ForceHTTPS:         appCfg.ForceHTTPS,
 	}
 
-	chatRepo := websocket.NewChatRepository(db)
+	// Repositories
+	authRepo := auth.NewRepository(db, auth.NewHasher())
+	postsRepo := posts.NewRepository(db)
+	categoriesRepo := categories.NewRepository(db)
+	commentsRepo := comments.NewRepository(db)
+	adminRepo := admin.NewRepository(db)
+	moderatorRepo := moderator.NewRepository(db)
 	notificationsRepo := notifications.NewRepository(db)
-	hasher := auth.NewHasher()
-	authRepo := auth.NewRepository(db, hasher)
+	chatRepo := websocket.NewChatRepository(db)
+	auditRepo := audit.NewRepository(db)
+
+	// Infrastructure & Shared Services
+	sessionMgr := sessions.NewSessionManager(db, sessions.DefaultSessionTTL)
+	imgStorage := storage.NewLocalStorage(appCfg.StaticDir+"uploads", "/static/uploads/")
 	hub := websocket.NewHub(chatRepo, notificationsRepo, authRepo)
-	auditService := audit.NewService(audit.NewRepository(db))
+	notificationService := notifications.NewService(notificationsRepo, hub)
+	auditService := audit.NewService(auditRepo)
+
+	// UseCases
+	postsUseCase := posts.NewUseCase(postsRepo, categoriesRepo, notificationService, auditService, imgStorage)
+	commentsUseCase := comments.NewUseCase(commentsRepo, postsRepo, notificationService, auditService)
+	authUseCase := auth.NewUseCase(authRepo, sessionMgr, auditService)
+	adminUseCase := admin.NewUseCase(adminRepo, postsRepo, commentsRepo, auditService)
+	moderatorUseCase := moderator.NewUseCase(moderatorRepo, auditService)
 
 	return &Container{
-		Sessions:            sessions.NewSessionManager(db, sessions.DefaultSessionTTL),
+		Sessions:            sessionMgr,
 		AuthRepo:            authRepo,
-		PostsRepo:           posts.NewRepository(db),
-		CategoriesRepo:      categories.NewRepository(db),
-		CommentsRepo:        comments.NewRepository(db),
-		AdminRepo:           admin.NewRepository(db),
-		ModeratorRepo:       moderator.NewRepository(db),
+		PostsRepo:           postsRepo,
+		CategoriesRepo:      categoriesRepo,
+		CommentsRepo:        commentsRepo,
+		AdminRepo:           adminRepo,
+		ModeratorRepo:       moderatorRepo,
 		NotificationsRepo:   notificationsRepo,
 		StaticDir:           appCfg.StaticDir,
 		ForceHTTPS:          appCfg.ForceHTTPS,
 		AuthCfg:             authCfg,
 		Hub:                 hub,
 		ChatRepo:            chatRepo,
-		NotificationService: notifications.NewService(notificationsRepo, hub),
+		NotificationService: notificationService,
 		AuditService:        auditService,
-		PostsUseCase:        posts.NewUseCase(posts.NewRepository(db), categories.NewRepository(db), notifications.NewService(notificationsRepo, hub), auditService),
-		CommentsUseCase:     comments.NewUseCase(comments.NewRepository(db), posts.NewRepository(db), notifications.NewService(notificationsRepo, hub), auditService),
-		AuthUseCase:         auth.NewUseCase(authRepo, sessions.NewSessionManager(db, sessions.DefaultSessionTTL), auditService),
-		AdminUseCase:        admin.NewUseCase(admin.NewRepository(db), posts.NewRepository(db), comments.NewRepository(db), auditService),
-		ModeratorUseCase:    moderator.NewUseCase(moderator.NewRepository(db), auditService),
+		PostsUseCase:        postsUseCase,
+		CommentsUseCase:     commentsUseCase,
+		AuthUseCase:         authUseCase,
+		AdminUseCase:        adminUseCase,
+		ModeratorUseCase:    moderatorUseCase,
 	}, nil
 }
 

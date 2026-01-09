@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"forum/internal/models"
-	"forum/internal/validator"
 	"net/http"
 )
 
@@ -26,27 +25,27 @@ func MapError(err error) int {
 		return http.StatusNotFound
 	}
 
-	if errors.Is(err, validator.ErrInvalidCredentials) {
+	if errors.Is(err, models.ErrInvalidCredentials) {
 		return http.StatusUnauthorized
 	}
 
-	if errors.Is(err, validator.ErrUserAlreadyExists) ||
+	if errors.Is(err, models.ErrUserAlreadyExists) ||
 		errors.Is(err, models.ErrUniqueConstraint) {
 		return http.StatusConflict
 	}
 
-	if errors.Is(err, validator.ErrUsernameLength) ||
-		errors.Is(err, validator.ErrUsernameFormat) ||
-		errors.Is(err, validator.ErrPasswordLength) ||
-		errors.Is(err, validator.ErrPasswordComplexity) ||
-		errors.Is(err, validator.ErrInvalidEmail) ||
-		errors.Is(err, validator.ErrInvalidPostTitle) ||
-		errors.Is(err, validator.ErrInvalidPostBody) ||
-		errors.Is(err, validator.ErrInvalidCommentBody) ||
-		errors.Is(err, validator.ErrInvalidCategoryName) ||
-		errors.Is(err, validator.ErrImageTooBig) ||
-		errors.Is(err, validator.ErrInvalidImageFormat) ||
-		errors.Is(err, validator.ErrCommentDepthExceeded) {
+	if errors.Is(err, models.ErrUsernameLength) ||
+		errors.Is(err, models.ErrUsernameFormat) ||
+		errors.Is(err, models.ErrPasswordLength) ||
+		errors.Is(err, models.ErrPasswordComplexity) ||
+		errors.Is(err, models.ErrInvalidEmail) ||
+		errors.Is(err, models.ErrInvalidPostTitle) ||
+		errors.Is(err, models.ErrInvalidPostBody) ||
+		errors.Is(err, models.ErrInvalidCommentBody) ||
+		errors.Is(err, models.ErrInvalidCategoryName) ||
+		errors.Is(err, models.ErrImageTooBig) ||
+		errors.Is(err, models.ErrInvalidImageFormat) ||
+		errors.Is(err, models.ErrCommentDepthExceeded) {
 		return http.StatusBadRequest
 	}
 

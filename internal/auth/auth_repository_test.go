@@ -4,7 +4,6 @@ import (
 	"context"
 	"forum/internal/models"
 	"forum/internal/testutil"
-	"forum/internal/validator"
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -13,51 +12,51 @@ import (
 //--------------------------------------------------------------------------------------|
 
 func TestAuthRepository(t *testing.T) {
-	db := testutil.SetupDB(t, testutil.UserSchema)
-	defer db.Close()
+	db, cleanup := testutil.SetupTestDB(t)
+	defer cleanup()
 
 	repo := NewRepository(db, NewHasher())
 	ctx := context.Background()
 
 	t.Run("Register and Login", func(t *testing.T) {
-		email := "test@example.com"
-		username := "testuser"
-		password := "Password123!"
+		email := testutil.ValidTestEmail
+		username := testutil.ValidTestUsername
+		password := testutil.ValidTestPassword
 
 		// Test Registration
 		user, err := repo.Register(ctx, email, username, password, 25, "male", "Test", "User")
 		if err != nil {
-			t.Fatalf("Register() error = %v", err)
+			t.Errorf("Register() error = %v", err)
 		}
-		if user.Email != email || user.Username != username {
+		if user != nil && (user.Email != email || user.Username != username) {
 			t.Errorf("Register() user = %v, want email %s, username %s", user, email, username)
 		}
 
 		// Test Duplicate Registration
 		_, err = repo.Register(ctx, email, "otheruser", password, 30, "female", "Other", "Tester")
-		if err == nil || err != validator.ErrUserAlreadyExists {
-			t.Errorf("Register() duplicate email error = %v, want %v", err, validator.ErrUserAlreadyExists)
+		if err == nil || err != models.ErrUserAlreadyExists {
+			t.Errorf("Register() duplicate email error = %v, want %v", err, models.ErrUserAlreadyExists)
 		}
 
 		// Test Login Success
 		loggedIn, err := repo.Login(ctx, email, password)
 		if err != nil {
-			t.Fatalf("Login() error = %v", err)
+			t.Errorf("Login() error = %v", err)
 		}
-		if loggedIn.ID != user.ID {
+		if user != nil && loggedIn != nil && loggedIn.ID != user.ID {
 			t.Errorf("Login() user ID = %d, want %d", loggedIn.ID, user.ID)
 		}
 
 		// Test Login Failure (Wrong Password)
 		_, err = repo.Login(ctx, email, "WrongPass123!")
-		if err == nil || err != validator.ErrInvalidCredentials {
-			t.Errorf("Login() wrong password error = %v, want %v", err, validator.ErrInvalidCredentials)
+		if err == nil || err != models.ErrInvalidCredentials {
+			t.Errorf("Login() wrong password error = %v, want %v", err, models.ErrInvalidCredentials)
 		}
 
 		// Test Login Failure (Wrong Email)
 		_, err = repo.Login(ctx, "nonexistent@example.com", password)
-		if err == nil || err != validator.ErrInvalidCredentials {
-			t.Errorf("Login() wrong email error = %v, want %v", err, validator.ErrInvalidCredentials)
+		if err == nil || err != models.ErrInvalidCredentials {
+			t.Errorf("Login() wrong email error = %v, want %v", err, models.ErrInvalidCredentials)
 		}
 	})
 
@@ -142,20 +141,20 @@ func TestAuthRepository(t *testing.T) {
 		repo.Register(ctx, "taken@example.com", "takenuser", "Pass123!", 20, "m", "F", "L")
 		req.Email = "taken@example.com"
 		_, err = repo.UpdateProfile(ctx, user.ID, req)
-		if err == nil || err != validator.ErrUserAlreadyExists {
-			t.Errorf("UpdateProfile() duplicate email error = %v, want %v", err, validator.ErrUserAlreadyExists)
+		if err == nil || err != models.ErrUserAlreadyExists {
+			t.Errorf("UpdateProfile() duplicate email error = %v, want %v", err, models.ErrUserAlreadyExists)
 		}
 	})
 
 	t.Run("Utility Methods", func(t *testing.T) {
-		user, _ := repo.GetByEmail(ctx, "test@example.com")
+		user, _ := repo.GetByEmail(ctx, testutil.ValidTestEmail)
 		if user == nil {
 			t.Fatal("GetByEmail() failed to find user")
 		}
 
 		foundByID, _ := repo.GetByID(ctx, user.ID)
-		if foundByID.ID != user.ID {
-			t.Errorf("GetByID() ID = %d, want %d", foundByID.ID, user.ID)
+		if foundByID == nil || foundByID.ID != user.ID {
+			t.Errorf("GetByID() failed or returned wrong ID")
 		}
 
 		// Non-existent cases

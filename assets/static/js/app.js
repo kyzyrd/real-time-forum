@@ -2,6 +2,33 @@ import { Router } from './router.js';
 import { API } from './api.js';
 import { state } from './state.js';
 import { UIController } from './controllers/UIController.js';
+import { Toast } from './components/Toast.js';
+
+//--------------------------------------------------------------------------------------|
+// Global Error Boundary
+//--------------------------------------------------------------------------------------|
+
+/**
+ * Handle unhandled promise rejections
+ */
+window.addEventListener('unhandledrejection', (event) => {
+    console.error('Unhandled promise rejection:', event.reason);
+    Toast.show('An unexpected error occurred. Please try again.', 'error');
+    event.preventDefault();
+});
+
+/**
+ * Handle uncaught errors
+ */
+window.addEventListener('error', (event) => {
+    console.error('Uncaught error:', event.error);
+    // Don't show toast for script loading errors
+    if (!event.filename) {
+        Toast.show('An unexpected error occurred. Please refresh the page.', 'error');
+    }
+});
+
+//--------------------------------------------------------------------------------------|
 
 async function init() {
     const routes = {

@@ -3,12 +3,18 @@ package posts
 import (
 	"context"
 	"errors"
+	"fmt"
 	"forum/internal/audit"
 	"forum/internal/auth"
 	"forum/internal/categories"
+	"forum/internal/infrastructure/storage"
 	"forum/internal/models"
 	"forum/internal/notifications"
+	"io"
 	"net/http"
+	"path/filepath"
+
+	"github.com/google/uuid"
 )
 
 //--------------------------------------------------------------------------------------|
@@ -21,6 +27,7 @@ type UseCase interface {
 	UpdatePost(ctx context.Context, postID, userID int, title, body string, categoryIDs []int) error
 	DeletePost(ctx context.Context, postID, userID int, role string, username string, r *http.Request) error
 	Vote(ctx context.Context, userID int, username string, targetID int, targetType string, value int, r *http.Request) error
+	UploadImage(ctx context.Context, userID int, filename string, content io.Reader) (string, error)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -30,14 +37,16 @@ type service struct {
 	categoriesRepo      categories.Repository
 	notificationService *notifications.Service
 	audit               *audit.Service
+	storage             storage.Storage
 }
 
-func NewUseCase(repo Repository, catRepo categories.Repository, notif *notifications.Service, audit *audit.Service) UseCase {
+func NewUseCase(repo Repository, catRepo categories.Repository, notif *notifications.Service, audit *audit.Service, storage storage.Storage) UseCase {
 	return &service{
 		repo:                repo,
 		categoriesRepo:      catRepo,
 		notificationService: notif,
 		audit:               audit,
+		storage:             storage,
 	}
 }
 
@@ -147,4 +156,16 @@ func (s *service) Vote(ctx context.Context, userID int, username string, targetI
 	}
 
 	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (s *service) UploadImage(ctx context.Context, userID int, filename string, content io.Reader) (string, error) {
+	if s.storage == nil {
+		return "", errors.New("storage not configured")
+	}
+
+	// Dynamic filename to prevent collisions
+	newFilename := fmt.Sprintf("%d_%s%s", userID, uuid.New().String(), filepath.Ext(filename))
+	return s.storage.Save(ctx, newFilename, content)
 }

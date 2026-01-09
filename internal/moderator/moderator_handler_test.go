@@ -31,7 +31,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 
 	req := httptest.NewRequest("POST", "/moderator/request", nil)
 	req.Header.Set("Accept", "application/json")
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
@@ -64,7 +64,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 
 	t.Run("Method Not Allowed", func(t *testing.T) {
 		req := httptest.NewRequest("PUT", "/moderator/request", nil)
-		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()
@@ -93,13 +93,13 @@ func TestHandler_Report(t *testing.T) {
 	}
 
 	form := url.Values{}
-	form.Add("target_id", "10")
+	form.Add("target_id", "1") // testutil.TestPostID
 	form.Add("target_type", "post")
 	form.Add("reason", "spam")
 
 	req := httptest.NewRequest("POST", "/report", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()

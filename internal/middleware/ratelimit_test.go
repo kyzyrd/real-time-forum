@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"forum/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,7 +18,7 @@ func TestRateLimiter(t *testing.T) {
 
 		// First request - OK
 		r1 := httptest.NewRequest(http.MethodGet, "/", nil)
-		r1.RemoteAddr = "1.2.3.4:1234"
+		r1.RemoteAddr = testutil.TestRemoteAddr
 		w1 := httptest.NewRecorder()
 		handler.ServeHTTP(w1, r1)
 		if w1.Code != http.StatusOK {
@@ -26,7 +27,7 @@ func TestRateLimiter(t *testing.T) {
 
 		// Second request - OK
 		r2 := httptest.NewRequest(http.MethodGet, "/", nil)
-		r2.RemoteAddr = "1.2.3.4:1234"
+		r2.RemoteAddr = testutil.TestRemoteAddr
 		w2 := httptest.NewRecorder()
 		handler.ServeHTTP(w2, r2)
 		if w2.Code != http.StatusOK {
@@ -35,7 +36,7 @@ func TestRateLimiter(t *testing.T) {
 
 		// Third request - Blocked
 		r3 := httptest.NewRequest(http.MethodGet, "/", nil)
-		r3.RemoteAddr = "1.2.3.4:1234"
+		r3.RemoteAddr = testutil.TestRemoteAddr
 		w3 := httptest.NewRecorder()
 		handler.ServeHTTP(w3, r3)
 		if w3.Code != http.StatusTooManyRequests {
@@ -50,7 +51,7 @@ func TestRateLimiter(t *testing.T) {
 		}))
 
 		r := httptest.NewRequest(http.MethodGet, "/static/style.css", nil)
-		r.RemoteAddr = "1.2.3.4:1234"
+		r.RemoteAddr = testutil.TestRemoteAddr
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, r)
 

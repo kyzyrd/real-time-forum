@@ -22,7 +22,7 @@ func TestUseCase_RequestModerator(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockAudit)
 
-		err := uc.RequestModerator(context.Background(), 1, httptest.NewRequest("POST", "/", nil))
+		err := uc.RequestModerator(context.Background(), testutil.TestUserID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("RequestModerator failed: %v", err)
 		}
@@ -37,7 +37,7 @@ func TestUseCase_RequestModerator(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil)
 
-		err := uc.RequestModerator(context.Background(), 1, nil)
+		err := uc.RequestModerator(context.Background(), testutil.TestUserID, nil)
 		if err == nil {
 			t.Error("Expected error, got nil")
 		}
@@ -57,7 +57,7 @@ func TestUseCase_ReportContent(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockAudit)
 
-		err := uc.ReportContent(context.Background(), 1, "post", 10, "spam", httptest.NewRequest("POST", "/", nil))
+		err := uc.ReportContent(context.Background(), testutil.TestUserID, "post", testutil.TestPostID, "spam", httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("ReportContent failed: %v", err)
 		}
@@ -72,7 +72,7 @@ func TestUseCase_ReportContent(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil)
 
-		err := uc.ReportContent(context.Background(), 1, "post", 10, "spam", nil)
+		err := uc.ReportContent(context.Background(), testutil.TestUserID, "post", testutil.TestPostID, "spam", nil)
 		if err == nil {
 			t.Error("Expected error, got nil")
 		}

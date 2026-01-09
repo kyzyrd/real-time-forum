@@ -16,7 +16,7 @@ func TestUseCase_GetDashboard(t *testing.T) {
 	t.Run("Success - Admin Role", func(t *testing.T) {
 		mockRepo := &testutil.MockAdminRepo{
 			GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) {
-				return []models.ModeratorRequest{{UserID: 1}}, nil
+				return []models.ModeratorRequest{{UserID: testutil.TestUserID}}, nil
 			},
 			GetPendingReportsFunc: func(ctx context.Context) ([]models.Report, error) {
 				return []models.Report{{ID: 1}}, nil
@@ -24,12 +24,12 @@ func TestUseCase_GetDashboard(t *testing.T) {
 		}
 		mockPosts := &testutil.MockPostsRepo{
 			GetPendingPostsFunc: func(ctx context.Context) ([]models.Post, error) {
-				return []models.Post{{ID: 1}}, nil
+				return []models.Post{{ID: testutil.TestPostID}}, nil
 			},
 		}
 		mockComments := &testutil.MockCommentsRepo{
 			GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) {
-				return []models.Comment{{ID: 1}}, nil
+				return []models.Comment{{ID: testutil.TestCommentID}}, nil
 			},
 		}
 
@@ -97,7 +97,7 @@ func TestUseCase_PromoteUser(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil, nil, mockAudit)
 
-		err := uc.PromoteUser(context.Background(), 1, 2, httptest.NewRequest("POST", "/", nil))
+		err := uc.PromoteUser(context.Background(), testutil.TestUserID, testutil.TestAdminID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("PromoteUser failed: %v", err)
 		}
@@ -132,7 +132,7 @@ func TestUseCase_ApprovePost(t *testing.T) {
 
 		uc := NewUseCase(nil, mockPosts, nil, mockAudit)
 
-		err := uc.ApprovePost(context.Background(), 1, 2, httptest.NewRequest("POST", "/", nil))
+		err := uc.ApprovePost(context.Background(), testutil.TestPostID, testutil.TestAdminID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("ApprovePost failed: %v", err)
 		}
@@ -152,7 +152,7 @@ func TestUseCase_RejectPost(t *testing.T) {
 
 		uc := NewUseCase(nil, mockPosts, nil, mockAudit)
 
-		err := uc.RejectPost(context.Background(), 1, 2, httptest.NewRequest("POST", "/", nil))
+		err := uc.RejectPost(context.Background(), testutil.TestPostID, testutil.TestAdminID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("RejectPost failed: %v", err)
 		}
@@ -175,7 +175,7 @@ func TestUseCase_ResolveReport(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil, nil, mockAudit)
 
-		err := uc.ResolveReport(context.Background(), 1, "dismiss", "", 0, 2, httptest.NewRequest("POST", "/", nil))
+		err := uc.ResolveReport(context.Background(), 1, "dismiss", "", 0, testutil.TestAdminID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("ResolveReport failed: %v", err)
 		}
@@ -199,7 +199,7 @@ func TestUseCase_ResolveReport(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockPosts, nil, mockAudit)
 
-		err := uc.ResolveReport(context.Background(), 1, "accept", models.TargetPost, 10, 2, httptest.NewRequest("POST", "/", nil))
+		err := uc.ResolveReport(context.Background(), 1, "accept", models.TargetPost, testutil.TestPostID, testutil.TestAdminID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("ResolveReport failed: %v", err)
 		}
@@ -220,7 +220,7 @@ func TestUseCase_ResolveReport(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil, mockComments, mockAudit)
 
-		err := uc.ResolveReport(context.Background(), 1, "accept", models.TargetComment, 20, 2, httptest.NewRequest("POST", "/", nil))
+		err := uc.ResolveReport(context.Background(), 1, "accept", models.TargetComment, testutil.TestCommentID, testutil.TestAdminID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("ResolveReport failed: %v", err)
 		}

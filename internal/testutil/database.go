@@ -10,6 +10,32 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// SetupDB creates a test database with a custom schema.
+// This is useful for testing error conditions or custom table structures.
+// Note: This function does NOT return a cleanup function - caller must close the DB.
+//
+// Example usage:
+//
+//	db := SetupDB(t, testutil.UserSchema)
+//	defer db.Close()
+func SetupDB(t *testing.T, schema string) *sql.DB {
+	t.Helper()
+
+	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+
+	if _, err := db.Exec(schema); err != nil {
+		db.Close()
+		t.Fatalf("Failed to create schema: %v", err)
+	}
+
+	return db
+}
+
+//--------------------------------------------------------------------------------------|
+
 // SetupTestDB creates an in-memory SQLite database with the full schema.
 // Returns the database and a cleanup function.
 //
@@ -63,6 +89,16 @@ func SetupTestDBWithData(t *testing.T) (*sql.DB, func()) {
 		t.Fatalf("Failed to insert test user: %v", err)
 	}
 
+	// Insert test user 2
+	_, err = db.Exec(`
+		INSERT INTO users (id, email, username, password_hash, role, created_at)
+		VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+	`, TestUserID2, "user2@example.com", "user2", "hashed_password", TestRoleUser)
+	if err != nil {
+		cleanup()
+		t.Fatalf("Failed to insert test user 2: %v", err)
+	}
+
 	// Insert test admin
 	_, err = db.Exec(`
 		INSERT INTO users (id, email, username, password_hash, role, created_at)
@@ -73,20 +109,28 @@ func SetupTestDBWithData(t *testing.T) (*sql.DB, func()) {
 		t.Fatalf("Failed to insert test admin: %v", err)
 	}
 
-	// Insert test category
+	// Insert test categories
+	db.Exec(`INSERT INTO categories (id, name) VALUES (?, ?)`, TestCategoryID, "General")
+	db.Exec(`INSERT INTO categories (id, name) VALUES (?, ?)`, TestCategoryID+1, "Tech")
+
+	// Insert test post
 	_, err = db.Exec(`
-		INSERT INTO categories (id, name)
-		VALUES (?, ?)
-	`, TestCategoryID, "Test Category")
+		INSERT INTO posts (id, user_id, title, body, approved, approval_status)
+		VALUES (?, ?, ?, ?, 1, 'approved')
+	`, TestPostID, TestUserID, "Test Post", "Test Body")
 	if err != nil {
 		cleanup()
-		t.Fatalf("Failed to insert test category: %v", err)
+		t.Fatalf("Failed to insert test post: %v", err)
 	}
 
 	return db, cleanup
 }
 
 //--------------------------------------------------------------------------------------|
+
+// UserSchema is the full database schema exported for testing purposes.
+// Use this when you need to create a custom test database with SetupDB.
+const UserSchema = embeddedSchema
 
 // embeddedSchema is a fallback schema if schema.sql is not found
 const embeddedSchema = `
@@ -123,9 +167,10 @@ CREATE TABLE IF NOT EXISTS posts (
 	user_id INTEGER NOT NULL,
 	title TEXT NOT NULL,
 	body TEXT NOT NULL,
-	image_path TEXT,
-	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	image_url TEXT,
+	approval_status TEXT NOT NULL DEFAULT 'pending',
 	approved BOOLEAN NOT NULL DEFAULT 0,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -135,8 +180,10 @@ CREATE TABLE IF NOT EXISTS comments (
 	user_id INTEGER NOT NULL,
 	parent_id INTEGER,
 	body TEXT NOT NULL,
-	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	depth INTEGER NOT NULL DEFAULT 0,
+	approval_status TEXT NOT NULL DEFAULT 'pending',
 	approved BOOLEAN NOT NULL DEFAULT 0,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
 	FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
 	FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
@@ -166,8 +213,8 @@ CREATE TABLE IF NOT EXISTS notifications (
 	actor_id INTEGER NOT NULL,
 	target_type TEXT NOT NULL,
 	target_id INTEGER NOT NULL,
-	type TEXT NOT NULL,
-	read BOOLEAN NOT NULL DEFAULT 0,
+	notification_type TEXT NOT NULL,
+	is_read BOOLEAN NOT NULL DEFAULT 0,
 	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
 	FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
@@ -205,5 +252,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 	details TEXT,
 	ip_address TEXT,
 	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS moderator_requests (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER UNIQUE,
+	status TEXT DEFAULT 'pending',
+	requested_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+	FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 `

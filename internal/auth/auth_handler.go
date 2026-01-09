@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"forum/internal/models"
+	"forum/internal/validator"
 	"forum/internal/web"
 )
 
@@ -32,7 +33,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request, identity *mod
 		return err
 	}
 
-	if err := req.Validate(); err != nil {
+	if err := validator.ValidateRegister(&req); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
@@ -137,7 +138,7 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request, identity
 		return err
 	}
 
-	if err := req.Validate(); err != nil {
+	if err := validator.ValidateUpdateProfile(&req); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 

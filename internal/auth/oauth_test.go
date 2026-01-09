@@ -62,7 +62,7 @@ func TestHandler_handleOAuthLogin(t *testing.T) {
 	t.Run("Existing User by OAuth ID", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
 			GetByOAuthIDFunc: func(ctx context.Context, provider, oauthID string) (*models.User, error) {
-				return &models.User{ID: 1, Role: models.RoleUser}, nil
+				return &models.User{ID: testutil.TestUserID, Role: models.RoleUser}, nil
 			},
 			RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
 				return nil, nil
@@ -95,10 +95,10 @@ func TestHandler_handleOAuthLogin(t *testing.T) {
 				return nil, nil
 			},
 			CreateOAuthUserFunc: func(ctx context.Context, username, email, provider, oauthID string) (*models.User, error) {
-				return &models.User{ID: 2, Role: models.RoleUser}, nil
+				return &models.User{ID: testutil.TestUserID2, Role: models.RoleUser}, nil
 			},
 			RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
-				return &models.User{ID: 2, Role: models.RoleUser}, nil
+				return &models.User{ID: testutil.TestUserID2, Role: models.RoleUser}, nil
 			},
 		}
 

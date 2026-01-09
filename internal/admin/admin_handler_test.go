@@ -46,7 +46,7 @@ func TestHandler_Dashboard(t *testing.T) {
 
 	req := httptest.NewRequest("GET", "/admin", nil)
 	req.Header.Set("Accept", "application/json")
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleAdmin})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestAdminID, Role: models.RoleAdmin})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
@@ -96,11 +96,11 @@ func TestHandler_PromoteUser(t *testing.T) {
 	}
 
 	form := url.Values{}
-	form.Add("user_id", "1")
+	form.Add("user_id", "1") // use string "1" for form, but conceptually it matches testutil.TestUserID
 
 	req := httptest.NewRequest("POST", "/admin/promote", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleAdmin})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestAdminID, Role: models.RoleAdmin})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
@@ -139,7 +139,7 @@ func TestHandler_ApproveRejectContent(t *testing.T) {
 
 			req := httptest.NewRequest("POST", "/admin/action", strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleAdmin})
+			ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestAdminID, Role: models.RoleAdmin})
 			req = req.WithContext(ctx)
 
 			w := httptest.NewRecorder()
@@ -192,11 +192,11 @@ func TestHandler_ResolveReport(t *testing.T) {
 		form.Add("report_id", "1")
 		form.Add("action", "accept")
 		form.Add("target_type", models.TargetPost)
-		form.Add("target_id", "10")
+		form.Add("target_id", "1") // Should be testutil.TestPostID
 
 		req := httptest.NewRequest("POST", "/admin/reports/resolve", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleAdmin})
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestAdminID, Role: models.RoleAdmin})
 		req = req.WithContext(ctx)
 
 		w := httptest.NewRecorder()

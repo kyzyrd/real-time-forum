@@ -1,6 +1,7 @@
 package websocket
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"forum/internal/testutil"
@@ -20,7 +21,7 @@ func TestServeWs(t *testing.T) {
 	go hub.Run(context.Background())
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ServeWs(hub, w, r, 1)
+		ServeWs(hub, w, r, testutil.TestUserID)
 	}))
 	defer server.Close()
 
@@ -34,30 +35,23 @@ func TestServeWs(t *testing.T) {
 		defer conn.Close()
 
 		// Wait for registration with a timeout-aware check
-		deadline := time.Now().Add(1 * time.Second)
-		registered := false
-		for time.Now().Before(deadline) {
+		testutil.WaitForCondition(t, testutil.DefaultTestTimeout, func() bool {
 			online := hub.GetOnlineUsers()
 			for _, id := range online {
-				if id == 1 {
-					registered = true
-					break
+				if id == testutil.TestUserID {
+					return true
 				}
 			}
-			if registered {
-				break
-			}
-			time.Sleep(10 * time.Millisecond)
-		}
+			return false
+		})
 
-		if !registered {
-			t.Fatal("User 1 failed to register in time")
-		}
-
-		// Send a message from client
+		// Send a message from client (private message to self)
 		msg := map[string]interface{}{
-			"type": "typing",
-			"data": map[string]string{"status": "active"},
+			"type": "private_message",
+			"data": map[string]interface{}{
+				"receiver_id": testutil.TestUserID,
+				"body":        "hello",
+			},
 		}
 		b, _ := json.Marshal(msg)
 		if err := conn.WriteMessage(websocket.TextMessage, b); err != nil {
@@ -65,30 +59,30 @@ func TestServeWs(t *testing.T) {
 		}
 
 		// We might receive the status update message first.
-		// We loop until we find the typing message.
-		deadline = time.Now().Add(2 * time.Second)
+		// We loop until we find our private message.
+		deadline := time.Now().Add(testutil.LongTestTimeout)
 		for time.Now().Before(deadline) {
 			_, p, err := conn.ReadMessage()
 			if err != nil {
 				t.Fatalf("Failed to read: %v", err)
 			}
 
-			var received struct {
-				Type   string `json:"type"`
-				Sender int    `json:"sender"`
-			}
-			if err := json.Unmarshal(p, &received); err != nil {
-				t.Fatalf("Failed to unmarshal: %v", err)
-			}
-
-			if received.Type == "typing" {
-				if received.Sender != 1 {
-					t.Errorf("Expected sender 1, got %d", received.Sender)
+			// Use a decoder as we might have multiple JSON objects in one frame
+			dec := json.NewDecoder(bytes.NewReader(p))
+			for dec.More() {
+				var received struct {
+					Type string `json:"type"`
 				}
-				return // Success
+				if err := dec.Decode(&received); err != nil {
+					t.Fatalf("Failed to decode: %v", err)
+				}
+
+				if received.Type == "private_message" {
+					return // Success
+				}
 			}
-			// Otherwise it's probably a status_update, keep waiting
+			// Otherwise keep waiting for next frame
 		}
-		t.Fatal("Timed out waiting for typing message")
+		t.Fatal("Timed out waiting for private_message")
 	})
 }

@@ -3,32 +3,12 @@
 package validator
 
 import (
-	"errors"
+	"forum/internal/models"
 	"regexp"
 	"strings"
 )
 
 //--------------------------------------------------------------------------------------|
-
-var (
-	ErrCommentDepthExceeded = errors.New("comment depth limit exceeded")
-)
-
-var (
-	ErrInvalidCredentials  = errors.New("invalid email or password")
-	ErrInvalidEmail        = errors.New("email must be a valid format and less than 255 characters")
-	ErrUserAlreadyExists   = errors.New("email or username already exists")
-	ErrUsernameLength      = errors.New("username must be between 3 and 16 characters")
-	ErrUsernameFormat      = errors.New("username can only contain letters, numbers, hyphens, and underscores")
-	ErrPasswordLength      = errors.New("password must be between 8 and 128 characters")
-	ErrPasswordComplexity  = errors.New("password must contain at least one uppercase, one lowercase, one number, and one symbol")
-	ErrInvalidCategoryName = errors.New("category name must be 1-50 characters")
-	ErrInvalidPostTitle    = errors.New("post title must be 1-200 characters")
-	ErrInvalidPostBody     = errors.New("post body must be 1-3000 characters")
-	ErrInvalidCommentBody  = errors.New("comment body must be 1-1250 characters")
-	ErrImageTooBig         = errors.New("image is too big")
-	ErrInvalidImageFormat  = errors.New("invalid image format")
-)
 
 var (
 	reEmail    = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,63}$`)
@@ -47,10 +27,10 @@ var (
 func ValidateEmail(email string) error {
 	trimmedEmail := strings.TrimSpace(email)
 	if len([]rune(trimmedEmail)) > 254 {
-		return ErrInvalidEmail
+		return models.ErrInvalidEmail
 	}
 	if !reEmail.MatchString(trimmedEmail) {
-		return ErrInvalidEmail
+		return models.ErrInvalidEmail
 	}
 	return nil
 }
@@ -60,10 +40,10 @@ func ValidateEmail(email string) error {
 func ValidateUsername(username string) error {
 	trimmedUsername := strings.TrimSpace(username)
 	if len([]rune(trimmedUsername)) < 3 || len([]rune(trimmedUsername)) > 16 {
-		return ErrUsernameLength
+		return models.ErrUsernameLength
 	}
 	if !reUsername.MatchString(trimmedUsername) {
-		return ErrUsernameFormat
+		return models.ErrUsernameFormat
 	}
 	return nil
 }
@@ -78,19 +58,19 @@ func ValidatePassword(password string) error {
 
 	if len(passwordRunes) < minLen ||
 		len(passwordRunes) > maxLen {
-		return ErrPasswordLength
+		return models.ErrPasswordLength
 	}
 	if !rePasswordHasLower.MatchString(password) {
-		return ErrPasswordComplexity
+		return models.ErrPasswordComplexity
 	}
 	if !rePasswordHasUpper.MatchString(password) {
-		return ErrPasswordComplexity
+		return models.ErrPasswordComplexity
 	}
 	if !rePasswordHasDigit.MatchString(password) {
-		return ErrPasswordComplexity
+		return models.ErrPasswordComplexity
 	}
 	if !rePasswordHasSymbol.MatchString(password) {
-		return ErrPasswordComplexity
+		return models.ErrPasswordComplexity
 	}
 	return nil
 }
@@ -100,7 +80,7 @@ func ValidatePassword(password string) error {
 func ValidateCategoryName(name string) error {
 	trimmedCatName := strings.TrimSpace(name)
 	if len([]rune(trimmedCatName)) < 1 || len([]rune(trimmedCatName)) > 50 {
-		return ErrInvalidCategoryName
+		return models.ErrInvalidCategoryName
 	}
 	return nil
 }
@@ -110,7 +90,7 @@ func ValidateCategoryName(name string) error {
 func ValidatePostTitle(title string) error {
 	trimmedTitle := strings.TrimSpace(title)
 	if len([]rune(trimmedTitle)) < 1 || len([]rune(trimmedTitle)) > 200 {
-		return ErrInvalidPostTitle
+		return models.ErrInvalidPostTitle
 	}
 	return nil
 }
@@ -120,7 +100,7 @@ func ValidatePostTitle(title string) error {
 func ValidatePostBody(body string) error {
 	trimmedBody := strings.TrimSpace(body)
 	if len([]rune(trimmedBody)) < 1 || len([]rune(trimmedBody)) > 3000 {
-		return ErrInvalidPostBody
+		return models.ErrInvalidPostBody
 	}
 	return nil
 }
@@ -130,7 +110,48 @@ func ValidatePostBody(body string) error {
 func ValidateCommentBody(body string) error {
 	trimmedBody := strings.TrimSpace(body)
 	if len([]rune(trimmedBody)) < 1 || len([]rune(trimmedBody)) > 1250 {
-		return ErrInvalidCommentBody
+		return models.ErrInvalidCommentBody
 	}
 	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func ValidateRegister(r *models.RegisterRequest) error {
+	if err := ValidateEmail(r.Email); err != nil {
+		return err
+	}
+	if err := ValidateUsername(r.Username); err != nil {
+		return err
+	}
+	if err := ValidatePassword(r.Password); err != nil {
+		return err
+	}
+	return nil
+}
+
+func ValidateUpdateProfile(r *models.UpdateProfileRequest) error {
+	if err := ValidateEmail(r.Email); err != nil {
+		return err
+	}
+	if r.Password != "" {
+		if err := ValidatePassword(r.Password); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func ValidatePost(p *models.Post) error {
+	if err := ValidatePostTitle(p.Title); err != nil {
+		return err
+	}
+	if err := ValidatePostBody(p.Body); err != nil {
+		return err
+	}
+	return nil
+}
+
+func ValidateComment(c *models.Comment) error {
+	return ValidateCommentBody(c.Body)
 }

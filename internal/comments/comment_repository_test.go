@@ -2,8 +2,8 @@ package comments
 
 import (
 	"context"
-	"database/sql"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"strings"
 	"testing"
 
@@ -12,79 +12,14 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-func setupTestDB(t *testing.T) *sql.DB {
-	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
-	if err != nil {
-		t.Fatalf("Failed to open in-memory db: %v", err)
-	}
-
-	schema := `
-	CREATE TABLE users (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		email TEXT NOT NULL UNIQUE,
-		username TEXT NOT NULL UNIQUE,
-		password_hash TEXT,
-		google_id TEXT UNIQUE,
-		github_id TEXT UNIQUE,
-		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		role TEXT NOT NULL DEFAULT 'user'
-	);
-
-	CREATE TABLE posts (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER NOT NULL,
-		title TEXT NOT NULL,
-		body TEXT NOT NULL,
-		image_url TEXT,
-		approval_status TEXT NOT NULL DEFAULT 'pending',
-		approved BOOLEAN NOT NULL DEFAULT 0,
-		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-	);
-
-	CREATE TABLE comments (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER NOT NULL,
-		post_id INTEGER NOT NULL,
-		parent_id INTEGER,
-		body TEXT NOT NULL,
-		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-		depth INTEGER NOT NULL DEFAULT 0,
-		approval_status TEXT NOT NULL DEFAULT 'pending',
-		approved BOOLEAN NOT NULL DEFAULT 0,
-		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-		FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-		FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
-	);
-	`
-	_, err = db.Exec(schema)
-	if err != nil {
-		t.Fatalf("Failed to create schema: %v", err)
-	}
-
-	// Insert test data
-	_, err = db.Exec("INSERT INTO users (id, email, username) VALUES (1, 'user@example.com', 'user1')")
-	if err != nil {
-		t.Fatalf("Failed to insert test user: %v", err)
-	}
-	_, err = db.Exec("INSERT INTO posts (id, user_id, title, body, approved) VALUES (1, 1, 'Post 1', 'Body 1', 1)")
-	if err != nil {
-		t.Fatalf("Failed to insert test post: %v", err)
-	}
-
-	return db
-}
-
-//--------------------------------------------------------------------------------------|
-
 func TestCommentRepository(t *testing.T) {
-	db := setupTestDB(t)
-	defer db.Close()
+	db, cleanup := testutil.SetupTestDBWithData(t)
+	defer cleanup()
 
 	repo := NewRepository(db)
 	ctx := context.Background()
-	userID := 1
-	postID := 1
+	userID := testutil.TestUserID
+	postID := testutil.TestPostID
 
 	t.Run("Create and Get Comment", func(t *testing.T) {
 		body := "This is a comment"
@@ -92,7 +27,7 @@ func TestCommentRepository(t *testing.T) {
 		// Test CreateComment
 		err := repo.CreateComment(ctx, userID, postID, true, body, nil)
 		if err != nil {
-			t.Fatalf("CreateComment() error = %v", err)
+			t.Errorf("CreateComment() error = %v", err)
 		}
 
 		// Test GetPendingComments (should be empty because we passed isPrivileged=true)
@@ -101,30 +36,42 @@ func TestCommentRepository(t *testing.T) {
 			t.Errorf("GetPendingComments() count = %d, want 0", len(pending))
 		}
 
-		// Since we don't have a GetComments method in the interface (it's in posts repo),s
-		// we use GetComment by ID. We assume ID 1 for now.
-		c, err := repo.GetComment(ctx, 1)
-		if err != nil {
-			t.Fatalf("GetComment() error = %v", err)
+		// Get the comment we just created
+		var commentID int
+		db.QueryRow("SELECT id FROM comments WHERE body = ?", body).Scan(&commentID)
+		if commentID == 0 {
+			t.Fatal("Comment not found in database")
 		}
-		if c.Body != body {
+
+		c, err := repo.GetComment(ctx, commentID)
+		if err != nil {
+			t.Errorf("GetComment() error = %v", err)
+		}
+		if c != nil && c.Body != body {
 			t.Errorf("GetComment() body = %s, want %s", c.Body, body)
 		}
 	})
 
 	t.Run("Nested Comments", func(t *testing.T) {
-		parentID := 1
+		var parentID int
+		db.QueryRow("SELECT id FROM comments LIMIT 1").Scan(&parentID)
+		if parentID == 0 {
+			t.Fatal("Parent comment not found")
+		}
 		body := "This is a nested comment"
 
 		// Test CreateComment (nested)
 		err := repo.CreateComment(ctx, userID, postID, true, body, &parentID)
 		if err != nil {
-			t.Fatalf("CreateComment(nested) error = %v", err)
+			t.Errorf("CreateComment(nested) error = %v", err)
 		}
 
-		c, _ := repo.GetComment(ctx, 2)
-		if c.ParentID == nil || *c.ParentID != 1 || c.Depth != 1 {
-			t.Errorf("Nested comment: ParentID = %v, Depth = %d; want ParentID 1, Depth 1", c.ParentID, c.Depth)
+		var nestedID int
+		db.QueryRow("SELECT id FROM comments WHERE body = ?", body).Scan(&nestedID)
+
+		c, _ := repo.GetComment(ctx, nestedID)
+		if c == nil || c.ParentID == nil || *c.ParentID != parentID || c.Depth != 1 {
+			t.Errorf("Nested comment: ParentID = %v, Depth = %d; want ParentID %d, Depth 1", c.ParentID, c.Depth, parentID)
 		}
 	})
 
@@ -155,16 +102,18 @@ func TestCommentRepository(t *testing.T) {
 	})
 
 	t.Run("Delete Comment", func(t *testing.T) {
-		// We have comments 1, 2, 3 now. Let's delete 3.
-		postIDFromDelete, err := repo.DeleteComment(ctx, 3)
+		var commentID int
+		db.QueryRow("SELECT id FROM comments WHERE body = 'This is a nested comment'").Scan(&commentID)
+
+		postIDFromDelete, err := repo.DeleteComment(ctx, commentID)
 		if err != nil {
-			t.Fatalf("DeleteComment() error = %v", err)
+			t.Errorf("DeleteComment() error = %v", err)
 		}
 		if postIDFromDelete != postID {
 			t.Errorf("DeleteComment() postID = %d, want %d", postIDFromDelete, postID)
 		}
 
-		_, err = repo.GetComment(ctx, 3)
+		_, err = repo.GetComment(ctx, commentID)
 		if err == nil {
 			t.Error("GetComment() should return error for deleted comment")
 		}
@@ -198,21 +147,21 @@ func TestCommentRepository(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestCommentRepository_Errors(t *testing.T) {
-	db := setupTestDB(t)
-	defer db.Close()
+	db, cleanup := testutil.SetupTestDBWithData(t)
+	defer cleanup()
 	repo := NewRepository(db)
 	ctx := context.Background()
 
 	t.Run("Parent Not Found", func(t *testing.T) {
 		pID := 999
-		err := repo.CreateComment(ctx, 1, 1, false, "Test", &pID)
+		err := repo.CreateComment(ctx, testutil.TestUserID, testutil.TestPostID, false, "Test", &pID)
 		if err != models.ErrParentCommentNotFound {
 			t.Errorf("Expected ErrParentCommentNotFound, got %v", err)
 		}
 	})
 
 	t.Run("Foreign Key Post Not Found", func(t *testing.T) {
-		err := repo.CreateComment(ctx, 1, 999, false, "Test", nil)
+		err := repo.CreateComment(ctx, testutil.TestUserID, 999, false, "Test", nil)
 		if err == nil || !IsForeignKeyError(err) {
 			t.Errorf("Expected foreign key error, got %v", err)
 		}

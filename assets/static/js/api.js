@@ -1,4 +1,15 @@
 export const API = {
+    /**
+     * Makes an HTTP request to the API.
+     * @param {string} url - The URL to request
+     * @param {Object} [options={}] - Request options
+     * @param {Object} [options.params] - Query parameters or body parameters
+     * @param {string} [options.method='GET'] - HTTP method
+     * @param {Object} [options.headers={}] - Additional headers
+     * @param {string|FormData} [options.body] - Request body
+     * @returns {Promise<Object>} The JSON response
+     * @throws {Error} If the request fails
+     */
     async request(url, options = {}) {
         const { params, method = 'GET', headers = {}, body } = options;
         const isGet = ['GET', 'HEAD'].includes(method.toUpperCase());
@@ -56,6 +67,10 @@ export const API = {
         return data;
     },
 
+    /**
+     * Get the current authenticated user.
+     * @returns {Promise<{id: number, username: string, email: string, role: string}>}
+     */
     getMe() {
         return this.request('/api/me');
     },
@@ -78,6 +93,15 @@ export const API = {
         return this.request('/logout', { method: 'POST' });
     },
 
+    /**
+     * Fetches posts with optional filters.
+     * @param {Object} [params={}] - Query parameters
+     * @param {string} [params.filter] - Filter type (all, created, liked)
+     * @param {number|number[]} [params.category] - Category ID(s) to filter by
+     * @param {number} [params.limit] - Maximum number of posts to return
+     * @param {number} [params.offset] - Offset for pagination
+     * @returns {Promise<{posts: Array, categories: Array}>}
+     */
     getPosts(params = {}) {
         return this.request('/posts', { params });
     },
@@ -97,6 +121,15 @@ export const API = {
         });
     },
 
+    /**
+     * Creates a new post.
+     * @param {Object|FormData} formData - Post data (can be plain object or FormData for file uploads)
+     * @param {string} formData.title - Post title
+     * @param {string} formData.body - Post content
+     * @param {number[]} formData.category_ids - Category IDs
+     * @param {File} [formData.image] - Optional image file (when using FormData)
+     * @returns {Promise<{post: Object}>}
+     */
     createPost(formData) {
         // formData can be plain object or FormData instance
         const isFormData = formData instanceof FormData;
@@ -140,6 +173,13 @@ export const API = {
         });
     },
 
+    /**
+     * Vote on a post or comment.
+     * @param {number|string} targetId - ID of the post or comment
+     * @param {string} targetType - Type of target ('post' or 'comment')
+     * @param {number} value - Vote value (1 for upvote, -1 for downvote, 0 to remove vote)
+     * @returns {Promise<Object>}
+     */
     vote(targetId, targetType, value) {
         return this.request('/likes', {
             method: 'POST',
@@ -199,6 +239,14 @@ export const API = {
         });
     },
 
+    /**
+     * Report inappropriate content.
+     * @param {number|string} targetId - ID of the content to report
+     * @param {string} targetType - Type of content ('post' or 'comment')
+     * @param {string} reason - Reason for reporting (irrelevant, obscene, illegal, insulting)
+     * @param {string} [description=''] - Additional details
+     * @returns {Promise<Object>}
+     */
     async reportContent(targetId, targetType, reason, description) {
         return this.request('/report', {
             method: 'POST',

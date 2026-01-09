@@ -18,7 +18,7 @@ func TestHandler_List(t *testing.T) {
 
 	mockRepo := &testutil.MockCategoriesRepo{
 		GetCategoriesFunc: func(ctx context.Context) ([]models.Category, error) {
-			return []models.Category{{ID: 1, Name: "General"}}, nil
+			return []models.Category{{ID: testutil.TestCategoryID, Name: "General"}}, nil
 		},
 	}
 
@@ -46,7 +46,7 @@ func TestHandler_Create(t *testing.T) {
 			if name == "Duplicate" {
 				return nil, models.ErrUniqueConstraint
 			}
-			return &models.Category{ID: 1, Name: name}, nil
+			return &models.Category{ID: testutil.TestCategoryID, Name: name}, nil
 		},
 	}
 

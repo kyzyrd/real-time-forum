@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"forum/internal/models"
+	"forum/internal/testutil"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -22,12 +23,12 @@ func TestRequireRole(t *testing.T) {
 		userID       int
 		wantStatus   int
 	}{
-		{"Admin accessing Admin only", []string{models.RoleAdmin}, models.RoleAdmin, 1, http.StatusOK},
-		{"User accessing Admin only", []string{models.RoleAdmin}, models.RoleUser, 1, http.StatusForbidden},
+		{"Admin accessing Admin only", []string{models.RoleAdmin}, models.RoleAdmin, testutil.TestAdminID, http.StatusOK},
+		{"User accessing Admin only", []string{models.RoleAdmin}, models.RoleUser, testutil.TestUserID, http.StatusForbidden},
 		{"Guest accessing Admin only", []string{models.RoleAdmin}, models.RoleUser, 0, http.StatusUnauthorized},
-		{"Moderator accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleModerator, 1, http.StatusOK},
-		{"Admin accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleAdmin, 1, http.StatusOK},
-		{"User accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleUser, 1, http.StatusForbidden},
+		{"Moderator accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleModerator, testutil.TestUserID, http.StatusOK},
+		{"Admin accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleAdmin, testutil.TestAdminID, http.StatusOK},
+		{"User accessing Moderator/Admin", []string{models.RoleModerator, models.RoleAdmin}, models.RoleUser, testutil.TestUserID, http.StatusForbidden},
 	}
 
 	for _, tt := range tests {
@@ -53,7 +54,7 @@ func TestRequireModerator(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	identity := &models.UserIdentity{ID: 1, Role: models.RoleModerator}
+	identity := &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleModerator}
 	ctx := context.WithValue(context.Background(), models.UserKey, identity)
 	r := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)
 	w := httptest.NewRecorder()
@@ -72,7 +73,7 @@ func TestRequireAdmin(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	identity := &models.UserIdentity{ID: 1, Role: models.RoleAdmin}
+	identity := &models.UserIdentity{ID: testutil.TestAdminID, Role: models.RoleAdmin}
 	ctx := context.WithValue(context.Background(), models.UserKey, identity)
 	r := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)
 	w := httptest.NewRecorder()

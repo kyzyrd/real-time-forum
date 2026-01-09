@@ -2,12 +2,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { BaseView } from '../views/BaseView.js';
 import { TestUtils } from './TestUtils.js';
 import { API } from '../api.js';
+import { ReportModal } from '../components/ReportModal.js';
 
 vi.mock('../api.js', () => ({
     API: {
         vote: vi.fn(),
         deletePost: vi.fn(),
         reportContent: vi.fn()
+    }
+}));
+
+vi.mock('../components/ReportModal.js', () => ({
+    ReportModal: {
+        show: vi.fn()
     }
 }));
 
@@ -63,17 +70,21 @@ describe('BaseView.js', () => {
         expect(API.deletePost).toHaveBeenCalledWith("10");
     });
 
-    it('bindReportEvents handles prompts and API call', async () => {
+    it('bindReportEvents handles ReportModal and API call', async () => {
         container.innerHTML = '<button id="rep" data-id="20" data-type="post">Report</button>';
-        vi.stubGlobal('prompt', vi.fn()
-            .mockReturnValueOnce('irrelevant')
-            .mockReturnValueOnce('extra info'));
+
+        // Mock ReportModal.show to return reason and description
+        ReportModal.show.mockResolvedValue({
+            reason: 'irrelevant',
+            description: 'extra info'
+        });
 
         BaseView.bindReportEvents(container, '#rep');
 
         const repBtn = container.querySelector('#rep');
         await repBtn.click();
 
+        expect(ReportModal.show).toHaveBeenCalledWith("20", "post");
         expect(API.reportContent).toHaveBeenCalledWith("20", "post", "irrelevant", "extra info");
     });
 });

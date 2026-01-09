@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"forum/internal/models"
-	"forum/internal/validator"
 	"log"
 	"strings"
 )
@@ -46,7 +45,7 @@ func (r *sqlRepository) CreateComment(ctx context.Context, userID, postID int, i
 			return fmt.Errorf("database query error: %w", err)
 		}
 		if depth >= models.MaxCommentDepth {
-			return validator.ErrCommentDepthExceeded
+			return models.ErrCommentDepthExceeded
 		}
 		depth++
 	}

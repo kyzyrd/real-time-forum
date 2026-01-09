@@ -27,7 +27,7 @@ func TestHandler_GetPosts(t *testing.T) {
 	}
 	mockCats := &testutil.MockCategoriesRepo{}
 
-	uc := NewUseCase(mockPosts, mockCats, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(nil))
+	uc := NewUseCase(mockPosts, mockCats, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(nil), &testutil.MockStorage{})
 	h := &Handler{
 		UseCase: uc,
 	}
@@ -59,7 +59,7 @@ func TestHandler_GetPost(t *testing.T) {
 	}
 
 	h := &Handler{
-		UseCase: NewUseCase(mockPosts, nil, nil, nil),
+		UseCase: NewUseCase(mockPosts, nil, nil, nil, &testutil.MockStorage{}),
 	}
 
 	t.Run("Existing Post", func(t *testing.T) {
@@ -102,7 +102,7 @@ func TestHandler_Like(t *testing.T) {
 	}
 
 	h := &Handler{
-		UseCase: NewUseCase(mockPosts, nil, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(nil)),
+		UseCase: NewUseCase(mockPosts, nil, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(nil), &testutil.MockStorage{}),
 	}
 
 	form := url.Values{}
@@ -135,7 +135,7 @@ func TestHandler_CreatePost(t *testing.T) {
 	}
 
 	h := &Handler{
-		UseCase: NewUseCase(&testutil.MockPostsRepo{}, mockCats, nil, audit.NewService(nil)),
+		UseCase: NewUseCase(&testutil.MockPostsRepo{}, mockCats, nil, audit.NewService(nil), &testutil.MockStorage{}),
 	}
 
 	t.Run("GET Fallback to SPA", func(t *testing.T) {
@@ -215,7 +215,7 @@ func TestHandler_EditPost(t *testing.T) {
 	}
 
 	h := &Handler{
-		UseCase: NewUseCase(mockPosts, mockCats, nil, audit.NewService(nil)),
+		UseCase: NewUseCase(mockPosts, mockCats, nil, audit.NewService(nil), &testutil.MockStorage{}),
 	}
 
 	t.Run("GET Edit Fallback", func(t *testing.T) {
@@ -302,7 +302,7 @@ func TestHandler_DeletePost(t *testing.T) {
 	}
 
 	h := &Handler{
-		UseCase: NewUseCase(mockPosts, nil, nil, nil),
+		UseCase: NewUseCase(mockPosts, nil, nil, nil, &testutil.MockStorage{}),
 	}
 
 	t.Run("Delete Success", func(t *testing.T) {
@@ -363,7 +363,7 @@ func TestHandler_DeletePost(t *testing.T) {
 
 func TestHandler_HandleImageUpload(t *testing.T) {
 	h := &Handler{
-		UseCase: NewUseCase(nil, nil, nil, audit.NewService(nil)),
+		UseCase: NewUseCase(nil, nil, nil, audit.NewService(nil), &testutil.MockStorage{}),
 	}
 
 	t.Run("Valid Image", func(t *testing.T) {
@@ -390,7 +390,7 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 		},
 	}
 	h := &Handler{
-		UseCase: NewUseCase(mockPosts, nil, nil, audit.NewService(nil)),
+		UseCase: NewUseCase(mockPosts, nil, nil, audit.NewService(nil), &testutil.MockStorage{}),
 	}
 
 	t.Run("Edit Non-existent Post", func(t *testing.T) {
@@ -414,7 +414,7 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/edit/1", nil)
 		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
 		req = req.WithContext(ctx)
-		h.UseCase = NewUseCase(mockPosts, nil, nil, audit.NewService(nil))
+		h.UseCase = NewUseCase(mockPosts, nil, nil, audit.NewService(nil), &testutil.MockStorage{})
 
 		w := httptest.NewRecorder()
 		wrapped := web.NewAppHandler(h.EditPost)
@@ -430,7 +430,7 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 			return &models.Post{ID: postID, UserID: 1, Approved: true, Categories: []models.Category{{ID: 1}}}, nil
 		}
 		mockCats := &testutil.MockCategoriesRepo{}
-		h.UseCase = NewUseCase(mockPosts, mockCats, nil, audit.NewService(nil))
+		h.UseCase = NewUseCase(mockPosts, mockCats, nil, audit.NewService(nil), &testutil.MockStorage{})
 
 		req := httptest.NewRequest("GET", "/posts/edit/1", nil)
 		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
@@ -458,7 +458,7 @@ func TestHandler_GetPosts_Filters(t *testing.T) {
 		},
 	}
 	mockCats := &testutil.MockCategoriesRepo{}
-	h := &Handler{UseCase: NewUseCase(mockPosts, mockCats, nil, nil)}
+	h := &Handler{UseCase: NewUseCase(mockPosts, mockCats, nil, nil, &testutil.MockStorage{})}
 
 	t.Run("Category Filter", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts?categories=1&categories=2&category=3", nil)

@@ -29,12 +29,14 @@ const (
 	LongTestTimeout    = 5 * time.Second
 
 	// Test IDs - use these for consistency
-	TestUserID     = 1
-	TestUserID2    = 2
-	TestAdminID    = 100
-	TestPostID     = 1
-	TestCommentID  = 1
-	TestCategoryID = 1
+	TestUserID        = 1
+	TestUserID2       = 2
+	TestAdminID       = 100
+	TestPostID        = 1
+	TestCommentID     = 1
+	TestCategoryID    = 1
+	TestCategoryName  = "General"
+	TestCategoryName2 = "Tech"
 
 	// Test roles
 	TestRoleUser      = "user"

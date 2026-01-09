@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"forum/internal/models"
+	"forum/internal/validator"
 	"forum/internal/web"
 )
 
@@ -42,7 +43,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *model
 		Body: body,
 	}
 
-	if err := c.Validate(); err != nil {
+	if err := validator.ValidateComment(c); err != nil {
 		return err
 	}
 

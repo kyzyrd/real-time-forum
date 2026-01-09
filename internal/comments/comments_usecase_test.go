@@ -25,7 +25,7 @@ func TestUseCase_CreateComment(t *testing.T) {
 		}
 		mockPosts := &testutil.MockPostsRepo{
 			GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
-				return &models.Post{ID: 1, UserID: 2}, nil
+				return &models.Post{ID: testutil.TestPostID, UserID: testutil.TestUserID2}, nil
 			},
 		}
 		mockNotif := &testutil.MockNotificationsRepo{}
@@ -33,7 +33,7 @@ func TestUseCase_CreateComment(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockPosts, notifications.NewService(mockNotif, nil), audit.NewService(mockAudit))
 
-		err := uc.CreateComment(context.Background(), 1, 1, models.RoleUser, "Test comment", nil, httptest.NewRequest("POST", "/", nil))
+		err := uc.CreateComment(context.Background(), testutil.TestUserID, testutil.TestPostID, models.RoleUser, "Test comment", nil, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("CreateComment failed: %v", err)
 		}
@@ -56,7 +56,7 @@ func TestUseCase_CreateComment(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockPosts, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(&testutil.MockAuditRepo{}))
 
-		err := uc.CreateComment(context.Background(), 1, 1, models.RoleModerator, "Test comment", nil, httptest.NewRequest("POST", "/", nil))
+		err := uc.CreateComment(context.Background(), testutil.TestUserID, testutil.TestPostID, models.RoleModerator, "Test comment", nil, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("CreateComment failed: %v", err)
 		}
@@ -71,7 +71,7 @@ func TestUseCase_CreateComment(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil, nil, nil)
 
-		err := uc.CreateComment(context.Background(), 1, 1, models.RoleUser, "Test comment", nil, nil)
+		err := uc.CreateComment(context.Background(), testutil.TestUserID, testutil.TestPostID, models.RoleUser, "Test comment", nil, nil)
 		if err == nil {
 			t.Error("Expected error, got nil")
 		}
@@ -84,16 +84,16 @@ func TestUseCase_DeleteComment(t *testing.T) {
 	t.Run("Success - Owner", func(t *testing.T) {
 		mockRepo := &testutil.MockCommentsRepo{
 			GetCommentFunc: func(ctx context.Context, id int) (*models.Comment, error) {
-				return &models.Comment{ID: 1, UserID: 1}, nil
+				return &models.Comment{ID: testutil.TestCommentID, UserID: testutil.TestUserID}, nil
 			},
 			DeleteCommentFunc: func(ctx context.Context, id int) (int, error) {
-				return 1, nil
+				return testutil.TestPostID, nil
 			},
 		}
 
 		uc := NewUseCase(mockRepo, nil, nil, audit.NewService(&testutil.MockAuditRepo{}))
 
-		err := uc.DeleteComment(context.Background(), 1, 1, models.RoleUser, "testuser", httptest.NewRequest("DELETE", "/", nil))
+		err := uc.DeleteComment(context.Background(), testutil.TestCommentID, testutil.TestUserID, models.RoleUser, testutil.ValidTestUsername, httptest.NewRequest("DELETE", "/", nil))
 		if err != nil {
 			t.Errorf("DeleteComment failed: %v", err)
 		}
@@ -102,16 +102,16 @@ func TestUseCase_DeleteComment(t *testing.T) {
 	t.Run("Success - Admin", func(t *testing.T) {
 		mockRepo := &testutil.MockCommentsRepo{
 			GetCommentFunc: func(ctx context.Context, id int) (*models.Comment, error) {
-				return &models.Comment{ID: 1, UserID: 2}, nil // Different user
+				return &models.Comment{ID: testutil.TestCommentID, UserID: testutil.TestUserID2}, nil
 			},
 			DeleteCommentFunc: func(ctx context.Context, id int) (int, error) {
-				return 1, nil
+				return testutil.TestPostID, nil
 			},
 		}
 
 		uc := NewUseCase(mockRepo, nil, nil, audit.NewService(&testutil.MockAuditRepo{}))
 
-		err := uc.DeleteComment(context.Background(), 1, 1, models.RoleAdmin, "admin", httptest.NewRequest("DELETE", "/", nil))
+		err := uc.DeleteComment(context.Background(), testutil.TestCommentID, testutil.TestAdminID, models.RoleAdmin, "admin", httptest.NewRequest("DELETE", "/", nil))
 		if err != nil {
 			t.Errorf("DeleteComment failed: %v", err)
 		}
@@ -120,13 +120,13 @@ func TestUseCase_DeleteComment(t *testing.T) {
 	t.Run("Forbidden - Not Owner", func(t *testing.T) {
 		mockRepo := &testutil.MockCommentsRepo{
 			GetCommentFunc: func(ctx context.Context, id int) (*models.Comment, error) {
-				return &models.Comment{ID: 1, UserID: 2}, nil
+				return &models.Comment{ID: testutil.TestCommentID, UserID: testutil.TestUserID2}, nil
 			},
 		}
 
 		uc := NewUseCase(mockRepo, nil, nil, nil)
 
-		err := uc.DeleteComment(context.Background(), 1, 1, models.RoleUser, "testuser", nil)
+		err := uc.DeleteComment(context.Background(), testutil.TestCommentID, testutil.TestUserID, models.RoleUser, testutil.ValidTestUsername, nil)
 		if err == nil {
 			t.Error("Expected forbidden error, got nil")
 		}

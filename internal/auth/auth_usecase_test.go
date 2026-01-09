@@ -21,7 +21,7 @@ func TestUseCase_Register(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
 			RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
-				return &models.User{ID: 1, Email: email, Username: username}, nil
+				return &models.User{ID: testutil.TestUserID, Email: email, Username: username}, nil
 			},
 		}
 		db, _ := sql.Open("sqlite3", ":memory:")
@@ -32,7 +32,7 @@ func TestUseCase_Register(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockSessions, mockAudit)
 
-		user, sessionID, expiresAt, err := uc.Register(context.Background(), "test@example.com", "testuser", "password123", 25, "male", "Test", "User", httptest.NewRequest("POST", "/", nil))
+		user, sessionID, expiresAt, err := uc.Register(context.Background(), testutil.ValidTestEmail, testutil.ValidTestUsername, testutil.ValidTestPassword, 25, "male", "Test", "User", httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("Register failed: %v", err)
 		}
@@ -56,7 +56,7 @@ func TestUseCase_Register(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil, nil)
 
-		_, _, _, err := uc.Register(context.Background(), "test@example.com", "testuser", "password123", 25, "male", "Test", "User", nil)
+		_, _, _, err := uc.Register(context.Background(), testutil.ValidTestEmail, testutil.ValidTestUsername, testutil.ValidTestPassword, 25, "male", "Test", "User", nil)
 		if err == nil {
 			t.Error("Expected error, got nil")
 		}
@@ -69,7 +69,7 @@ func TestUseCase_Login(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
 			LoginFunc: func(ctx context.Context, email, password string) (*models.User, error) {
-				return &models.User{ID: 1, Email: email}, nil
+				return &models.User{ID: testutil.TestUserID, Email: email}, nil
 			},
 		}
 		db, _ := sql.Open("sqlite3", ":memory:")
@@ -80,7 +80,7 @@ func TestUseCase_Login(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockSessions, mockAudit)
 
-		user, sessionID, expiresAt, err := uc.Login(context.Background(), "test@example.com", "password123", httptest.NewRequest("POST", "/", nil))
+		user, sessionID, expiresAt, err := uc.Login(context.Background(), testutil.ValidTestEmail, testutil.ValidTestPassword, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("Login failed: %v", err)
 		}
@@ -105,7 +105,7 @@ func TestUseCase_Login(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, nil, mockAudit)
 
-		_, _, _, err := uc.Login(context.Background(), "test@example.com", "wrongpassword", httptest.NewRequest("POST", "/", nil))
+		_, _, _, err := uc.Login(context.Background(), testutil.ValidTestEmail, "wrongpassword", httptest.NewRequest("POST", "/", nil))
 		if err == nil {
 			t.Error("Expected error, got nil")
 		}
@@ -123,11 +123,11 @@ func TestUseCase_Logout(t *testing.T) {
 		mockAudit := audit.NewService(&testutil.MockAuditRepo{})
 
 		// Create a session first
-		session, _ := mockSessions.CreateSession(context.Background(), 1)
+		session, _ := mockSessions.CreateSession(context.Background(), testutil.TestUserID)
 
 		uc := NewUseCase(nil, mockSessions, mockAudit)
 
-		err := uc.Logout(context.Background(), session.ID, 1, httptest.NewRequest("POST", "/", nil))
+		err := uc.Logout(context.Background(), session.ID, testutil.TestUserID, httptest.NewRequest("POST", "/", nil))
 		if err != nil {
 			t.Errorf("Logout failed: %v", err)
 		}
@@ -148,7 +148,7 @@ func TestUseCase_UpdateProfile(t *testing.T) {
 		uc := NewUseCase(mockRepo, nil, mockAudit)
 
 		req := &models.UpdateProfileRequest{Email: "newemail@example.com"}
-		user, err := uc.UpdateProfile(context.Background(), 1, req, httptest.NewRequest("PUT", "/", nil))
+		user, err := uc.UpdateProfile(context.Background(), testutil.TestUserID, req, httptest.NewRequest("PUT", "/", nil))
 		if err != nil {
 			t.Errorf("UpdateProfile failed: %v", err)
 		}
@@ -167,7 +167,7 @@ func TestUseCase_UpdateProfile(t *testing.T) {
 		uc := NewUseCase(mockRepo, nil, nil)
 
 		req := &models.UpdateProfileRequest{Email: "taken@example.com"}
-		_, err := uc.UpdateProfile(context.Background(), 1, req, nil)
+		_, err := uc.UpdateProfile(context.Background(), testutil.TestUserID, req, nil)
 		if err == nil {
 			t.Error("Expected error, got nil")
 		}
@@ -180,7 +180,7 @@ func TestUseCase_HandleOAuthLogin(t *testing.T) {
 	t.Run("Existing User by OAuth ID", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
 			GetByOAuthIDFunc: func(ctx context.Context, provider, oauthID string) (*models.User, error) {
-				return &models.User{ID: 1, Email: "test@example.com"}, nil
+				return &models.User{ID: testutil.TestUserID, Email: testutil.ValidTestEmail}, nil
 			},
 		}
 		db, _ := sql.Open("sqlite3", ":memory:")
@@ -190,7 +190,7 @@ func TestUseCase_HandleOAuthLogin(t *testing.T) {
 
 		uc := NewUseCase(mockRepo, mockSessions, nil)
 
-		user, sessionID, expiresAt, err := uc.HandleOAuthLogin(context.Background(), "google", "oauth123", "test@example.com", "Test User", "testuser")
+		user, sessionID, expiresAt, err := uc.HandleOAuthLogin(context.Background(), "google", "oauth123", testutil.ValidTestEmail, "Test User", testutil.ValidTestUsername)
 		if err != nil {
 			t.Errorf("HandleOAuthLogin failed: %v", err)
 		}
@@ -214,7 +214,7 @@ func TestUseCase_HandleOAuthLogin(t *testing.T) {
 				return nil, nil
 			},
 			CreateOAuthUserFunc: func(ctx context.Context, username, email, provider, oauthID string) (*models.User, error) {
-				return &models.User{ID: 2, Email: email, Username: username}, nil
+				return &models.User{ID: testutil.TestUserID2, Email: email, Username: username}, nil
 			},
 		}
 		db, _ := sql.Open("sqlite3", ":memory:")
@@ -228,7 +228,7 @@ func TestUseCase_HandleOAuthLogin(t *testing.T) {
 		if err != nil {
 			t.Errorf("HandleOAuthLogin failed: %v", err)
 		}
-		if user == nil || user.ID != 2 {
+		if user == nil || user.ID != testutil.TestUserID2 {
 			t.Error("Expected new user to be created")
 		}
 		if sessionID == "" {
@@ -242,7 +242,7 @@ func TestUseCase_HandleOAuthLogin(t *testing.T) {
 				return nil, nil
 			},
 			GetByEmailFunc: func(ctx context.Context, email string) (*models.User, error) {
-				return &models.User{ID: 3, Email: email}, nil
+				return &models.User{ID: testutil.TestAdminID, Email: email}, nil
 			},
 			LinkOAuthFunc: func(ctx context.Context, userID int, provider, oauthID string) error {
 				return nil
@@ -259,7 +259,7 @@ func TestUseCase_HandleOAuthLogin(t *testing.T) {
 		if err != nil {
 			t.Errorf("HandleOAuthLogin failed: %v", err)
 		}
-		if user == nil || user.ID != 3 {
+		if user == nil || user.ID != testutil.TestAdminID {
 			t.Error("Expected existing user to be linked")
 		}
 	})

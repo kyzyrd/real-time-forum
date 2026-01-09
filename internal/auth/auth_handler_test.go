@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"forum/internal/validator"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,23 +23,12 @@ import (
 //--------------------------------------------------------------------------------------|
 
 func setupTestHandler(t *testing.T, repo Repository) (*Handler, *sessions.SessionManager, func()) {
-	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
-	if err != nil {
-		t.Fatalf("Failed to open db: %v", err)
-	}
-	db.Exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, username TEXT, password_hash TEXT, age INTEGER, gender TEXT, first_name TEXT, last_name TEXT, role TEXT)`)
-	db.Exec(`CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id INTEGER, created_at DATETIME, expires_at DATETIME)`)
+	db, cleanup := testutil.SetupTestDBWithData(t)
 	sm := sessions.NewSessionManager(db, time.Hour)
-
-	// Create a temporary directory for templates
 
 	h := &Handler{
 		UseCase:    NewUseCase(repo, sm, audit.NewService(nil)),
 		ForceHTTPS: false,
-	}
-
-	cleanup := func() {
-		db.Close()
 	}
 
 	return h, sm, cleanup
@@ -53,10 +41,10 @@ func setupTestHandler(t *testing.T, repo Repository) (*Handler, *sessions.Sessio
 func TestHandler_Login(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		LoginFunc: func(ctx context.Context, email, password string) (*models.User, error) {
-			if email == "test@example.com" && password == "Password123!" {
-				return &models.User{ID: 1, Role: models.RoleUser}, nil
+			if email == testutil.ValidTestEmail && password == testutil.ValidTestPassword {
+				return &models.User{ID: testutil.TestUserID, Role: models.RoleUser}, nil
 			}
-			return nil, validator.ErrInvalidCredentials
+			return nil, models.ErrInvalidCredentials
 		},
 	}
 
@@ -76,8 +64,8 @@ func TestHandler_Login(t *testing.T) {
 
 	t.Run("POST Login Success", func(t *testing.T) {
 		payload := map[string]string{
-			"email":    "test@example.com",
-			"password": "Password123!",
+			"email":    testutil.ValidTestEmail,
+			"password": testutil.ValidTestPassword,
 		}
 		jsonBody, _ := json.Marshal(payload)
 
@@ -125,13 +113,6 @@ func TestHandler_Login(t *testing.T) {
 	})
 
 	t.Run("POST Login Validation Error", func(t *testing.T) {
-
-		// My handler uses JSON decode for payload. If payload structure is valid, it calls Repo.Login.
-		// Repo login usually checks creds. If I want validation error (bad request), I might need bad JSON.
-		// Or if handler strictly validates inputs.
-		// Handler doesn't seem to validate fields explicitly BEFORE repo call, except validation inside Repo?
-		// Repo Login checks creds.
-		// Let's send invalid JSON for BadRequest test.
 		req := httptest.NewRequest("POST", "/login", strings.NewReader("invalid-json"))
 		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
@@ -152,12 +133,12 @@ func TestHandler_Register(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
 			if email == "taken@example.com" {
-				return nil, validator.ErrUserAlreadyExists
+				return nil, models.ErrUserAlreadyExists
 			}
-			return &models.User{ID: 2, Username: username, Email: email, Age: age, Gender: gender, FirstName: firstName, LastName: lastName, Role: models.RoleUser}, nil
+			return &models.User{ID: testutil.TestUserID2, Username: username, Email: email, Age: age, Gender: gender, FirstName: firstName, LastName: lastName, Role: models.RoleUser}, nil
 		},
 		LoginFunc: func(ctx context.Context, email, password string) (*models.User, error) {
-			return &models.User{ID: 2, Role: models.RoleUser}, nil
+			return &models.User{ID: testutil.TestUserID2, Role: models.RoleUser}, nil
 		},
 	}
 
@@ -165,15 +146,7 @@ func TestHandler_Register(t *testing.T) {
 	defer cleanup()
 
 	t.Run("POST Register Success", func(t *testing.T) {
-		payload := map[string]interface{}{
-			"email":      "new@example.com",
-			"username":   "newuser",
-			"password":   "Password123!",
-			"age":        20,
-			"gender":     "male",
-			"first_name": "Test",
-			"last_name":  "User",
-		}
+		payload := testutil.ValidRegisterRequest
 		jsonBody, _ := json.Marshal(payload)
 
 		req := httptest.NewRequest("POST", "/register", strings.NewReader(string(jsonBody)))
@@ -248,7 +221,7 @@ func TestHandler_Logout(t *testing.T) {
 	defer cleanup()
 
 	t.Run("Logout Success", func(t *testing.T) {
-		session, _ := sm.CreateSession(context.Background(), 1)
+		session, _ := sm.CreateSession(context.Background(), testutil.TestUserID)
 
 		req := httptest.NewRequest("POST", "/logout", nil)
 		req.AddCookie(&http.Cookie{Name: "session_id", Value: session.ID})
@@ -297,14 +270,14 @@ func TestHandler_Me(t *testing.T) {
 	t.Run("Authorized Success", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
 			GetByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
-				return &models.User{ID: 1, Username: "testuser"}, nil
+				return &models.User{ID: testutil.TestUserID, Username: testutil.ValidTestUsername}, nil
 			},
 		}
 		h, _, cleanup := setupTestHandler(t, mockRepo)
 		defer cleanup()
 
 		req := httptest.NewRequest("GET", "/api/me", nil)
-		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1})
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID})
 		req = req.WithContext(ctx)
 		w := httptest.NewRecorder()
 
@@ -317,8 +290,8 @@ func TestHandler_Me(t *testing.T) {
 
 		var user models.User
 		json.NewDecoder(w.Body).Decode(&user)
-		if user.Username != "testuser" {
-			t.Errorf("Incorrect user returned: %s", user.Username)
+		if user.Username != testutil.ValidTestUsername {
+			t.Errorf("Incorrect user returned: %s, want %s", user.Username, testutil.ValidTestUsername)
 		}
 	})
 

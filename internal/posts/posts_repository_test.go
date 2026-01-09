@@ -12,13 +12,12 @@ import (
 //--------------------------------------------------------------------------------------|
 
 func TestPostsRepository(t *testing.T) {
-	db := testutil.SetupDB(t, testutil.FullSchema)
-	defer db.Close()
-	testutil.SeedData(t, db)
+	db, cleanup := testutil.SetupTestDBWithData(t)
+	defer cleanup()
 
 	repo := NewRepository(db)
 	ctx := context.Background()
-	userID := 1
+	userID := testutil.TestUserID
 
 	t.Run("Create and Get Post", func(t *testing.T) {
 		title := "My first post"
@@ -37,22 +36,25 @@ func TestPostsRepository(t *testing.T) {
 		// Test GetPost
 		found, err := repo.GetPost(ctx, post.ID, userID, models.RoleUser)
 		if err != nil {
-			t.Fatalf("GetPost() error = %v", err)
+			t.Errorf("GetPost() error = %v", err)
 		}
-		if found.ID != post.ID {
+		if post != nil && found != nil && found.ID != post.ID {
 			t.Errorf("GetPost() ID = %d, want %d", found.ID, post.ID)
 		}
-		if len(found.Categories) != 2 {
+		if found != nil && len(found.Categories) != 2 {
 			t.Errorf("GetPost() categories count = %d, want 2", len(found.Categories))
 		}
 	})
 
 	t.Run("Vote and Filters", func(t *testing.T) {
 		// Create a post
-		post, _ := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
+		post, err := repo.CreatePost(ctx, userID, true, "Title", "Body", []int{1}, "")
+		if err != nil {
+			t.Fatalf("Failed to create post for voting test: %v", err)
+		}
 
 		// Test Voting
-		err := repo.Vote(ctx, userID, post.ID, models.TargetPost, 1) // Like
+		err = repo.Vote(ctx, userID, post.ID, models.TargetPost, 1) // Like
 		if err != nil {
 			t.Fatalf("Vote() error = %v", err)
 		}
@@ -210,9 +212,9 @@ func TestPostsRepository(t *testing.T) {
 		}
 
 		// Admin should see ALL (Approved + Pending)
-		posts, err = repo.GetPosts(ctx, 3, models.RoleAdmin, nil, "", 10, 0)
+		posts, err = repo.GetPosts(ctx, testutil.TestAdminID, models.RoleAdmin, nil, "", 10, 0)
 		if err != nil {
-			t.Fatalf("GetPosts(Admin) error = %v", err)
+			t.Errorf("GetPosts(Admin) error = %v", err)
 		}
 		if len(posts) != 2 {
 			t.Errorf("GetPosts(Admin) count = %d, want 2", len(posts))

@@ -9,7 +9,6 @@ import (
 	"forum/internal/models"
 	"forum/internal/notifications"
 	"forum/internal/testutil"
-	"forum/internal/validator"
 	"forum/internal/web"
 	"net/http"
 	"net/http/httptest"
@@ -40,7 +39,7 @@ func TestHandler_Create(t *testing.T) {
 	}
 
 	payload := map[string]interface{}{
-		"post_id": 1,
+		"post_id": testutil.TestPostID,
 		"body":    "Test comment content",
 	}
 	jsonBody, _ := json.Marshal(payload)
@@ -48,7 +47,7 @@ func TestHandler_Create(t *testing.T) {
 	req := httptest.NewRequest("POST", "/comments", bytes.NewBuffer(jsonBody))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
 	wrapped := web.NewAppHandler(web.OnlyMethod(http.MethodPost, h.Create))
@@ -137,7 +136,7 @@ func TestHandler_Delete(t *testing.T) {
 	}
 
 	form := url.Values{}
-	form.Add("comment_id", "1")
+	form.Add("comment_id", "1") // comment_id still needs to be a string for form
 
 	req := httptest.NewRequest("POST", "/comments/delete", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -241,7 +240,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 
 		// Add user identity
 		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{
-			ID: 1, Username: "testuser", Role: "user",
+			ID: testutil.TestUserID, Username: testutil.ValidTestUsername, Role: models.RoleUser,
 		})
 		req = req.WithContext(ctx)
 
@@ -362,9 +361,9 @@ func TestHandler_Create_JSON(t *testing.T) {
 		if err == nil {
 			t.Fatal("Expected error for body too long")
 		}
-		if err != validator.ErrInvalidCommentBody {
+		if err != models.ErrInvalidCommentBody {
 			// Also checking if it's wrapped or similar, but simplified here
-			if err.Error() != validator.ErrInvalidCommentBody.Error() {
+			if err.Error() != models.ErrInvalidCommentBody.Error() {
 				t.Errorf("Expected invalid comment body error, got: %v", err)
 			}
 		}

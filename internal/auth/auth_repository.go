@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"forum/internal/models"
-	"forum/internal/validator"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -86,7 +85,7 @@ func (r *sqlRepository) Register(ctx context.Context, email, username, password 
 		log.Printf("User registration error for email %s: %v", email, err)
 
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-			return nil, validator.ErrUserAlreadyExists
+			return nil, models.ErrUserAlreadyExists
 		}
 		return nil, fmt.Errorf("database insert error: %w", err)
 	}
@@ -117,19 +116,19 @@ func (r *sqlRepository) Login(ctx context.Context, email, password string) (*mod
 	row := r.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM users WHERE email = LOWER(?)`, userFields), email)
 	user, err := r.scanUser(row)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, validator.ErrInvalidCredentials
+		return nil, models.ErrInvalidCredentials
 	}
 	if err != nil {
 		return nil, fmt.Errorf("database query error: %w", err)
 	}
 
 	if user.PasswordHash == nil {
-		return nil, validator.ErrInvalidCredentials
+		return nil, models.ErrInvalidCredentials
 	}
 
 	if err := r.hasher.Compare(*user.PasswordHash, password); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
-			return nil, validator.ErrInvalidCredentials
+			return nil, models.ErrInvalidCredentials
 		}
 		return nil, fmt.Errorf("password comparison failed: %w", err)
 	}
@@ -285,7 +284,7 @@ func (r *sqlRepository) UpdateProfile(ctx context.Context, userID int, req *mode
 	_, err := r.db.ExecContext(ctx, query, args...)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-			return nil, validator.ErrUserAlreadyExists
+			return nil, models.ErrUserAlreadyExists
 		}
 		return nil, fmt.Errorf("update user profile failed: %w", err)
 	}

@@ -19,7 +19,7 @@ func TestHandler_List(t *testing.T) {
 
 	mockRepo := &testutil.MockNotificationsRepo{
 		GetUserNotificationsFunc: func(ctx context.Context, userID, limit, offset int) ([]models.Notification, error) {
-			return []models.Notification{{ID: 1, UserID: userID}}, nil
+			return []models.Notification{{ID: testutil.TestUserID, UserID: userID}}, nil
 		},
 		GetUnreadCountFunc: func(ctx context.Context, userID int) (int, error) {
 			return 1, nil
@@ -32,7 +32,7 @@ func TestHandler_List(t *testing.T) {
 
 	req := httptest.NewRequest("GET", "/notifications", nil)
 	req.Header.Set("Accept", "application/json")
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
@@ -58,7 +58,7 @@ func TestHandler_MarkAllRead(t *testing.T) {
 	}
 
 	req := httptest.NewRequest("POST", "/notifications/read-all", nil)
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
@@ -98,7 +98,7 @@ func TestHandler_MarkAsRead(t *testing.T) {
 
 	req := httptest.NewRequest("POST", "/notifications/1/read", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
@@ -190,7 +190,7 @@ func TestHandler_GetUnreadCountHandler(t *testing.T) {
 	h := &Handler{Repo: mockRepo}
 
 	req := httptest.NewRequest("GET", "/notifications/unread-count", nil)
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
+	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestUserID, Role: models.RoleUser})
 	req = req.WithContext(ctx)
 
 	w := httptest.NewRecorder()
