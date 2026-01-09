@@ -20,6 +20,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies comment creation with privilege checking and notifications
 func TestHandler_Create(t *testing.T) {
 
 	mockRepo := &testutil.MockCommentsRepo{
@@ -34,10 +36,7 @@ func TestHandler_Create(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:                mockRepo,
-		PostsRepo:           mockPosts,
-		NotificationService: notifications.NewService(&testutil.MockNotificationsRepo{}, nil),
-		Audit:               audit.NewService(nil),
+		UseCase: NewUseCase(mockRepo, mockPosts, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(nil)),
 	}
 
 	payload := map[string]interface{}{
@@ -121,6 +120,7 @@ func TestHandler_Create(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests request parsing and response handling for comment deletion
 func TestHandler_Delete(t *testing.T) {
 
 	mockRepo := &testutil.MockCommentsRepo{
@@ -133,8 +133,7 @@ func TestHandler_Delete(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:  mockRepo,
-		Audit: audit.NewService(nil),
+		UseCase: NewUseCase(mockRepo, nil, nil, audit.NewService(nil)),
 	}
 
 	form := url.Values{}
@@ -227,10 +226,7 @@ func TestHandler_Create_JSON(t *testing.T) {
 	}
 
 	handler := &Handler{
-		Repo:                mockRepo,
-		PostsRepo:           mockPosts,
-		NotificationService: notifications.NewService(mockNotifs, nil),
-		Audit:               audit.NewService(nil),
+		UseCase: NewUseCase(mockRepo, mockPosts, notifications.NewService(mockNotifs, nil), audit.NewService(nil)),
 	}
 
 	t.Run("Valid JSON request", func(t *testing.T) {

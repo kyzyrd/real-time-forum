@@ -5,32 +5,21 @@ package posts
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
-	"forum/internal/audit"
-	"forum/internal/auth"
-	"forum/internal/categories"
 	"forum/internal/models"
-	"forum/internal/notifications"
 	"forum/internal/utils"
-	"forum/internal/validator"
 	"forum/internal/web"
 )
 
 //--------------------------------------------------------------------------------------|
 
 type Handler struct {
-	Repo                Repository
-	CategoriesRepo      categories.Repository
-	NotificationService *notifications.Service
-	Audit               *audit.Service
+	UseCase UseCase
 }
 
 //--------------------------------------------------------------------------------------|
 // GetPosts retrieves a paginated list of posts with optional filtering by category and status.
-// Supports filtering by 'liked', 'created', or 'all' posts for the current user.
-// Returns posts with associated categories and like/dislike counts.
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
@@ -46,19 +35,9 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request, identity *mod
 	categoryIDs := h.parseFilterCategoryIDs(r)
 	filter := r.URL.Query().Get("filter")
 
-	posts, err := h.Repo.GetPosts(r.Context(), identity.ID, identity.Role, categoryIDs, filter, limit, offset)
+	posts, categoriesList, selectedCatsMap, err := h.UseCase.GetPosts(r.Context(), identity.ID, identity.Role, categoryIDs, filter, limit, offset)
 	if err != nil {
 		return err
-	}
-
-	categoriesList, err := h.CategoriesRepo.GetCategories(r.Context())
-	if err != nil {
-		return err
-	}
-
-	selectedCatsMap := make(map[int]bool)
-	for _, id := range categoryIDs {
-		selectedCatsMap[id] = true
 	}
 
 	web.JSONResponse(w, http.StatusOK, map[string]any{
@@ -73,25 +52,18 @@ func (h *Handler) GetPosts(w http.ResponseWriter, r *http.Request, identity *mod
 
 //--------------------------------------------------------------------------------------|
 // GetPost retrieves a single post by ID along with its comments.
-// Comments are organized hierarchically with depth limitations.
-// Returns 404 if the post is not found.
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	postID, err := web.RouteInt(r, web.SegmentPost)
+	if err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
+	}
 
-	post, err := h.Repo.GetPost(r.Context(), postID, identity.ID, identity.Role)
-
+	post, organizedComments, err := h.UseCase.GetPost(r.Context(), postID, identity.ID, identity.Role)
 	if err != nil {
 		return err
 	}
-
-	commentsList, err := h.Repo.GetPostComments(r.Context(), postID, identity.ID, identity.Role)
-	if err != nil {
-		return err
-	}
-
-	organizedComments := models.OrganizeComments(commentsList, models.MaxCommentDepth)
 
 	web.JSONResponse(w, http.StatusOK, map[string]any{
 		"post":     post,
@@ -103,7 +75,6 @@ func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request, identity *mode
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	if r.Method == http.MethodGet {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
@@ -123,23 +94,14 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *m
 	}
 
 	imageURL, err := web.HandleImageUpload(r, identity.ID)
-	if err != nil {
-		if errors.Is(err, http.ErrMissingFile) {
-			// No file uploaded, that's fine
-		} else if errors.Is(err, validator.ErrImageTooBig) || errors.Is(err, validator.ErrInvalidImageFormat) {
-			return err
-		} else {
-			return err
-		}
-	}
-
-	isPrivileged := identity.Role == models.RoleModerator || identity.Role == models.RoleAdmin
-	post, err := h.Repo.CreatePost(r.Context(), identity.ID, isPrivileged, title, body, categoryIDs, imageURL)
-	if err != nil {
+	if err != nil && !errors.Is(err, http.ErrMissingFile) {
 		return err
 	}
 
-	h.Audit.Log(r.Context(), r, identity.ID, "create_post", "post", post.ID, "Post created: "+post.Title)
+	post, err := h.UseCase.CreatePost(r.Context(), identity.ID, identity.Role, title, body, categoryIDs, imageURL, r)
+	if err != nil {
+		return err
+	}
 
 	web.JSONResponse(w, http.StatusCreated, post)
 	return nil
@@ -148,13 +110,12 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *m
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	postID, err := web.RouteInt(r, web.SegmentPostEdit)
 	if err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 
-	post, err := h.Repo.GetPost(r.Context(), postID, identity.ID, identity.Role)
+	post, _, err := h.UseCase.GetPost(r.Context(), postID, identity.ID, identity.Role)
 	if err != nil {
 		return err
 	}
@@ -164,7 +125,7 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *mod
 	}
 
 	if r.Method == http.MethodGet {
-		categoriesList, err := h.CategoriesRepo.GetCategories(r.Context())
+		_, categoriesList, _, err := h.UseCase.GetPosts(r.Context(), identity.ID, identity.Role, nil, "", 0, 0)
 		if err != nil {
 			return err
 		}
@@ -182,12 +143,6 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *mod
 		return nil
 	}
 
-	return h.handleEditPostPOST(w, r, post, identity)
-}
-
-//--------------------------------------------------------------------------------------|
-
-func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, post *models.Post, identity *models.UserIdentity) error {
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
@@ -201,7 +156,7 @@ func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, pos
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
-	if err := h.Repo.UpdatePost(r.Context(), post.ID, title, body, categoryIDs); err != nil {
+	if err := h.UseCase.UpdatePost(r.Context(), postID, identity.ID, title, body, categoryIDs); err != nil {
 		return err
 	}
 
@@ -210,11 +165,8 @@ func (h *Handler) handleEditPostPOST(w http.ResponseWriter, r *http.Request, pos
 }
 
 //--------------------------------------------------------------------------------------|
-// DeletePost handles the deletion of a post.
-//--------------------------------------------------------------------------------------|
 
 func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
@@ -224,32 +176,20 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request, identity *m
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid post ID")}
 	}
 
-	post, err := h.Repo.GetPost(r.Context(), postID, 0, "")
-	if err != nil {
+	if err := h.UseCase.DeletePost(r.Context(), postID, identity.ID, identity.Role, identity.Username, r); err != nil {
+		if err.Error() == "forbidden" {
+			return web.StatusError{Code: http.StatusForbidden, Err: errors.New("Forbidden")}
+		}
 		return err
 	}
-
-	if !auth.CanManageContent(identity, post.UserID) {
-		log.Printf("[security] user %d (role %s) attempted to delete post %d (author %d) without permission", identity.ID, identity.Role, postID, post.UserID)
-		return web.StatusError{Code: http.StatusForbidden, Err: errors.New("Forbidden")}
-	}
-
-	if err := h.Repo.DeletePost(r.Context(), postID); err != nil {
-		return err
-	}
-
-	h.Audit.Log(r.Context(), r, identity.ID, "delete_post", "post", postID, "Post deleted: "+post.Title)
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 
 //--------------------------------------------------------------------------------------|
-// Like handles voting (like/dislike) on posts and comments.
-//--------------------------------------------------------------------------------------|
 
 func (h *Handler) Like(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
 	}
@@ -269,19 +209,8 @@ func (h *Handler) Like(w http.ResponseWriter, r *http.Request, identity *models.
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid target type")}
 	}
 
-	if err := h.Repo.Vote(r.Context(), identity.ID, targetID, targetType, value); err != nil {
+	if err := h.UseCase.Vote(r.Context(), identity.ID, identity.Username, targetID, targetType, value, r); err != nil {
 		return err
-	}
-
-	if value != 0 {
-		authorID, err := h.Repo.GetTargetAuthor(r.Context(), targetID, targetType)
-		if err == nil && authorID > 0 {
-			notifType := models.NotificationTypeLike
-			if value == -1 {
-				notifType = models.NotificationTypeDislike
-			}
-			h.NotificationService.Notify(r.Context(), authorID, identity.ID, identity.Username, targetType, targetID, notifType)
-		}
 	}
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})

@@ -14,6 +14,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests OAuth redirect URL generation
 func TestHandler_OAuthLoginRedirects(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
@@ -21,7 +22,7 @@ func TestHandler_OAuthLoginRedirects(t *testing.T) {
 		},
 	}
 	h := &Handler{
-		Repo: mockRepo,
+		UseCase: NewUseCase(mockRepo, nil, nil),
 		OAuthCfg: OAuthConfig{
 			GoogleClientID:    "test-client-id",
 			GoogleRedirectURI: "http://localhost/callback",
@@ -56,6 +57,7 @@ func TestHandler_OAuthLoginRedirects(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full OAuth login flow with user creation/linking
 func TestHandler_handleOAuthLogin(t *testing.T) {
 	t.Run("Existing User by OAuth ID", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
@@ -120,6 +122,7 @@ func TestHandler_handleOAuthLogin(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests OAuth callback error handling (missing code parameter)
 func TestHandler_OAuthCallbacks_NoCode(t *testing.T) {
 	h, _, cleanup := setupTestHandler(t, nil)
 	defer cleanup()

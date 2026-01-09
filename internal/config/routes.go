@@ -35,34 +35,24 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	}))
 
 	authH := &auth.Handler{
-		Repo:       c.AuthRepo,
-		Sessions:   c.Sessions,
+		UseCase:    c.AuthUseCase,
 		ForceHTTPS: c.ForceHTTPS,
 		OAuthCfg:   c.AuthCfg,
-		Audit:      c.AuditService,
 	}
 	postH := &posts.Handler{
-		Repo:                c.PostsRepo,
-		CategoriesRepo:      c.CategoriesRepo,
-		NotificationService: c.NotificationService,
-		Audit:               c.AuditService,
+		UseCase: c.PostsUseCase,
 	}
 	commentH := &comments.Handler{
-		Repo:                c.CommentsRepo,
-		PostsRepo:           c.PostsRepo,
-		NotificationService: c.NotificationService,
+		UseCase: c.CommentsUseCase,
 	}
 	categoryH := &categories.Handler{
 		Repo: c.CategoriesRepo,
 	}
 	adminH := &admin.Handler{
-		Repo:         c.AdminRepo,
-		PostsRepo:    c.PostsRepo,
-		CommentsRepo: c.CommentsRepo,
-		Audit:        c.AuditService,
+		UseCase: c.AdminUseCase,
 	}
 	moderatorH := &moderator.Handler{
-		Repo: c.ModeratorRepo,
+		UseCase: c.ModeratorUseCase,
 	}
 	notificationH := &notifications.Handler{
 		Repo: c.NotificationsRepo,

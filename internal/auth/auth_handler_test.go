@@ -23,8 +23,6 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-//--------------------------------------------------------------------------------------|
-
 func setupTestHandler(t *testing.T, repo Repository) (*Handler, *sessions.SessionManager, func()) {
 	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
 	if err != nil {
@@ -37,9 +35,7 @@ func setupTestHandler(t *testing.T, repo Repository) (*Handler, *sessions.Sessio
 	// Create a temporary directory for templates
 
 	h := &Handler{
-		Repo:       repo,
-		Sessions:   sm,
-		Audit:      audit.NewService(nil),
+		UseCase:    NewUseCase(repo, sm, audit.NewService(nil)),
 		ForceHTTPS: false,
 	}
 
@@ -52,6 +48,8 @@ func setupTestHandler(t *testing.T, repo Repository) (*Handler, *sessions.Sessio
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies login flow with session creation and cookie handling
 func TestHandler_Login(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		LoginFunc: func(ctx context.Context, email, password string) (*models.User, error) {
@@ -148,6 +146,8 @@ func TestHandler_Login(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies registration flow with user creation and session setup
 func TestHandler_Register(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
@@ -242,6 +242,7 @@ func TestHandler_Register(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests cookie handling and session cleanup
 func TestHandler_Logout(t *testing.T) {
 	h, sm, cleanup := setupTestHandler(t, nil)
 	defer cleanup()
@@ -277,6 +278,7 @@ func TestHandler_Logout(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests JSON response formatting for user profile
 func TestHandler_Me(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		h, _, cleanup := setupTestHandler(t, nil)
@@ -345,6 +347,7 @@ func TestHandler_Me(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests request parsing and response handling for profile updates
 func TestHandler_UpdateProfile(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		h, _, cleanup := setupTestHandler(t, nil)

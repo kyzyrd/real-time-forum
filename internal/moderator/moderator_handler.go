@@ -12,19 +12,17 @@ import (
 //--------------------------------------------------------------------------------------|
 
 type Handler struct {
-	Repo Repository
+	UseCase UseCase
 }
 
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	if r.Method != http.MethodPost {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
 
-	err := h.Repo.CreateModRequest(r.Context(), identity.ID)
-	if err != nil {
+	if err := h.UseCase.RequestModerator(r.Context(), identity.ID, r); err != nil {
 		return err
 	}
 
@@ -35,7 +33,6 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request, ident
 //--------------------------------------------------------------------------------------|
 
 func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	targetType := r.FormValue("target_type")
 	targetID := web.FormInt(r, "target_id", 0)
 	if targetID == 0 {
@@ -44,8 +41,13 @@ func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request, identity
 	reason := r.FormValue("reason")
 	description := r.FormValue("description")
 
-	err := h.Repo.CreateReport(r.Context(), identity.ID, targetID, targetType, reason, description)
-	if err != nil {
+	// Combine reason and description for the UseCase
+	fullReason := reason
+	if description != "" {
+		fullReason = reason + ": " + description
+	}
+
+	if err := h.UseCase.ReportContent(r.Context(), identity.ID, targetType, targetID, fullReason, r); err != nil {
 		return err
 	}
 

@@ -1,0 +1,150 @@
+package posts
+
+import (
+	"context"
+	"errors"
+	"forum/internal/audit"
+	"forum/internal/auth"
+	"forum/internal/categories"
+	"forum/internal/models"
+	"forum/internal/notifications"
+	"net/http"
+)
+
+//--------------------------------------------------------------------------------------|
+
+// UseCase defines the business logic for the posts module.
+type UseCase interface {
+	GetPosts(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, []models.Category, map[int]bool, error)
+	GetPost(ctx context.Context, postID, userID int, role string) (*models.Post, []models.Comment, error)
+	CreatePost(ctx context.Context, userID int, role string, title, body string, categoryIDs []int, imageURL string, r *http.Request) (*models.Post, error)
+	UpdatePost(ctx context.Context, postID, userID int, title, body string, categoryIDs []int) error
+	DeletePost(ctx context.Context, postID, userID int, role string, username string, r *http.Request) error
+	Vote(ctx context.Context, userID int, username string, targetID int, targetType string, value int, r *http.Request) error
+}
+
+//--------------------------------------------------------------------------------------|
+
+type service struct {
+	repo                Repository
+	categoriesRepo      categories.Repository
+	notificationService *notifications.Service
+	audit               *audit.Service
+}
+
+func NewUseCase(repo Repository, catRepo categories.Repository, notif *notifications.Service, audit *audit.Service) UseCase {
+	return &service{
+		repo:                repo,
+		categoriesRepo:      catRepo,
+		notificationService: notif,
+		audit:               audit,
+	}
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (s *service) GetPosts(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, []models.Category, map[int]bool, error) {
+	posts, err := s.repo.GetPosts(ctx, userID, role, categoryIDs, filter, limit, offset)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	categoriesList, err := s.categoriesRepo.GetCategories(ctx)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	selectedCatsMap := make(map[int]bool)
+	for _, id := range categoryIDs {
+		selectedCatsMap[id] = true
+	}
+
+	return posts, categoriesList, selectedCatsMap, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (s *service) GetPost(ctx context.Context, postID, userID int, role string) (*models.Post, []models.Comment, error) {
+	post, err := s.repo.GetPost(ctx, postID, userID, role)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	commentsList, err := s.repo.GetPostComments(ctx, postID, userID, role)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	organizedComments := models.OrganizeComments(commentsList, models.MaxCommentDepth)
+	return post, organizedComments, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (s *service) CreatePost(ctx context.Context, userID int, role string, title, body string, categoryIDs []int, imageURL string, r *http.Request) (*models.Post, error) {
+	isPrivileged := role == models.RoleModerator || role == models.RoleAdmin
+	post, err := s.repo.CreatePost(ctx, userID, isPrivileged, title, body, categoryIDs, imageURL)
+	if err != nil {
+		return nil, err
+	}
+
+	s.audit.Log(ctx, r, userID, "create_post", "post", post.ID, "Post created: "+post.Title)
+	return post, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (s *service) UpdatePost(ctx context.Context, postID, userID int, title, body string, categoryIDs []int) error {
+	post, err := s.repo.GetPost(ctx, postID, userID, "")
+	if err != nil {
+		return err
+	}
+
+	if post.UserID != userID {
+		return errors.New("forbidden: you do not own this post")
+	}
+
+	return s.repo.UpdatePost(ctx, post.ID, title, body, categoryIDs)
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (s *service) DeletePost(ctx context.Context, postID, userID int, role string, username string, r *http.Request) error {
+	post, err := s.repo.GetPost(ctx, postID, 0, "")
+	if err != nil {
+		return err
+	}
+
+	identity := &models.UserIdentity{ID: userID, Role: role, Username: username}
+	if !auth.CanManageContent(identity, post.UserID) {
+		return errors.New("forbidden")
+	}
+
+	if err := s.repo.DeletePost(ctx, postID); err != nil {
+		return err
+	}
+
+	s.audit.Log(ctx, r, userID, "delete_post", "post", postID, "Post deleted: "+post.Title)
+	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+func (s *service) Vote(ctx context.Context, userID int, username string, targetID int, targetType string, value int, r *http.Request) error {
+	if err := s.repo.Vote(ctx, userID, targetID, targetType, value); err != nil {
+		return err
+	}
+
+	if value != 0 {
+		authorID, err := s.repo.GetTargetAuthor(ctx, targetID, targetType)
+		if err == nil && authorID > 0 {
+			notifType := models.NotificationTypeLike
+			if value == -1 {
+				notifType = models.NotificationTypeDislike
+			}
+			s.notificationService.Notify(ctx, authorID, userID, username, targetType, targetID, notifType)
+		}
+	}
+
+	return nil
+}

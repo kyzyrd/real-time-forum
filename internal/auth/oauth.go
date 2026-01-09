@@ -257,47 +257,12 @@ func (h *Handler) handleOAuthLogin(w http.ResponseWriter, r *http.Request, provi
 		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("failed to retrieve unique user ID from " + provider)}
 	}
 
-	user, err := h.Repo.GetByOAuthID(ctx, provider, oauthID)
+	_, sessionID, expiresAt, err := h.UseCase.HandleOAuthLogin(ctx, provider, oauthID, oUser.Email, oUser.Name, oUser.Login)
 	if err != nil {
 		return err
 	}
 
-	if user == nil {
-		if oUser.Email == "" {
-			return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("email address not provided by " + provider)}
-		}
-
-		user, err = h.Repo.GetByEmail(ctx, oUser.Email)
-		if err != nil && !errors.Is(err, models.ErrUserNotFound) {
-			return err
-		}
-
-		if user == nil {
-			username := oUser.Name
-			if username == "" {
-				username = oUser.Login
-			}
-			if username == "" {
-				username = oUser.Email
-			}
-
-			user, err = h.Repo.CreateOAuthUser(ctx, username, oUser.Email, provider, oauthID)
-			if err != nil {
-				return err
-			}
-		} else {
-			if err := h.Repo.LinkOAuth(ctx, user.ID, provider, oauthID); err != nil {
-				return err
-			}
-		}
-	}
-
-	session, err := h.Sessions.CreateSession(r.Context(), user.ID)
-	if err != nil {
-		return err
-	}
-
-	SetAuthCookie(w, session.ID, session.ExpiresAt, h.ForceHTTPS)
+	SetAuthCookie(w, sessionID, expiresAt, h.ForceHTTPS)
 	http.Redirect(w, r, web.RoutePosts, http.StatusSeeOther)
 	return nil
 }

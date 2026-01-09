@@ -18,6 +18,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests response formatting for posts list
 func TestHandler_GetPosts(t *testing.T) {
 	mockPosts := &testutil.MockPostsRepo{
 		GetPostsFunc: func(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error) {
@@ -26,11 +27,9 @@ func TestHandler_GetPosts(t *testing.T) {
 	}
 	mockCats := &testutil.MockCategoriesRepo{}
 
+	uc := NewUseCase(mockPosts, mockCats, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(nil))
 	h := &Handler{
-		Repo:                mockPosts,
-		CategoriesRepo:      mockCats,
-		NotificationService: notifications.NewService(&testutil.MockNotificationsRepo{}, nil),
-		Audit:               audit.NewService(nil),
+		UseCase: uc,
 	}
 
 	req := httptest.NewRequest("GET", "/posts", nil)
@@ -47,6 +46,7 @@ func TestHandler_GetPosts(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests response formatting and error handling for single post
 func TestHandler_GetPost(t *testing.T) {
 
 	mockPosts := &testutil.MockPostsRepo{
@@ -59,7 +59,7 @@ func TestHandler_GetPost(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo: mockPosts,
+		UseCase: NewUseCase(mockPosts, nil, nil, nil),
 	}
 
 	t.Run("Existing Post", func(t *testing.T) {
@@ -89,6 +89,7 @@ func TestHandler_GetPost(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests request parsing and response handling for voting
 func TestHandler_Like(t *testing.T) {
 
 	mockPosts := &testutil.MockPostsRepo{
@@ -101,9 +102,7 @@ func TestHandler_Like(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:                mockPosts,
-		NotificationService: notifications.NewService(&testutil.MockNotificationsRepo{}, nil),
-		Audit:               audit.NewService(nil),
+		UseCase: NewUseCase(mockPosts, nil, notifications.NewService(&testutil.MockNotificationsRepo{}, nil), audit.NewService(nil)),
 	}
 
 	form := url.Values{}
@@ -125,6 +124,8 @@ func TestHandler_Like(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies post creation with privilege checking and category validation
 func TestHandler_CreatePost(t *testing.T) {
 
 	mockCats := &testutil.MockCategoriesRepo{
@@ -134,9 +135,7 @@ func TestHandler_CreatePost(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:           &testutil.MockPostsRepo{},
-		CategoriesRepo: mockCats,
-		Audit:          audit.NewService(nil),
+		UseCase: NewUseCase(&testutil.MockPostsRepo{}, mockCats, nil, audit.NewService(nil)),
 	}
 
 	t.Run("GET Fallback to SPA", func(t *testing.T) {
@@ -201,6 +200,7 @@ func TestHandler_CreatePost(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests request parsing and response handling for post editing
 func TestHandler_EditPost(t *testing.T) {
 
 	mockPosts := &testutil.MockPostsRepo{
@@ -215,9 +215,7 @@ func TestHandler_EditPost(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:           mockPosts,
-		CategoriesRepo: mockCats,
-		Audit:          audit.NewService(nil),
+		UseCase: NewUseCase(mockPosts, mockCats, nil, audit.NewService(nil)),
 	}
 
 	t.Run("GET Edit Fallback", func(t *testing.T) {
@@ -293,6 +291,8 @@ func TestHandler_EditPost(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies post deletion with permission checking
 func TestHandler_DeletePost(t *testing.T) {
 
 	mockPosts := &testutil.MockPostsRepo{
@@ -302,7 +302,7 @@ func TestHandler_DeletePost(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo: mockPosts,
+		UseCase: NewUseCase(mockPosts, nil, nil, nil),
 	}
 
 	t.Run("Delete Success", func(t *testing.T) {
@@ -363,7 +363,7 @@ func TestHandler_DeletePost(t *testing.T) {
 
 func TestHandler_HandleImageUpload(t *testing.T) {
 	h := &Handler{
-		Audit: audit.NewService(nil),
+		UseCase: NewUseCase(nil, nil, nil, audit.NewService(nil)),
 	}
 
 	t.Run("Valid Image", func(t *testing.T) {
@@ -390,8 +390,7 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 		},
 	}
 	h := &Handler{
-		Repo:  mockPosts,
-		Audit: audit.NewService(nil),
+		UseCase: NewUseCase(mockPosts, nil, nil, audit.NewService(nil)),
 	}
 
 	t.Run("Edit Non-existent Post", func(t *testing.T) {
@@ -415,6 +414,7 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/edit/1", nil)
 		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
 		req = req.WithContext(ctx)
+		h.UseCase = NewUseCase(mockPosts, nil, nil, audit.NewService(nil))
 
 		w := httptest.NewRecorder()
 		wrapped := web.NewAppHandler(h.EditPost)
@@ -430,7 +430,7 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 			return &models.Post{ID: postID, UserID: 1, Approved: true, Categories: []models.Category{{ID: 1}}}, nil
 		}
 		mockCats := &testutil.MockCategoriesRepo{}
-		h.CategoriesRepo = mockCats
+		h.UseCase = NewUseCase(mockPosts, mockCats, nil, audit.NewService(nil))
 
 		req := httptest.NewRequest("GET", "/posts/edit/1", nil)
 		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: 1, Role: models.RoleUser})
@@ -458,7 +458,7 @@ func TestHandler_GetPosts_Filters(t *testing.T) {
 		},
 	}
 	mockCats := &testutil.MockCategoriesRepo{}
-	h := &Handler{Repo: mockPosts, CategoriesRepo: mockCats}
+	h := &Handler{UseCase: NewUseCase(mockPosts, mockCats, nil, nil)}
 
 	t.Run("Category Filter", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts?categories=1&categories=2&category=3", nil)

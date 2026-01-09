@@ -67,6 +67,11 @@ type Container struct {
 	ChatRepo            websocket.ChatRepository
 	NotificationService *notifications.Service
 	AuditService        *audit.Service
+	PostsUseCase        posts.UseCase
+	CommentsUseCase     comments.UseCase
+	AuthUseCase         auth.UseCase
+	AdminUseCase        admin.UseCase
+	ModeratorUseCase    moderator.UseCase
 }
 
 //--------------------------------------------------------------------------------------|
@@ -161,6 +166,7 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 	hasher := auth.NewHasher()
 	authRepo := auth.NewRepository(db, hasher)
 	hub := websocket.NewHub(chatRepo, notificationsRepo, authRepo)
+	auditService := audit.NewService(audit.NewRepository(db))
 
 	return &Container{
 		Sessions:            sessions.NewSessionManager(db, sessions.DefaultSessionTTL),
@@ -177,7 +183,12 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 		Hub:                 hub,
 		ChatRepo:            chatRepo,
 		NotificationService: notifications.NewService(notificationsRepo, hub),
-		AuditService:        audit.NewService(audit.NewRepository(db)),
+		AuditService:        auditService,
+		PostsUseCase:        posts.NewUseCase(posts.NewRepository(db), categories.NewRepository(db), notifications.NewService(notificationsRepo, hub), auditService),
+		CommentsUseCase:     comments.NewUseCase(comments.NewRepository(db), posts.NewRepository(db), notifications.NewService(notificationsRepo, hub), auditService),
+		AuthUseCase:         auth.NewUseCase(authRepo, sessions.NewSessionManager(db, sessions.DefaultSessionTTL), auditService),
+		AdminUseCase:        admin.NewUseCase(admin.NewRepository(db), posts.NewRepository(db), comments.NewRepository(db), auditService),
+		ModeratorUseCase:    moderator.NewUseCase(moderator.NewRepository(db), auditService),
 	}, nil
 }
 

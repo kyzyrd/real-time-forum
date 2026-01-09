@@ -5,30 +5,20 @@ package comments
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
-	"forum/internal/audit"
-	"forum/internal/auth"
 	"forum/internal/models"
-	"forum/internal/notifications"
-	"forum/internal/posts"
 	"forum/internal/web"
-	"strconv"
 )
 
 type Handler struct {
-	Repo                Repository
-	PostsRepo           posts.Repository
-	NotificationService *notifications.Service
-	Audit               *audit.Service
+	UseCase UseCase
 }
 
 //--------------------------------------------------------------------------------------|
 
 // Create handles the creation of a new comment on a post.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	var req struct {
 		PostID   int    `json:"post_id"`
 		Body     string `json:"body"`
@@ -56,17 +46,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *model
 		return err
 	}
 
-	isPrivileged := identity.Role == models.RoleModerator || identity.Role == models.RoleAdmin
-	if err := h.Repo.CreateComment(r.Context(), identity.ID, postID, isPrivileged, body, parentID); err != nil {
+	if err := h.UseCase.CreateComment(r.Context(), identity.ID, postID, identity.Role, body, parentID, r); err != nil {
 		return err
-	}
-
-	h.Audit.Log(r.Context(), r, identity.ID, "create_comment", "comment", 0, "Comment created on post "+strconv.Itoa(postID))
-
-	// Create notification for the post author
-	post, err := h.PostsRepo.GetPost(r.Context(), postID, 0, "")
-	if err == nil && post.UserID > 0 {
-		h.NotificationService.Notify(r.Context(), post.UserID, identity.ID, identity.Username, models.TargetPost, postID, models.NotificationTypeComment)
 	}
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -82,22 +63,12 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request, identity *model
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid comment ID")}
 	}
 
-	comment, err := h.Repo.GetComment(r.Context(), commentID)
-	if err != nil {
+	if err := h.UseCase.DeleteComment(r.Context(), commentID, identity.ID, identity.Role, identity.Username, r); err != nil {
+		if err.Error() == "forbidden" {
+			return web.StatusError{Code: http.StatusForbidden, Err: errors.New("Forbidden")}
+		}
 		return err
 	}
-
-	if !auth.CanManageContent(identity, comment.UserID) {
-		log.Printf("[security] user %d (role %s) attempted to delete comment %d (author %d) without permission", identity.ID, identity.Role, commentID, comment.UserID)
-		return web.StatusError{Code: http.StatusForbidden, Err: errors.New("Forbidden")}
-	}
-
-	_, err = h.Repo.DeleteComment(r.Context(), commentID)
-	if err != nil {
-		return err
-	}
-
-	h.Audit.Log(r.Context(), r, identity.ID, "delete_comment", "comment", commentID, "Comment deleted")
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil

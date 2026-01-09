@@ -16,6 +16,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies dashboard data aggregation from multiple sources
 func TestHandler_Dashboard(t *testing.T) {
 
 	mockRepo := &testutil.MockAdminRepo{
@@ -39,10 +41,7 @@ func TestHandler_Dashboard(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:         mockRepo,
-		PostsRepo:    mockPosts,
-		CommentsRepo: mockCommentRepo,
-		Audit:        audit.NewService(nil),
+		UseCase: NewUseCase(mockRepo, mockPosts, mockCommentRepo, audit.NewService(nil)),
 	}
 
 	req := httptest.NewRequest("GET", "/admin", nil)
@@ -63,9 +62,7 @@ func TestHandler_Dashboard(t *testing.T) {
 		mockPosts := &testutil.MockPostsRepo{}
 		mockCommentRepo := &testutil.MockCommentsRepo{}
 		h := &Handler{
-			Repo:         mockRepo,
-			PostsRepo:    mockPosts,
-			CommentsRepo: mockCommentRepo,
+			UseCase: NewUseCase(mockRepo, mockPosts, mockCommentRepo, nil),
 		}
 		mockCommentRepo.GetPendingCommentsFunc = func(ctx context.Context) ([]models.Comment, error) {
 			return nil, errors.New("db error")
@@ -81,6 +78,8 @@ func TestHandler_Dashboard(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies user promotion flow with role update and audit logging
 func TestHandler_PromoteUser(t *testing.T) {
 
 	mockRepo := &testutil.MockAdminRepo{
@@ -93,8 +92,7 @@ func TestHandler_PromoteUser(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:  mockRepo,
-		Audit: audit.NewService(nil),
+		UseCase: NewUseCase(mockRepo, nil, nil, audit.NewService(nil)),
 	}
 
 	form := url.Values{}
@@ -116,12 +114,11 @@ func TestHandler_PromoteUser(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests request parsing and response formatting for content moderation
 func TestHandler_ApproveRejectContent(t *testing.T) {
 
 	h := &Handler{
-		PostsRepo:    &testutil.MockPostsRepo{},
-		CommentsRepo: &testutil.MockCommentsRepo{},
-		Audit:        audit.NewService(nil),
+		UseCase: NewUseCase(nil, &testutil.MockPostsRepo{}, &testutil.MockCommentsRepo{}, audit.NewService(nil)),
 	}
 
 	tests := []struct {
@@ -158,6 +155,7 @@ func TestHandler_ApproveRejectContent(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests request parsing and response handling for report resolution
 func TestHandler_ResolveReport(t *testing.T) {
 
 	mockRepo := &testutil.MockAdminRepo{
@@ -167,10 +165,7 @@ func TestHandler_ResolveReport(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo:         mockRepo,
-		PostsRepo:    &testutil.MockPostsRepo{},
-		CommentsRepo: &testutil.MockCommentsRepo{},
-		Audit:        audit.NewService(nil),
+		UseCase: NewUseCase(mockRepo, &testutil.MockPostsRepo{}, &testutil.MockCommentsRepo{}, audit.NewService(nil)),
 	}
 
 	t.Run("Dismiss Report", func(t *testing.T) {
@@ -236,7 +231,7 @@ func TestHandler_ResolveReport(t *testing.T) {
 				return errors.New("db error")
 			},
 		}
-		h := &Handler{Repo: mockRepo, Audit: audit.NewService(nil)}
+		h := &Handler{UseCase: NewUseCase(mockRepo, nil, nil, audit.NewService(nil))}
 		form := url.Values{}
 		form.Add("report_id", "1")
 		req := httptest.NewRequest("POST", "/resolve", strings.NewReader(form.Encode()))
@@ -254,7 +249,7 @@ func TestHandler_ResolveReport(t *testing.T) {
 				return errors.New("reject failed")
 			},
 		}
-		h := &Handler{Repo: mockRepo, PostsRepo: mockPosts, Audit: audit.NewService(nil)}
+		h := &Handler{UseCase: NewUseCase(mockRepo, mockPosts, nil, audit.NewService(nil))}
 		form := url.Values{}
 		form.Add("report_id", "1")
 		form.Add("action", "accept")
@@ -292,10 +287,7 @@ func TestHandler_Dashboard_Roles(t *testing.T) {
 		GetPendingReportsFunc:     func(ctx context.Context) ([]models.Report, error) { return nil, nil },
 	}
 	h := &Handler{
-		Repo:         mockRepo,
-		PostsRepo:    &testutil.MockPostsRepo{GetPendingPostsFunc: func(ctx context.Context) ([]models.Post, error) { return nil, nil }},
-		CommentsRepo: &testutil.MockCommentsRepo{GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) { return nil, nil }},
-		Audit:        audit.NewService(nil),
+		UseCase: NewUseCase(mockRepo, &testutil.MockPostsRepo{GetPendingPostsFunc: func(ctx context.Context) ([]models.Post, error) { return nil, nil }}, &testutil.MockCommentsRepo{GetPendingCommentsFunc: func(ctx context.Context) ([]models.Comment, error) { return nil, nil }}, audit.NewService(nil)),
 	}
 
 	t.Run("Moderator Role", func(t *testing.T) {
@@ -316,7 +308,7 @@ func TestHandler_Dashboard_Roles(t *testing.T) {
 //--------------------------------------------------------------------------------------|
 
 func TestHandler_PromoteUser_Errors(t *testing.T) {
-	h := &Handler{Repo: &testutil.MockAdminRepo{}, Audit: audit.NewService(nil)}
+	h := &Handler{UseCase: NewUseCase(&testutil.MockAdminRepo{}, nil, nil, audit.NewService(nil))}
 
 	t.Run("Invalid User ID", func(t *testing.T) {
 		form := url.Values{}
@@ -340,7 +332,7 @@ func TestHandler_PromoteUser_Errors(t *testing.T) {
 				return errors.New("db error")
 			},
 		}
-		h := &Handler{Repo: mockRepo}
+		h := &Handler{UseCase: NewUseCase(mockRepo, nil, nil, nil)}
 		form := url.Values{}
 		form.Add("user_id", "1")
 		req := httptest.NewRequest("POST", "/promote", strings.NewReader(form.Encode()))

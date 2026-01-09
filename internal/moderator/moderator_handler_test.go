@@ -2,6 +2,7 @@ package moderator
 
 import (
 	"context"
+	"forum/internal/audit"
 	"forum/internal/models"
 	"forum/internal/testutil"
 	"forum/internal/web"
@@ -14,6 +15,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Integration test: Tests full stack (Handler → UseCase → Repository)
+// Verifies moderator request creation and audit logging
 func TestHandler_RequestModerator(t *testing.T) {
 
 	mockRepo := &testutil.MockModeratorRepo{
@@ -23,7 +26,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo: mockRepo,
+		UseCase: NewUseCase(mockRepo, audit.NewService(nil)),
 	}
 
 	req := httptest.NewRequest("POST", "/moderator/request", nil)
@@ -76,6 +79,7 @@ func TestHandler_RequestModerator(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// HTTP-focused test: Tests request parsing and response handling for content reporting
 func TestHandler_Report(t *testing.T) {
 
 	mockRepo := &testutil.MockModeratorRepo{
@@ -85,7 +89,7 @@ func TestHandler_Report(t *testing.T) {
 	}
 
 	h := &Handler{
-		Repo: mockRepo,
+		UseCase: NewUseCase(mockRepo, audit.NewService(nil)),
 	}
 
 	form := url.Values{}
