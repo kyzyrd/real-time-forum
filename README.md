@@ -36,18 +36,20 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 
 ```text
 real-time-forum/
-├── assets/          # Templates, Static files (SPA logic), Database & Schema
-│   ├── static/      # JavaScript components, views, and styles
-│   └── templates/   # Go HTML templates (Layout & Logic)
-├── bin/             # Compiled Go binaries
-├── certs/           # SSL Certificates
-├── cmd/             # Application entrypoints (main.go)
-├── internal/        # Private Go application code (business logic)
-├── scripts/         # Maintenance scripts (runserver.sh)
-├── .env             # Environment configuration
-├── package.json     # Node.js dependencies (testing/tooling)
-├── go.mod           # Go module definition
-└── Dockerfile       # Deployment setup
+├── assets/             # Static assets, database files, and schema
+│   ├── database/       # SQLite database and SQL migrations/schema
+│   └── static/         # Frontend SPA (HTML, CSS, JavaScript)
+├── bin/                # Compiled binaries (git-ignored)
+├── certs/              # SSL certificates for HTTPS (git-ignored)
+├── cmd/                # Entry points for the application
+│   └── server/         # Main server application
+├── internal/           # Private Go code (handlers, usecases, repositories)
+├── scripts/            # Shell scripts for automation and Docker
+├── .env                # Environment variables (git-ignored)
+├── go.mod              # Go module definition
+├── package.json        # Node.js dependencies for frontend testing
+├── Dockerfile          # Containerization setup
+└── vitest.config.js    # Vitest configuration for SPA tests
 ```
 
 ### 3-Tier Layered Architecture
@@ -184,11 +186,13 @@ erDiagram
     USERS ||--o{ COMMENTS : "participates"
     USERS ||--o{ LIKES : "votes"
     USERS ||--o{ REPORTS : "files"
+    USERS ||--o{ NOTIFICATIONS : "receives"
+    USERS ||--o{ MESSAGES : "exchanges"
+    USERS ||--o{ AUDIT_LOGS : "triggers"
     POSTS ||--o{ COMMENTS : "contains"
     POSTS ||--o{ POST_CATEGORIES : "tagged"
     CATEGORIES ||--o{ POST_CATEGORIES : "defines"
     COMMENTS ||--o{ COMMENTS : "replies"
-    NOTIFICATIONS ||--|| USERS : "received_by"
     MODERATOR_REQUESTS ||--|| USERS : "requested_by"
 
     USERS {
@@ -196,20 +200,26 @@ erDiagram
         string username "UNIQUE"
         string email "UNIQUE"
         string role
+        string password_hash
         datetime created_at
     }
     POSTS {
         int id PK
         int user_id FK
         string title
+        string body
         string approval_status
+        boolean approved
         datetime created_at
     }
     COMMENTS {
         int id PK
         int post_id FK
+        int user_id FK
         int parent_id FK
         int depth
+        string body
+        string approval_status
         datetime created_at
     }
     CATEGORIES {
@@ -223,6 +233,9 @@ erDiagram
     REPORTS {
         int id PK
         int reporter_id FK
+        string target_type
+        int target_id
+        string reason
         string status
         datetime created_at
     }
@@ -236,8 +249,25 @@ erDiagram
     NOTIFICATIONS {
         int id PK
         int user_id FK
+        int actor_id FK
         string notification_type
+        string target_type
+        int target_id
         boolean is_read
+        datetime created_at
+    }
+    MESSAGES {
+        int id PK
+        int sender_id FK
+        int receiver_id FK
+        string body
+        datetime created_at
+    }
+    AUDIT_LOGS {
+        int id PK
+        int user_id FK
+        string action
+        string details
         datetime created_at
     }
     SESSIONS {
@@ -248,6 +278,7 @@ erDiagram
     MODERATOR_REQUESTS {
         int id PK
         int user_id FK
+        string status
         datetime requested_at
     }
 ```
