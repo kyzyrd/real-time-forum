@@ -1,3 +1,5 @@
+// Package web provides HTTP utilities including template rendering,
+// error handling, image upload processing, and request parsing.
 package web
 
 import (
@@ -14,6 +16,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestExtractIDFromPath verifies the ID extraction utility logic, checking
+// that it correctly parses IDs from specified path segments and handles invalid formats.
 func TestExtractIDFromPath(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -45,6 +49,8 @@ func TestExtractIDFromPath(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestGetLimitOffset verifies pagination parameter parsing, ensuring
+// defaults are reinforced and maximum limits are respected.
 func TestGetLimitOffset(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -75,6 +81,8 @@ func TestGetLimitOffset(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestNewAppHandler checks if the application handler wrapper correctly
+// processes the request and converts returned errors into HTTP responses.
 func TestNewAppHandler(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -113,6 +121,8 @@ func TestNewAppHandler(t *testing.T) {
 // Decorator Tests
 //--------------------------------------------------------------------------------------|
 
+// TestOnlyMethod ensures that the method restriction decorator allows valid methods
+// and blocks invalid ones with a Method Not Allowed status.
 func TestOnlyMethod(t *testing.T) {
 	handler := func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 		w.WriteHeader(http.StatusOK)
@@ -156,6 +166,8 @@ func TestOnlyMethod(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestFileServer verifies that the file server handler correctly serving static files,
+// including handling directory defaults and basic file reads.
 func TestFileServer(t *testing.T) {
 	t.Run("Valid Directory", func(t *testing.T) {
 		tempDir := t.TempDir()
@@ -192,6 +204,7 @@ func TestFileServer(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestStatusError checks the error interface implementation for StatusError.
 func TestStatusError(t *testing.T) {
 	err := StatusError{
 		Code: http.StatusNotFound,
@@ -205,6 +218,8 @@ func TestStatusError(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestJSONResponse ensures that the function correctly sets the content type header
+// and encodes the provided data into JSON format.
 func TestJSONResponse(t *testing.T) {
 	w := httptest.NewRecorder()
 	JSONResponse(w, http.StatusCreated, map[string]any{"foo": "bar"})
@@ -222,6 +237,8 @@ func TestJSONResponse(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestSPAOrAPI verifies behavior for distinguishing between API requests and SPA navigation,
+// ensuring that browser navigation requests receive the SPA shell.
 func TestSPAOrAPI(t *testing.T) {
 	// Create a dummy index.html in a temp dir
 	tempDir := t.TempDir()
@@ -281,6 +298,8 @@ func TestSPAOrAPI(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandleError checks the centralized error handling logic, ensuring correct JSON
+// error responses for API clients and static HTML errors for browsers.
 func TestHandleError(t *testing.T) {
 	t.Run("JSON API Error", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/", nil)

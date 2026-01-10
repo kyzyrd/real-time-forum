@@ -1,3 +1,6 @@
+// Package comments provides functionality for creating, managing,
+// and moderating user comments with support for nested replies
+// and depth limitations.
 package comments
 
 import (
@@ -12,6 +15,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestCommentRepository verifies the functionality of the comment repository, including
+// CRUD operations, nesting support, and moderation workflow.
 func TestCommentRepository(t *testing.T) {
 	db, cleanup := testutil.SetupTestDBWithData(t)
 	defer cleanup()
@@ -146,6 +151,8 @@ func TestCommentRepository(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestCommentRepository_Errors verifies error handling for edge cases such as
+// non-existent parents, foreign key violations, and missing comments.
 func TestCommentRepository_Errors(t *testing.T) {
 	db, cleanup := testutil.SetupTestDBWithData(t)
 	defer cleanup()

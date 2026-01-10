@@ -1,3 +1,6 @@
+// Package comments provides functionality for creating, managing,
+// and moderating user comments with support for nested replies
+// and depth limitations.
 package comments
 
 import (
@@ -11,12 +14,19 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Repository defines the interface for persisting and retrieving comment data.
 type Repository interface {
+	// CreateComment adds a new comment to a post, managing nesting and approval status.
 	CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error
+	// DeleteComment removes a comment by ID and returns the associated post ID.
 	DeleteComment(ctx context.Context, commentID int) (int, error)
+	// GetComment retrieves a specific comment by ID.
 	GetComment(ctx context.Context, commentID int) (*models.Comment, error)
+	// GetPendingComments lists all comments awaiting moderation.
 	GetPendingComments(ctx context.Context) ([]models.Comment, error)
+	// ApproveComment approves a pending comment, making it visible.
 	ApproveComment(ctx context.Context, commentID int) error
+	// RejectComment rejects a pending comment.
 	RejectComment(ctx context.Context, commentID int) error
 }
 
@@ -26,12 +36,14 @@ type sqlRepository struct {
 	db *sql.DB
 }
 
+// NewRepository creates a new instance of the comment repository.
 func NewRepository(db *sql.DB) Repository {
 	return &sqlRepository{db: db}
 }
 
 //--------------------------------------------------------------------------------------|
 
+// CreateComment persists a new comment, checking for parent existence and depth limits.
 func (r *sqlRepository) CreateComment(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {
 	var depth int
 	if parentID != nil {
@@ -76,6 +88,7 @@ func (r *sqlRepository) CreateComment(ctx context.Context, userID, postID int, i
 
 //--------------------------------------------------------------------------------------|
 
+// DeleteComment removes a comment from the database by its ID.
 func (r *sqlRepository) DeleteComment(ctx context.Context, commentID int) (int, error) {
 	var postID int
 	err := r.db.QueryRowContext(ctx, `SELECT post_id FROM comments WHERE id = ?`, commentID).Scan(&postID)
@@ -95,6 +108,7 @@ func (r *sqlRepository) DeleteComment(ctx context.Context, commentID int) (int, 
 
 //--------------------------------------------------------------------------------------|
 
+// GetComment retrieves a single comment by its unique ID.
 func (r *sqlRepository) GetComment(ctx context.Context, commentID int) (*models.Comment, error) {
 	row := r.db.QueryRowContext(ctx, `
 		SELECT id, user_id, post_id, parent_id, body, depth, approval_status, approved, created_at 
@@ -141,6 +155,7 @@ func (r *sqlRepository) scanComment(scanner interface {
 
 //--------------------------------------------------------------------------------------|
 
+// GetPendingComments retrieves all comments currently awaiting moderation.
 func (r *sqlRepository) GetPendingComments(ctx context.Context) ([]models.Comment, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT c.id, c.user_id, c.post_id, c.parent_id, c.body, c.depth, c.approval_status, c.approved, c.created_at
@@ -157,6 +172,7 @@ func (r *sqlRepository) GetPendingComments(ctx context.Context) ([]models.Commen
 
 //--------------------------------------------------------------------------------------|
 
+// ApproveComment marks a comment as approved and visible.
 func (r *sqlRepository) ApproveComment(ctx context.Context, commentID int) error {
 	_, err := r.db.ExecContext(ctx, `UPDATE comments SET approval_status = ?, approved = 1 WHERE id = ?`, models.StatusApproved, commentID)
 	if err != nil {
@@ -167,6 +183,7 @@ func (r *sqlRepository) ApproveComment(ctx context.Context, commentID int) error
 
 //--------------------------------------------------------------------------------------|
 
+// RejectComment marks a comment as rejected.
 func (r *sqlRepository) RejectComment(ctx context.Context, commentID int) error {
 	_, err := r.db.ExecContext(ctx, `UPDATE comments SET approval_status = ?, approved = 0 WHERE id = ?`, models.StatusRejected, commentID)
 	if err != nil {

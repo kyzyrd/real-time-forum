@@ -1,7 +1,11 @@
+// Package models defines the core domain models and data structures
+// used throughout the application including User, Post, Comment,
+// Category, Session, and related types.
 package models
 
 //--------------------------------------------------------------------------------------|
 
+// OrganizeComments transforms a flat list of comments into a hierarchical tree structure based on ParentIDs.
 func OrganizeComments(comments []Comment, maxDepth int) []Comment {
 	commentMap := make(map[int]*Comment)
 	for i := range comments {

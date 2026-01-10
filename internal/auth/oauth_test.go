@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -14,7 +17,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests OAuth redirect URL generation
+// TestHandler_OAuthLoginRedirects verifies that the OAuth login handlers
+// correctly construct redirect URLs for Google and GitHub.
 func TestHandler_OAuthLoginRedirects(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
@@ -57,7 +61,8 @@ func TestHandler_OAuthLoginRedirects(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// Integration test: Tests full OAuth login flow with user creation/linking
+// TestHandler_handleOAuthLogin integration tests the core OAuth processing logic,
+// checking both login (existing user) and registration (new user) flows.
 func TestHandler_handleOAuthLogin(t *testing.T) {
 	t.Run("Existing User by OAuth ID", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
@@ -122,7 +127,8 @@ func TestHandler_handleOAuthLogin(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests OAuth callback error handling (missing code parameter)
+// TestHandler_OAuthCallbacks_NoCode ensures that OAuth callback endpoints
+// correctly reject requests missing the authorization code.
 func TestHandler_OAuthCallbacks_NoCode(t *testing.T) {
 	h, _, cleanup := setupTestHandler(t, nil)
 	defer cleanup()
@@ -194,6 +200,8 @@ func TestHandler_OAuthCallbacks_NoCode(t *testing.T) {
 // Exchange Tests (Merged from oauth_exchange_test.go)
 //--------------------------------------------------------------------------------------|
 
+// TestExchangeGoogleCode_Success validates the Google token exchange logic,
+// simulating a successful flow with mocked token and user info endpoints.
 func TestExchangeGoogleCode_Success(t *testing.T) {
 	// Mock token server
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -242,6 +250,8 @@ func TestExchangeGoogleCode_Success(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestExchangeGoogleCode_TokenError verifies error handling when the Google
+// token endpoint returns a failure status.
 func TestExchangeGoogleCode_TokenError(t *testing.T) {
 	// Mock server that returns error
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -263,6 +273,8 @@ func TestExchangeGoogleCode_TokenError(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestExchangeGoogleCode_InvalidJSON ensures robustness against malformed
+// JSON responses from Google endpoints.
 func TestExchangeGoogleCode_InvalidJSON(t *testing.T) {
 	// Mock server that returns invalid JSON
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -283,6 +295,8 @@ func TestExchangeGoogleCode_InvalidJSON(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestExchangeGithubCode_Success tests the GitHub token exchange flow,
+// validating correct parsing of user data.
 func TestExchangeGithubCode_Success(t *testing.T) {
 	// Mock token server
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -337,6 +351,8 @@ func TestExchangeGithubCode_Success(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestExchangeGithubCode_TokenError verifies proper error propagation
+// when GitHub returns an unauthorized status.
 func TestExchangeGithubCode_TokenError(t *testing.T) {
 	// Mock server that returns error
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -358,6 +374,8 @@ func TestExchangeGithubCode_TokenError(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestExchangeGithubCode_InvalidJSON checks handling of invalid JSON responses
+// from GitHub endpoints.
 func TestExchangeGithubCode_InvalidJSON(t *testing.T) {
 	// Mock server that returns invalid JSON
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -378,6 +396,8 @@ func TestExchangeGithubCode_InvalidJSON(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestExchangeGithubCode_EmailFetch tests the fallback mechanism for fetching
+// a user's primary email address if it's not present in the initial profile response.
 func TestExchangeGithubCode_EmailFetch(t *testing.T) {
 	// Mock token server
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

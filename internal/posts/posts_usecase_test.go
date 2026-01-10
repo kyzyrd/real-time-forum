@@ -1,3 +1,6 @@
+// Package posts provides functionality for creating, editing, deleting,
+// and managing forum posts with support for categories, likes/dislikes,
+// and content moderation.
 package posts
 
 import (
@@ -10,6 +13,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_GetPosts verifies the business logic for retrieving posts, including
+// coordinate retrieval of categories and selection state.
 func TestUseCase_GetPosts(t *testing.T) {
 	mockRepo := &testutil.MockPostsRepo{
 		GetPostsFunc: func(ctx context.Context, userID int, role string, catIDs []int, filter string, limit, offset int) ([]models.Post, error) {
@@ -41,6 +46,7 @@ func TestUseCase_GetPosts(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_CreatePost tests the post creation flow.
 func TestUseCase_CreatePost(t *testing.T) {
 	mockRepo := &testutil.MockPostsRepo{
 		CreatePostFunc: func(ctx context.Context, userID int, isPrivileged bool, title, body string, catIDs []int, img string) (*models.Post, error) {
@@ -62,6 +68,8 @@ func TestUseCase_CreatePost(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_DeletePost_Permissions ensures that only the post owner or an admin
+// can delete a post.
 func TestUseCase_DeletePost_Permissions(t *testing.T) {
 	mockRepo := &testutil.MockPostsRepo{
 		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {

@@ -1,3 +1,9 @@
+/**
+ * @file app.js
+ * @description Main entry point for the single-page application (SPA).
+ * Handles initialization, routing configuration, global error handling, and initial data fetching.
+ */
+
 import { Router } from './router.js';
 import { API } from './api.js';
 import { state } from './state.js';
@@ -30,6 +36,10 @@ window.addEventListener('error', (event) => {
 
 //--------------------------------------------------------------------------------------|
 
+/**
+ * Initializes the application.
+ * Sets up routes, global state subscriptions, event listeners, and fetches initial data.
+ */
 async function init() {
     const routes = {
         '/': async () => {

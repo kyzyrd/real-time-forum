@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -11,6 +14,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// OAuthConfig holds the configuration for OAuth providers.
 type OAuthConfig struct {
 	GoogleClientID     string
 	GoogleClientSecret string
@@ -20,6 +24,7 @@ type OAuthConfig struct {
 	ForceHTTPS         bool
 }
 
+// OAuthUser represents user information returned by an OAuth provider.
 type OAuthUser struct {
 	ID    json.Number `json:"id"`
 	Sub   string      `json:"sub"`
@@ -28,6 +33,7 @@ type OAuthUser struct {
 	Login string      `json:"login"`
 }
 
+// GetID returns the unique identifier for the OAuth user, preferring "id" then "sub".
 func (u OAuthUser) GetID() string {
 	if s := u.ID.String(); s != "" {
 		return s
@@ -51,7 +57,7 @@ var (
 
 //--------------------------------------------------------------------------------------|
 
-// HTTPClient interface for testing OAuth exchange functions
+// HTTPClient interface for testing OAuth exchange functions.
 type HTTPClient interface {
 	Do(*http.Request) (*http.Response, error)
 	PostForm(url string, data map[string][]string) (*http.Response, error)

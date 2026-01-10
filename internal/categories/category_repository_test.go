@@ -1,3 +1,5 @@
+// Package categories provides functionality for managing post categories
+// including creation, listing, and assignment to posts.
 package categories
 
 import (
@@ -11,6 +13,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestCategoryRepository verifies the behavior of the category repository,
+// including category creation, retrieval, and handling of duplicates.
 func TestCategoryRepository(t *testing.T) {
 	db, cleanup := testutil.SetupTestDB(t)
 	defer cleanup()

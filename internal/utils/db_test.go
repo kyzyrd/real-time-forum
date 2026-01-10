@@ -1,3 +1,5 @@
+// Package utils provides common helper functions and utilities used across the application,
+// including caching, database transaction management, and environment variable handling.
 package utils
 
 import (
@@ -11,6 +13,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestWithTx ensures that the transaction helper correctly commits successful operations
+// and rolls back changes when errors or panics occur.
 func TestWithTx(t *testing.T) {
 	db := testutil.SetupDB(t, `CREATE TABLE test (id INTEGER PRIMARY KEY, val TEXT)`)
 	defer db.Close()

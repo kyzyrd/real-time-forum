@@ -13,14 +13,15 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Handler handles category-related HTTP requests.
 type Handler struct {
 	Repo Repository
 }
 
 //--------------------------------------------------------------------------------------|
 
+// List returns a JSON response containing all available categories.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
-
 	categoriesList, err := h.Repo.GetCategories(r.Context())
 	if err != nil {
 		return err
@@ -36,6 +37,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request, identity *models.
 
 //--------------------------------------------------------------------------------------|
 
+// Create handles the creation of a new category.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	name := r.FormValue("name")
 	if err := validator.ValidateCategoryName(name); err != nil {

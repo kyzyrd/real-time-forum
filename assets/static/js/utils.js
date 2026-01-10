@@ -1,6 +1,9 @@
 /**
- * Centralized utility functions for the Real-Time Forum SPA.
+ * @file utils.js
+ * @description Centralized utility functions for formatting, validation, and data manipulation.
  */
+
+//--------------------------------------------------------------------------------------|
 
 /**
  * Escapes HTML special characters to prevent XSS attacks.

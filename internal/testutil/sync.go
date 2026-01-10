@@ -1,3 +1,5 @@
+// Package testutil provides helper functions and data for testing the forum application,
+// including database setup, mocks, and synchronization utilities.
 package testutil
 
 import (
@@ -17,12 +19,6 @@ var (
 
 // WaitForCondition polls a condition function until it returns true or timeout occurs.
 // This replaces fragile time.Sleep() calls in tests.
-//
-// Example usage:
-//
-//	WaitForCondition(t, 1*time.Second, func() bool {
-//	    return len(hub.GetOnlineUsers()) == expectedCount
-//	})
 func WaitForCondition(t *testing.T, timeout time.Duration, condition func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -67,10 +63,6 @@ func WaitForConditionWithError(timeout time.Duration, condition func() bool) err
 //--------------------------------------------------------------------------------------|
 
 // WaitForChannel waits for a value on a channel or times out.
-//
-// Example usage:
-//
-//	msg := WaitForChannel(t, receiver.send, 1*time.Second)
 func WaitForChannel[T any](t *testing.T, ch <-chan T, timeout time.Duration) T {
 	t.Helper()
 	select {
@@ -87,10 +79,6 @@ func WaitForChannel[T any](t *testing.T, ch <-chan T, timeout time.Duration) T {
 
 // DrainChannel removes all pending messages from a channel without blocking.
 // Useful for cleaning up status updates before testing specific messages.
-//
-// Example usage:
-//
-//	DrainChannel(client.send)
 func DrainChannel[T any](ch <-chan T) {
 	for {
 		select {

@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -8,6 +10,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestSqlChatRepository verifies the chat repository implementation, covering
+// message persistence and retrieval for conversation history.
 func TestSqlChatRepository(t *testing.T) {
 	db, cleanup := testutil.SetupTestDBWithData(t)
 	defer cleanup()

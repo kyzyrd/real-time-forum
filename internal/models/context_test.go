@@ -1,3 +1,6 @@
+// Package models defines the core domain models and data structures
+// used throughout the application including User, Post, Comment,
+// Category, Session, and related types.
 package models
 
 import (

@@ -1,3 +1,5 @@
+// Package storage provides interfaces and implementations for file storage operations,
+// allowing the application to save and delete files (e.g., post images) locally or in the cloud.
 package storage
 
 import (
@@ -27,6 +29,7 @@ func NewLocalStorage(uploadDir, urlPrefix string) Storage {
 
 //--------------------------------------------------------------------------------------|
 
+// Save stores a file on the local file system and returns its URL path.
 func (s *localStorage) Save(ctx context.Context, filename string, content io.Reader) (string, error) {
 	// Ensure directory exists
 	if _, err := os.Stat(s.uploadDir); os.IsNotExist(err) {
@@ -51,6 +54,7 @@ func (s *localStorage) Save(ctx context.Context, filename string, content io.Rea
 
 //--------------------------------------------------------------------------------------|
 
+// Delete is currently a placeholder for the local storage implementation.
 func (s *localStorage) Delete(ctx context.Context, path string) error {
 	// Extract filename from URL path if necessary, but here we expect the relative path or full path
 	// For simplicity, we'll assume the path is relative to the urlPrefix or is just the filename

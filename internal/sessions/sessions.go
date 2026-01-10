@@ -14,19 +14,25 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// DefaultSessionTTL defines the default duration (2 hours) before a session expires.
 const DefaultSessionTTL = 2 * time.Hour
 
 //--------------------------------------------------------------------------------------|
 
+// DBSessionStorage implements session persistence using a SQL database.
 type DBSessionStorage struct {
 	db *sql.DB
 }
 
+// SessionManager handles the high-level logic for creating, retrieving, and
+// deleting user sessions with a configurable Time-To-Live (TTL).
 type SessionManager struct {
 	storage *DBSessionStorage
 	ttl     time.Duration
 }
 
+// NewSessionManager creates a new SessionManager with the provided database
+// connection and session duration. If ttl is 0, DefaultSessionTTL is used.
 func NewSessionManager(db *sql.DB, ttl time.Duration) *SessionManager {
 	if ttl == 0 {
 		ttl = DefaultSessionTTL
@@ -39,22 +45,26 @@ func NewSessionManager(db *sql.DB, ttl time.Duration) *SessionManager {
 
 //--------------------------------------------------------------------------------------|
 
+// CreateSession initiates a new session for the given user, invalidating any existing sessions.
 func (sm *SessionManager) CreateSession(ctx context.Context, userID int) (*models.Session, error) {
 	return sm.storage.CreateSession(ctx, userID, sm.ttl)
 }
 
-
+// GetSession retrieves an active session by its ID. It returns an error if the
+// session is expired or does not exist.
 func (sm *SessionManager) GetSession(ctx context.Context, id string) (*models.Session, error) {
 	return sm.storage.GetSession(ctx, id)
 }
 
-
+// DeleteSession invalidates/removes the session identified by the given ID.
 func (sm *SessionManager) DeleteSession(ctx context.Context, id string) error {
 	return sm.storage.DeleteSession(ctx, id)
 }
 
 //--------------------------------------------------------------------------------------|
 
+// CreateSession generates a new UUID-based session, invalidates old sessions for the user,
+// and saves the new session to the database.
 func (s *DBSessionStorage) CreateSession(ctx context.Context, userID int, ttl time.Duration) (*models.Session, error) {
 	id := uuid.New().String()
 
@@ -85,6 +95,7 @@ func (s *DBSessionStorage) CreateSession(ctx context.Context, userID int, ttl ti
 
 //--------------------------------------------------------------------------------------|
 
+// GetSession looks up a session in the database. It enforces expiration checks using the current time.
 func (s *DBSessionStorage) GetSession(ctx context.Context, id string) (*models.Session, error) {
 	var session models.Session
 	err := s.db.QueryRowContext(ctx,
@@ -103,6 +114,7 @@ func (s *DBSessionStorage) GetSession(ctx context.Context, id string) (*models.S
 
 //--------------------------------------------------------------------------------------|
 
+// DeleteSession removes the session record from the database.
 func (s *DBSessionStorage) DeleteSession(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE id = ?`, id)
 	return err

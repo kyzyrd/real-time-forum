@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -12,6 +14,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestChatHandler_GetOnlineUsers verifies that the endpoint correctly returns the list of
+// online users from the Hub, including fetching user details from the repository.
 func TestChatHandler_GetOnlineUsers(t *testing.T) {
 	mockUserRepo := &testutil.MockUserRepo{
 		GetByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
@@ -47,6 +51,8 @@ func TestChatHandler_GetOnlineUsers(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestChatHandler_GetMessages ensures correct retrieval of chat history between two users,
+// validating request parameters and response format.
 func TestChatHandler_GetMessages(t *testing.T) {
 	mockRepo := &testutil.MockChatRepo{
 		GetMessagesFunc: func(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error) {

@@ -1,3 +1,5 @@
+// Package notifications provides user notification functionality
+// for likes, dislikes, and comments on user content.
 package notifications
 
 import (
@@ -9,11 +11,17 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Repository defines the interface for notification-related data operations.
 type Repository interface {
+	// CreateNotification creates a new notification in the database.
 	CreateNotification(ctx context.Context, userID, actorID int, targetType string, targetID int, notificationType string) error
+	// GetUserNotifications retrieves a paginated list of notifications for a specific user.
 	GetUserNotifications(ctx context.Context, userID, limit, offset int) ([]models.Notification, error)
+	// GetUnreadCount returns the number of unread notifications for a specific user.
 	GetUnreadCount(ctx context.Context, userID int) (int, error)
+	// MarkAsRead marks a single notification as read.
 	MarkAsRead(ctx context.Context, notificationID, userID int) error
+	// MarkAllAsRead marks all unread notifications for a user as read.
 	MarkAllAsRead(ctx context.Context, userID int) error
 }
 
@@ -23,6 +31,7 @@ type sqlRepository struct {
 	db *sql.DB
 }
 
+// NewRepository creates a new instance of the notifications repository.
 func NewRepository(db *sql.DB) Repository {
 	return &sqlRepository{db: db}
 }

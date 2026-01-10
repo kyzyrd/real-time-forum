@@ -34,7 +34,7 @@ const (
 	// MaxImageSize is the maximum allowed size for uploaded images (20MB).
 	MaxImageSize = 20 * 1024 * 1024
 
-	// Path segments for ID extraction from relative URLs.
+	// Path segment indices for ID extraction from relative URLs.
 	SegmentPost         = 1 // e.g., /posts/{id} -> segment 1
 	SegmentPostEdit     = 2 // e.g., /posts/edit/{id} -> segment 2
 	SegmentComment      = 1 // e.g., /comments/{id} -> segment 1
@@ -43,6 +43,7 @@ const (
 
 //--------------------------------------------------------------------------------------|
 
+// StatusError represents an HTTP error with a status code.
 type StatusError struct {
 	Code int
 	Err  error
@@ -54,8 +55,10 @@ func (se StatusError) Error() string {
 
 //--------------------------------------------------------------------------------------|
 
+// AppHandler is a specialized handler that returns an error and includes user identity.
 type AppHandler func(http.ResponseWriter, *http.Request, *models.UserIdentity) error
 
+// NewAppHandler wraps an AppHandler and implements http.HandlerFunc.
 func NewAppHandler(h AppHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		identity := models.GetIdentity(r.Context())
@@ -67,6 +70,7 @@ func NewAppHandler(h AppHandler) http.HandlerFunc {
 
 //--------------------------------------------------------------------------------------|
 
+// JSONResponse sends a JSON response with the specified status code.
 func JSONResponse(w http.ResponseWriter, code int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
@@ -75,6 +79,7 @@ func JSONResponse(w http.ResponseWriter, code int, data any) {
 
 //--------------------------------------------------------------------------------------|
 
+// FileServer returns a handler that serves file contents from the given directory.
 func FileServer(dir string) http.Handler {
 	if dir == "" {
 		dir = defaultStaticDir
@@ -84,6 +89,7 @@ func FileServer(dir string) http.Handler {
 
 //--------------------------------------------------------------------------------------|
 
+// InternalServerError logs the error and sends a generic 500 response.
 func InternalServerError(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("[server error] %s %s: %v", r.Method, r.URL.Path, err)
 	renderStaticError(w, http.StatusInternalServerError, "Internal Server Error")
@@ -91,6 +97,7 @@ func InternalServerError(w http.ResponseWriter, r *http.Request, err error) {
 
 //--------------------------------------------------------------------------------------|
 
+// NotFound sends a 404 response and serves the main index.html file.
 func NotFound(w http.ResponseWriter, r *http.Request) {
 	log.Printf("[client error] %s %s: 404 Not Found", r.Method, r.URL.Path)
 	w.WriteHeader(http.StatusNotFound)
@@ -105,6 +112,7 @@ func renderStaticError(w http.ResponseWriter, code int, message string) {
 
 //--------------------------------------------------------------------------------------|
 
+// GetLimitOffset extracts and validates pagination parameters from the request.
 func GetLimitOffset(r *http.Request) (int, int) {
 	limit := QueryInt(r, "limit", DefaultLimit)
 	if limit > MaxLimit {
@@ -124,6 +132,7 @@ func GetLimitOffset(r *http.Request) (int, int) {
 
 //--------------------------------------------------------------------------------------|
 
+// ExtractIDFromPath parses an integer ID from a specific path segment.
 func ExtractIDFromPath(path string, segmentIndex int) (int, error) {
 	parts := strings.Split(strings.Trim(path, "/"), "/")
 	if len(parts) <= segmentIndex {

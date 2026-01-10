@@ -15,6 +15,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Handler handles HTTP requests related to forum posts, including
+// CRUD operations, image uploads, and voting (likes/dislikes).
 type Handler struct {
 	UseCase UseCase
 }
@@ -219,6 +221,7 @@ func (h *Handler) renderEditForm(w http.ResponseWriter, r *http.Request, identit
 
 //--------------------------------------------------------------------------------------|
 
+// DeletePost handles the POST request to remove a post from the forum.
 func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
@@ -242,6 +245,7 @@ func (h *Handler) DeletePost(w http.ResponseWriter, r *http.Request, identity *m
 
 //--------------------------------------------------------------------------------------|
 
+// Like handles the POST request to cast a vote (like/dislike/none) on a post or comment.
 func (h *Handler) Like(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if err := r.ParseForm(); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}

@@ -13,6 +13,19 @@
 /scripts/runserver.sh
 /bin/real-time-forum
 
+# Coverage reports
+*.out
+coverage/
+
+# ----------------------------------------
+# Node.js / NPM
+# ----------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
 # The development database file
 /assets/database/*.db
 

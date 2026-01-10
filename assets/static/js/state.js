@@ -1,3 +1,12 @@
+/**
+ * @file state.js
+ * @description Centralized state management for the application.
+ * Manages user session, posts, chat conversations, online users, and notifications.
+ * Implements a publish-subscribe pattern for UI updates.
+ */
+
+//--------------------------------------------------------------------------------------|
+
 export const state = {
     user: null,
     posts: [],
@@ -9,24 +18,49 @@ export const state = {
 
     listeners: [],
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Subscribes a callback function to state changes.
+     * @param {Function} callback - Function to execute when state changes
+     */
     subscribe(callback) {
         this.listeners.push(callback);
     },
 
+    /**
+     * Notifies all subscribers of a state change.
+     */
     notify() {
         this.listeners.forEach(cb => cb(this));
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Updates multiple state properties at once and notifies subscribers.
+     * @param {Object} changes - Key-value pairs of state properties to update
+     */
     update(changes) {
         Object.assign(this, changes);
         this.notify();
     },
 
+    /**
+     * Sets the current authenticated user.
+     * @param {Object} user - User object
+     */
     setUser(user) {
         this.user = user;
         this.notify();
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Updates the list of currently online users.
+     * @param {Array} users - List of user objects
+     */
     setOnlineUsers(users) {
         const newMap = new Map();
         users.forEach(user => newMap.set(user.id, user));
@@ -49,6 +83,12 @@ export const state = {
         }
     },
 
+    /**
+     * Updates the online status of a single user.
+     * @param {number|string} userId - User ID
+     * @param {boolean} online - True if coming online, false if going offline
+     * @param {string} [username=null] - Username (optional if already known)
+     */
     updateOnlineStatus(userId, online, username = null) {
         if (online) {
             // Use provided username or fetch it from existing data
@@ -61,6 +101,12 @@ export const state = {
         this.notify();
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Appends a new message to the conversation history.
+     * @param {Object} msg - The message object
+     */
     addMessage(msg) {
         // Determine which userId this message belongs to (sent to or received from)
         const otherUserId = msg.sender_id === this.user?.id ? msg.receiver_id : msg.sender_id;
@@ -91,6 +137,10 @@ export const state = {
         this.notify();
     },
 
+    /**
+     * Sets the user ID of the currently active chat window.
+     * @param {number|string} userId - ID of the user we are chatting with
+     */
     setActiveChat(userId) {
         this.activeChat = userId;
         // Clear notifications for this user
@@ -98,16 +148,30 @@ export const state = {
         this.notify();
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Updates the total count of unread notifications.
+     * @param {number} count - New unread count
+     */
     setUnreadNotificationCount(count) {
         this.unreadNotificationCount = count;
         this.notify();
     },
 
+    /**
+     * Increments the unread notification count by 1.
+     */
     incrementUnreadCount() {
         this.unreadNotificationCount++;
         this.notify();
     },
 
+    /**
+     * Helper to get a username by ID from known data sources.
+     * @param {number|string} userId - User ID
+     * @returns {string} Username or placeholder
+     */
     getUsername(userId) {
         // 1. Check online users
         if (this.onlineUsers.has(userId)) {
@@ -132,6 +196,11 @@ export const state = {
         return `user ${userId}`;
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Resets the entire application state (e.g., on logout).
+     */
     reset() {
         this.user = null;
         this.posts = [];

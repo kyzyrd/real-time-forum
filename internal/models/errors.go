@@ -1,3 +1,6 @@
+// Package models defines the core domain models and data structures
+// used throughout the application including User, Post, Comment,
+// Category, Session, and related types.
 package models
 
 import (
@@ -25,9 +28,9 @@ func (e ValidationError) Error() string {
 
 // DatabaseError wraps errors occurring during database operations.
 type DatabaseError struct {
-	Operation string // "insert", "update", "delete", "query"
-	Table     string
-	Err       error
+	Operation string // The operation being performed: "insert", "update", "delete", "query"
+	Table     string // The table involved in the operation.
+	Err       error  // The underlying error returned by the database driver.
 }
 
 func (e DatabaseError) Error() string {
@@ -40,9 +43,9 @@ func (e DatabaseError) Unwrap() error {
 
 // AuthorizationError represents a failure to authorize a user for an action.
 type AuthorizationError struct {
-	UserID   int
-	Resource string
-	Action   string
+	UserID   int    // The ID of the user who failed authorization.
+	Resource string // The resource the user attempted to access.
+	Action   string // The action the user attempted to perform.
 }
 
 func (e AuthorizationError) Error() string {
@@ -54,8 +57,8 @@ func (e AuthorizationError) Error() string {
 
 // NotFoundError indicates that a requested resource does not exist.
 type NotFoundError struct {
-	Resource string
-	ID       any
+	Resource string // The name of the resource (e.g., "Post", "User").
+	ID       any    // The identifier of the missing resource.
 }
 
 func (e NotFoundError) Error() string {

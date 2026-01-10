@@ -1,6 +1,14 @@
+/**
+ * @file UIController.js
+ * @description Coordinates high-level UI updates for the application.
+ * Manages navigation visibility, notification badges, and chat session states.
+ */
+
 import { state } from '../state.js';
 import { Socket } from '../socket.js';
 import { ChatSidebar } from '../views/ChatSidebar.js';
+
+//--------------------------------------------------------------------------------------|
 
 /**
  * UIController handles high-level UI updates and synchronizes disparate components.

@@ -1,3 +1,5 @@
+// Package moderator provides functionality for handling moderator requests
+// and managing moderator-specific features.
 package moderator
 
 import (
@@ -21,6 +23,7 @@ type service struct {
 	audit *audit.Service
 }
 
+// NewUseCase creates a new instance of the moderator usecase.
 func NewUseCase(repo Repository, audit *audit.Service) UseCase {
 	return &service{
 		repo:  repo,

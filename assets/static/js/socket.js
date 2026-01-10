@@ -1,3 +1,11 @@
+/**
+ * @file socket.js
+ * @description Manages WebSocket connections for real-time features.
+ * Handles online status updates, private messaging, live notifications, and typing indicators.
+ */
+
+//--------------------------------------------------------------------------------------|
+
 import { state } from './state.js';
 import { API } from './api.js';
 import { Toast } from './components/Toast.js';
@@ -6,6 +14,12 @@ export const Socket = {
     conn: null,
     onlineUsersInterval: null,
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Establishes a WebSocket connection and sets up event listeners.
+     * periodicially refreshes the online users list.
+     */
     connect() {
         if (this.conn) return;
 
@@ -59,6 +73,9 @@ export const Socket = {
         };
     },
 
+    /**
+     * Closes the WebSocket connection and clears intervals.
+     */
     disconnect() {
         if (this.conn) {
             this.conn.close();
@@ -70,6 +87,12 @@ export const Socket = {
         }
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Dispatches incoming WebSocket events to appropriate state handlers.
+     * @param {Object} event - The parsed WebSocket event object
+     */
     handleEvent(event) {
         switch (event.type) {
             case 'status_update':
@@ -102,6 +125,13 @@ export const Socket = {
         }
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Sends a private message to another user.
+     * @param {number|string} receiverId - The ID of the recipient
+     * @param {string} body - Message content
+     */
     sendMessage(receiverId, body) {
         if (!this.conn || this.conn.readyState !== WebSocket.OPEN) {
             console.error('WebSocket is not open');
@@ -113,6 +143,10 @@ export const Socket = {
         }));
     },
 
+    /**
+     * Sends a "typing" indicator to the specified user.
+     * @param {number|string} receiverId - ID of the user seeing the typing indicator
+     */
     sendTypingIndicator(receiverId) {
         if (!this.conn || this.conn.readyState !== WebSocket.OPEN) return;
 
@@ -125,6 +159,10 @@ export const Socket = {
         }));
     },
 
+    /**
+     * Sends a "stop typing" signal.
+     * @param {number|string} receiverId - ID of the user
+     */
     sendStopTyping(receiverId) {
         if (!this.conn || this.conn.readyState !== WebSocket.OPEN) return;
 

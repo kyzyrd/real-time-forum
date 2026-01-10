@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -11,6 +13,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestHub_Run verifies the core Hub lifecycle, managing client connections (register/unregister)
+// and broadcasting messages properly.
 func TestHub_Run(t *testing.T) {
 	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, nil)
 	go hub.Run(context.Background())
@@ -76,7 +80,7 @@ func TestHub_Run(t *testing.T) {
 	t.Run("Unregister", func(t *testing.T) {
 		client := &Client{UserID: testutil.TestUserID, send: make(chan []byte, 1)}
 		hub.register <- client
-		
+
 		testutil.WaitForCondition(t, testutil.DefaultTestTimeout, func() bool {
 			online := hub.GetOnlineUsers()
 			for _, id := range online {
@@ -88,7 +92,7 @@ func TestHub_Run(t *testing.T) {
 		})
 
 		hub.unregister <- client
-		
+
 		testutil.WaitForCondition(t, testutil.DefaultTestTimeout, func() bool {
 			online := hub.GetOnlineUsers()
 			for _, id := range online {
@@ -103,6 +107,8 @@ func TestHub_Run(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHub_BroadcastStatusUpdate_WithUsername verifies that when users connect or disconnect,
+// status updates containing their username are broadcast to other clients.
 func TestHub_BroadcastStatusUpdate_WithUsername(t *testing.T) {
 	mockUserRepo := &testutil.MockUserRepo{
 		GetByIDFunc: func(ctx context.Context, id int) (*models.User, error) {
@@ -163,6 +169,8 @@ func TestHub_BroadcastStatusUpdate_WithUsername(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHub_ErrorPaths ensures that the Hub gracefully handles errors such as invalid JSON,
+// malformed message data, repository failures, and marshaling issues.
 func TestHub_ErrorPaths(t *testing.T) {
 	mockChat := &testutil.MockChatRepo{}
 	hub := NewHub(mockChat, &testutil.MockNotificationsRepo{}, nil)
@@ -203,6 +211,8 @@ func TestHub_ErrorPaths(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHub_Shutdown verifies that the Hub correctly cleans up resources and closes
+// client connections when the context is canceled.
 func TestHub_Shutdown(t *testing.T) {
 	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, nil)
 	ctx, cancel := context.WithCancel(context.Background())

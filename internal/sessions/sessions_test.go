@@ -1,3 +1,5 @@
+// Package sessions provides database-backed session management
+// with automatic expiration and cleanup.
 package sessions
 
 import (
@@ -11,6 +13,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestSessionManager verifies the creation, retrieval, deletion, and expiration of sessions.
 func TestSessionManager(t *testing.T) {
 	db, cleanup := testutil.SetupTestDBWithData(t)
 	defer cleanup()
@@ -38,8 +41,15 @@ func TestSessionManager(t *testing.T) {
 	}
 
 	// Test GetSession expired
-	smExpired := NewSessionManager(db, -1*time.Hour)
-	expiredSession, _ := smExpired.CreateSession(ctx, userID)
+	smExpired := NewSessionManager(db, 10*time.Millisecond)
+	expiredSession, err := smExpired.CreateSession(ctx, userID)
+	if err != nil {
+		t.Fatalf("CreateSession() error = %v", err)
+	}
+
+	// Wait for session to expire
+	time.Sleep(20 * time.Millisecond)
+
 	_, err = sm.GetSession(ctx, expiredSession.ID)
 	if err == nil {
 		t.Error("GetSession() for expired session should return error")
@@ -59,6 +69,7 @@ func TestSessionManager(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestNewSessionManager tests the default TTL behavior in the constructor.
 func TestNewSessionManager(t *testing.T) {
 	sm := NewSessionManager(nil, 0)
 	if sm.ttl != DefaultSessionTTL {

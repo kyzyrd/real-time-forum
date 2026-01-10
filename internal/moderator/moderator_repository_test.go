@@ -1,3 +1,5 @@
+// Package moderator provides functionality for handling moderator requests
+// and managing moderator-specific features.
 package moderator
 
 import (
@@ -31,7 +33,7 @@ func TestModeratorRepository(t *testing.T) {
 	})
 
 	t.Run("Create Report", func(t *testing.T) {
-		err := repo.CreateReport(ctx, testutil.TestUserID, testutil.TestPostID, "post", "spam", "bad content")
+		err := repo.CreateReport(ctx, testutil.TestUserID, testutil.TestPostID, "post", "irrelevant", "bad content")
 		if err != nil {
 			t.Errorf("CreateReport error: %v", err)
 		}

@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -13,11 +16,17 @@ import (
 
 // UseCase defines the business logic for the auth module.
 type UseCase interface {
+	// Register creates a new user, logs the event, and initializes a session.
 	Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string, r *http.Request) (*models.User, string, time.Time, error)
+	// Login authenticates a user, logs details, and creates a session.
 	Login(ctx context.Context, email, password string, r *http.Request) (*models.User, string, time.Time, error)
+	// Logout invalidates the current session and records the logout.
 	Logout(ctx context.Context, sessionID string, userID int, r *http.Request) error
+	// UpdateProfile modifies user details and logs the profile change.
 	UpdateProfile(ctx context.Context, userID int, req *models.UpdateProfileRequest, r *http.Request) (*models.User, error)
+	// GetByID retrieves a user by ID.
 	GetByID(ctx context.Context, userID int) (*models.User, error)
+	// HandleOAuthLogin processes OAuth-based authentication, creating or linking users as needed.
 	HandleOAuthLogin(ctx context.Context, provider string, oauthID, email, name, login string) (*models.User, string, time.Time, error)
 }
 
@@ -29,6 +38,7 @@ type service struct {
 	audit    *audit.Service
 }
 
+// NewUseCase creates a new instance of the auth usecase.
 func NewUseCase(repo Repository, sessions *sessions.SessionManager, audit *audit.Service) UseCase {
 	return &service{
 		repo:     repo,
@@ -39,6 +49,7 @@ func NewUseCase(repo Repository, sessions *sessions.SessionManager, audit *audit
 
 //--------------------------------------------------------------------------------------|
 
+// Register creates a new user account, logs the action, and starts a session.
 func (s *service) Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string, r *http.Request) (*models.User, string, time.Time, error) {
 	user, err := s.repo.Register(ctx, email, username, password, age, gender, firstName, lastName)
 	if err != nil {
@@ -57,6 +68,7 @@ func (s *service) Register(ctx context.Context, email, username, password string
 
 //--------------------------------------------------------------------------------------|
 
+// Login authenticates a user, logs the action, and starts a session.
 func (s *service) Login(ctx context.Context, email, password string, r *http.Request) (*models.User, string, time.Time, error) {
 	user, err := s.repo.Login(ctx, email, password)
 	if err != nil {
@@ -76,6 +88,7 @@ func (s *service) Login(ctx context.Context, email, password string, r *http.Req
 
 //--------------------------------------------------------------------------------------|
 
+// Logout logs the action and terminates the user's session.
 func (s *service) Logout(ctx context.Context, sessionID string, userID int, r *http.Request) error {
 	s.audit.Log(ctx, r, userID, "logout", "user", userID, "User logged out")
 	return s.sessions.DeleteSession(ctx, sessionID)
@@ -83,6 +96,7 @@ func (s *service) Logout(ctx context.Context, sessionID string, userID int, r *h
 
 //--------------------------------------------------------------------------------------|
 
+// UpdateProfile updates a user's profile information and logs the action.
 func (s *service) UpdateProfile(ctx context.Context, userID int, req *models.UpdateProfileRequest, r *http.Request) (*models.User, error) {
 	user, err := s.repo.UpdateProfile(ctx, userID, req)
 	if err != nil {
@@ -95,12 +109,14 @@ func (s *service) UpdateProfile(ctx context.Context, userID int, req *models.Upd
 
 //--------------------------------------------------------------------------------------|
 
+// GetByID retrieves a user by their unique ID.
 func (s *service) GetByID(ctx context.Context, userID int) (*models.User, error) {
 	return s.repo.GetByID(ctx, userID)
 }
 
 //--------------------------------------------------------------------------------------|
 
+// HandleOAuthLogin processes an OAuth login by finding/creating the user and starting a session.
 func (s *service) HandleOAuthLogin(ctx context.Context, provider string, oauthID, email, name, login string) (*models.User, string, time.Time, error) {
 	user, err := s.repo.GetByOAuthID(ctx, provider, oauthID)
 	if err != nil {

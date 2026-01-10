@@ -1,3 +1,5 @@
+// Package categories provides functionality for managing post categories
+// including creation, listing, and assignment to posts.
 package categories
 
 import (
@@ -14,6 +16,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_List verifies that the categories endpoint returns a correct list of categories.
 func TestHandler_List(t *testing.T) {
 
 	mockRepo := &testutil.MockCategoriesRepo{
@@ -39,6 +42,8 @@ func TestHandler_List(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_Create tests the category creation process, including successful creation,
+// input validation failure, and duplicate name handling.
 func TestHandler_Create(t *testing.T) {
 
 	mockRepo := &testutil.MockCategoriesRepo{

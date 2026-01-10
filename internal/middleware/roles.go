@@ -1,3 +1,5 @@
+// Package middleware provides HTTP middleware functions for authentication,
+// authorization, rate limiting, security headers, and request validation.
 package middleware
 
 import (
@@ -9,6 +11,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// RequireRole ensures that the authenticated user has one of the required roles.
 func RequireRole(allowedRoles ...string) func(http.HandlerFunc) http.HandlerFunc {
 	return func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
@@ -40,12 +43,14 @@ func RequireRole(allowedRoles ...string) func(http.HandlerFunc) http.HandlerFunc
 
 //--------------------------------------------------------------------------------------|
 
+// RequireModerator ensures that the user is either a moderator or an admin.
 func RequireModerator() func(http.HandlerFunc) http.HandlerFunc {
 	return RequireRole(models.RoleModerator, models.RoleAdmin)
 }
 
 //--------------------------------------------------------------------------------------|
 
+// RequireAdmin ensures that the user has the admin role.
 func RequireAdmin() func(http.HandlerFunc) http.HandlerFunc {
 	return RequireRole(models.RoleAdmin)
 }

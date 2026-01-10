@@ -9,6 +9,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestValidateEmail checks various email formats for validity, covering standard
+// forms, missing parts, length violations, and invalid characters.
 func TestValidateEmail(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -36,6 +38,8 @@ func TestValidateEmail(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestValidateUsername validates username constraints, ensuring correct handling of
+// length limits, allowed characters (alphanumeric, hyphens, underscores), and invalid formats.
 func TestValidateUsername(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -63,6 +67,8 @@ func TestValidateUsername(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestValidatePassword ensures password policies are enforced, including
+// length requirements and character complexity rules (uppercase, lowercase, digits, symbols).
 func TestValidatePassword(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -89,6 +95,8 @@ func TestValidatePassword(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestValidateRegister validates the user registration request object, ensuring all
+// required fields (email, username, password) are present and valid.
 func TestValidateRegister(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -115,6 +123,8 @@ func TestValidateRegister(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestValidatePost checks the validation logic for post creation, testing title
+// and body content constraints including length and emptiness.
 func TestValidatePost(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -131,6 +141,95 @@ func TestValidatePost(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if err := ValidatePost(&tt.post); (err != nil) != tt.wantErr {
 				t.Errorf("ValidatePost() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+//--------------------------------------------------------------------------------------|
+
+// TestValidateCategoryName checks that category names conform to length and emptiness rules.
+func TestValidateCategoryName(t *testing.T) {
+	tests := []struct {
+		name    string
+		catName string
+		wantErr bool
+	}{
+		{"Valid category", "Politics", false},
+		{"Empty category", "", true},
+		{"Too long", strings.Repeat("a", 51), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := ValidateCategoryName(tt.catName); (err != nil) != tt.wantErr {
+				t.Errorf("ValidateCategoryName(%s) error = %v, wantErr %v", tt.catName, err, tt.wantErr)
+			}
+		})
+	}
+}
+
+//--------------------------------------------------------------------------------------|
+
+// TestValidatePostBody verifies validation rules for post body content.
+func TestValidatePostBody(t *testing.T) {
+	tests := []struct {
+		name    string
+		body    string
+		wantErr bool
+	}{
+		{"Valid body", "This is a valid post body.", false},
+		{"Empty body", "", true},
+		{"Too long", strings.Repeat("a", 3001), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := ValidatePostBody(tt.body); (err != nil) != tt.wantErr {
+				t.Errorf("ValidatePostBody() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+//--------------------------------------------------------------------------------------|
+
+// TestValidateComment ensures comment validation correctly handles body length and content existence.
+func TestValidateComment(t *testing.T) {
+	tests := []struct {
+		name    string
+		comment models.Comment
+		wantErr bool
+	}{
+		{"Valid comment", models.Comment{Body: "This is a comment."}, false},
+		{"Empty body", models.Comment{Body: ""}, true},
+		{"Too long", models.Comment{Body: strings.Repeat("a", 1251)}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := ValidateComment(&tt.comment); (err != nil) != tt.wantErr {
+				t.Errorf("ValidateComment() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+//--------------------------------------------------------------------------------------|
+
+// TestValidateUpdateProfile validates profile update requests, checking email and optional password updates.
+func TestValidateUpdateProfile(t *testing.T) {
+	tests := []struct {
+		name    string
+		request models.UpdateProfileRequest
+		wantErr bool
+	}{
+		{"Valid email only", models.UpdateProfileRequest{Email: "new@example.com"}, false},
+		{"Valid email and pass", models.UpdateProfileRequest{Email: "new@example.com", Password: "NewPassword123!"}, false},
+		{"Invalid email", models.UpdateProfileRequest{Email: "invalid"}, true},
+		{"Short password", models.UpdateProfileRequest{Email: "new@example.com", Password: "Short1!"}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := ValidateUpdateProfile(&tt.request); (err != nil) != tt.wantErr {
+				t.Errorf("ValidateUpdateProfile() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
 	}

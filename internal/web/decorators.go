@@ -1,3 +1,5 @@
+// Package web provides HTTP utilities including template rendering,
+// error handling, image upload processing, and request parsing.
 package web
 
 import (
@@ -8,8 +10,8 @@ import (
 )
 
 //--------------------------------------------------------------------------------------|
+
 // OnlyMethod returns a StatusError if the request method is not the expected one.
-//--------------------------------------------------------------------------------------|
 
 func OnlyMethod(method string, h AppHandler) AppHandler {
 	return func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
@@ -21,10 +23,9 @@ func OnlyMethod(method string, h AppHandler) AppHandler {
 }
 
 //--------------------------------------------------------------------------------------|
+
 // SPAOrAPI ensures that non-JSON GET requests return index.html (SPA shell)
 // instead of executing the wrapped handler.
-// This prevents redundant database queries during browser navigation.
-//--------------------------------------------------------------------------------------|
 
 func SPAOrAPI(h AppHandler) AppHandler {
 	return func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {

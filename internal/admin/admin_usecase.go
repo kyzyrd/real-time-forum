@@ -1,3 +1,6 @@
+// Package admin provides administrative functionality for managing
+// the forum including content moderation, user role management,
+// and handling moderator requests.
 package admin
 
 import (
@@ -13,12 +16,19 @@ import (
 
 // UseCase defines the business logic for the admin module.
 type UseCase interface {
+	// GetDashboard retrieves aggregated data for the admin dashboard (posts, comments, reports).
 	GetDashboard(ctx context.Context, userRole string) (map[string]any, error)
+	// PromoteUser handles the promotion of a user to moderator status.
 	PromoteUser(ctx context.Context, targetUserID, actorID int, r *http.Request) error
+	// ApprovePost approves a post and logs the action.
 	ApprovePost(ctx context.Context, postID, actorID int, r *http.Request) error
+	// RejectPost marks a post as rejected (hides it) and logs the action.
 	RejectPost(ctx context.Context, postID, actorID int, r *http.Request) error
+	// ApproveComment approves a comment and logs the action.
 	ApproveComment(ctx context.Context, commentID, actorID int, r *http.Request) error
+	// RejectComment marks a comment as rejected (hides it) and logs the action.
 	RejectComment(ctx context.Context, commentID, actorID int, r *http.Request) error
+	// ResolveReport handles the resolution of a content report (accept/dismiss) and logs it.
 	ResolveReport(ctx context.Context, reportID int, action string, targetType string, targetID, actorID int, r *http.Request) error
 }
 
@@ -31,6 +41,7 @@ type service struct {
 	audit        *audit.Service
 }
 
+// NewUseCase creates a new instance of the admin usecase.
 func NewUseCase(repo Repository, postsRepo posts.Repository, commentsRepo comments.Repository, audit *audit.Service) UseCase {
 	return &service{
 		repo:         repo,
@@ -42,6 +53,7 @@ func NewUseCase(repo Repository, postsRepo posts.Repository, commentsRepo commen
 
 //--------------------------------------------------------------------------------------|
 
+// GetDashboard retrieves aggregated data for the admin dashboard (posts, comments, reports).
 func (s *service) GetDashboard(ctx context.Context, userRole string) (map[string]any, error) {
 	var requests []models.ModeratorRequest
 	var err error
@@ -78,6 +90,7 @@ func (s *service) GetDashboard(ctx context.Context, userRole string) (map[string
 
 //--------------------------------------------------------------------------------------|
 
+// PromoteUser handles the promotion of a user to moderator status.
 func (s *service) PromoteUser(ctx context.Context, targetUserID, actorID int, r *http.Request) error {
 	err := s.repo.UpdateUserRole(ctx, targetUserID, models.RoleModerator)
 	if err != nil {
@@ -93,6 +106,7 @@ func (s *service) PromoteUser(ctx context.Context, targetUserID, actorID int, r 
 
 //--------------------------------------------------------------------------------------|
 
+// ApprovePost approves a post and logs the action.
 func (s *service) ApprovePost(ctx context.Context, postID, actorID int, r *http.Request) error {
 	if err := s.postsRepo.ApprovePost(ctx, postID); err != nil {
 		return err
@@ -103,6 +117,7 @@ func (s *service) ApprovePost(ctx context.Context, postID, actorID int, r *http.
 
 //--------------------------------------------------------------------------------------|
 
+// RejectPost marks a post as rejected (hides it) and logs the action.
 func (s *service) RejectPost(ctx context.Context, postID, actorID int, r *http.Request) error {
 	if err := s.postsRepo.RejectPost(ctx, postID); err != nil {
 		return err
@@ -113,6 +128,7 @@ func (s *service) RejectPost(ctx context.Context, postID, actorID int, r *http.R
 
 //--------------------------------------------------------------------------------------|
 
+// ApproveComment approves a comment and logs the action.
 func (s *service) ApproveComment(ctx context.Context, commentID, actorID int, r *http.Request) error {
 	if err := s.commentsRepo.ApproveComment(ctx, commentID); err != nil {
 		return err
@@ -123,6 +139,7 @@ func (s *service) ApproveComment(ctx context.Context, commentID, actorID int, r 
 
 //--------------------------------------------------------------------------------------|
 
+// RejectComment marks a comment as rejected (hides it) and logs the action.
 func (s *service) RejectComment(ctx context.Context, commentID, actorID int, r *http.Request) error {
 	if err := s.commentsRepo.RejectComment(ctx, commentID); err != nil {
 		return err
@@ -133,6 +150,7 @@ func (s *service) RejectComment(ctx context.Context, commentID, actorID int, r *
 
 //--------------------------------------------------------------------------------------|
 
+// ResolveReport handles the resolution of a content report (accept/dismiss) and logs it.
 func (s *service) ResolveReport(ctx context.Context, reportID int, action string, targetType string, targetID, actorID int, r *http.Request) error {
 	status := models.ReportStatusDismissed
 	if action == "accept" {

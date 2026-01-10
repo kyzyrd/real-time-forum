@@ -1,3 +1,5 @@
+// Package audit provides functionality for logging and retrieving administrative
+// and user actions for accountability and security tracking.
 package audit
 
 import (
@@ -10,6 +12,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestService_Log tests the Log method of the audit Service, ensuring valid entries
+// are passed to the repository and optional fields are handled correctly.
 func TestService_Log(t *testing.T) {
 	t.Run("Basic logging", func(t *testing.T) {
 		var capturedEntry *models.AuditLog
@@ -78,6 +82,7 @@ func TestService_Log(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestGetIP verifies IP extraction logic, prioritizing X-Forwarded-For headers.
 func TestGetIP(t *testing.T) {
 	t.Run("X-Forwarded-For", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/", nil)

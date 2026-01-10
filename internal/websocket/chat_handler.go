@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -11,6 +13,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// ChatHandler handles HTTP requests for chat messages and online users.
 type ChatHandler struct {
 	Repo     ChatRepository
 	Hub      *Hub
@@ -19,13 +22,15 @@ type ChatHandler struct {
 
 //--------------------------------------------------------------------------------------|
 
-// UserRepository interface for fetching user information
+// UserRepository defines the interface for fetching user information.
 type UserRepository interface {
+	// GetByID retrieves a user by their unique ID.
 	GetByID(ctx context.Context, id int) (*models.User, error)
 }
 
 //--------------------------------------------------------------------------------------|
 
+// GetMessages returns a list of private messages between two users.
 func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	otherUserID := web.QueryInt(r, "user_id", 0)
 	if otherUserID == 0 {
@@ -47,6 +52,7 @@ func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request, identi
 
 //--------------------------------------------------------------------------------------|
 
+// GetOnlineUsers returns a list of all currently connected users.
 func (h *ChatHandler) GetOnlineUsers(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	onlineIDs := h.Hub.GetOnlineUsers()
 

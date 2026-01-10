@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -7,6 +10,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestCanManageContent verifies authorization logic for content management,
+// ensuring admins, moderators, and content owners have appropriate permissions.
 func TestCanManageContent(t *testing.T) {
 	tests := []struct {
 		name     string

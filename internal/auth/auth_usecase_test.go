@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -17,6 +20,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_Register verifies successful user registration logic,
+// ensuring user creation, audit logging, and session token generation.
 func TestUseCase_Register(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
@@ -65,6 +70,8 @@ func TestUseCase_Register(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_Login validates the login workflow, checking credential
+// verification and session creation.
 func TestUseCase_Login(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
@@ -114,6 +121,8 @@ func TestUseCase_Login(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_Logout verifies that the logout logic correctly invalidates
+// the active session and logs the event.
 func TestUseCase_Logout(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		db, _ := sql.Open("sqlite3", ":memory:")
@@ -136,6 +145,8 @@ func TestUseCase_Logout(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_UpdateProfile ensures user profile updates are processed
+// correctly, updating the repository and creating an audit trail.
 func TestUseCase_UpdateProfile(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{
@@ -176,6 +187,8 @@ func TestUseCase_UpdateProfile(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_HandleOAuthLogin tests the various OAuth login scenarios:
+// logging in existing users, creating new users, and linking OAuth accounts.
 func TestUseCase_HandleOAuthLogin(t *testing.T) {
 	t.Run("Existing User by OAuth ID", func(t *testing.T) {
 		mockRepo := &testutil.MockAuthRepo{

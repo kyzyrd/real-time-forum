@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -11,6 +14,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestAuthRepository performs comprehensive integration testing of the authentication repository,
+// covering user registration, login, OAuth linking, and profile updates.
 func TestAuthRepository(t *testing.T) {
 	db, cleanup := testutil.SetupTestDB(t)
 	defer cleanup()

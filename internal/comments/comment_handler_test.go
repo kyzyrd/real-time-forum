@@ -1,3 +1,6 @@
+// Package comments provides functionality for creating, managing,
+// and moderating user comments with support for nested replies
+// and depth limitations.
 package comments
 
 import (
@@ -19,8 +22,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-// Integration test: Tests full stack (Handler → UseCase → Repository)
-// Verifies comment creation with privilege checking and notifications
+// TestHandler_Create verifies that comments are correctly created, ensuring
+// proper validation, privilege checks, and integration with the post service.
 func TestHandler_Create(t *testing.T) {
 
 	mockRepo := &testutil.MockCommentsRepo{
@@ -119,7 +122,8 @@ func TestHandler_Create(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests request parsing and response handling for comment deletion
+// TestHandler_Delete ensures that the comment deletion endpoint correctly processes
+// deletion requests, validating permissions and handling user responses.
 func TestHandler_Delete(t *testing.T) {
 
 	mockRepo := &testutil.MockCommentsRepo{
@@ -207,6 +211,8 @@ func TestHandler_Delete(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_Create_JSON performs detailed testing of the JSON payload parsing and validation
+// for comment creation, covering success cases, optional fields, and malformed inputs.
 func TestHandler_Create_JSON(t *testing.T) {
 	mockRepo := &testutil.MockCommentsRepo{
 		CreateCommentFunc: func(ctx context.Context, userID, postID int, isPrivileged bool, body string, parentID *int) error {

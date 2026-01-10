@@ -1,3 +1,6 @@
+// Package posts provides functionality for creating, editing, deleting,
+// and managing forum posts with support for categories, likes/dislikes,
+// and content moderation.
 package posts
 
 import (
@@ -11,6 +14,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestPostsRepository runs a comprehensive suite of tests for the repository layer.
 func TestPostsRepository(t *testing.T) {
 	db, cleanup := testutil.SetupTestDBWithData(t)
 	defer cleanup()

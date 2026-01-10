@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -58,7 +60,8 @@ type Client struct {
 
 //--------------------------------------------------------------------------------------|
 
-// readPump pumps messages from the websocket connection to the hub.
+// readPump reads messages from the WebSocket connection and pushes them to the Hub.
+// It handles ping/pong heartbeat messages and processes incoming JSON commands.
 func (c *Client) readPump() {
 	defer func() {
 		c.Hub.unregister <- c
@@ -102,7 +105,8 @@ func (c *Client) readPump() {
 
 //--------------------------------------------------------------------------------------|
 
-// writePump pumps messages from the hub to the websocket connection.
+// writePump listens for messages from the Hub and writes them to the WebSocket connection.
+// It also sends periodic ping messages to keep the connection alive.
 func (c *Client) writePump() {
 	ticker := time.NewTicker(pingPeriod)
 	defer func() {
@@ -146,7 +150,8 @@ func (c *Client) writePump() {
 
 //--------------------------------------------------------------------------------------|
 
-// ServeWs handles websocket requests from the peer.
+// ServeWs upgrades the HTTP connection to a WebSocket connection, creates a new Client,
+// and starts the read and write pumps to handle real-time communication.
 func ServeWs(hub *Hub, w http.ResponseWriter, r *http.Request, userID int) {
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {

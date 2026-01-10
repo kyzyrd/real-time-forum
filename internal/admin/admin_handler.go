@@ -13,12 +13,14 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Handler handles administrative HTTP requests.
 type Handler struct {
 	UseCase UseCase
 }
 
 //--------------------------------------------------------------------------------------|
 
+// Dashboard returns the administrative dashboard data.
 func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	data, err := h.UseCase.GetDashboard(r.Context(), identity.Role)
 	if err != nil {
@@ -34,6 +36,7 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request, identity *mo
 
 //--------------------------------------------------------------------------------------|
 
+// PromoteUser upgrades a user's role to moderator.
 func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	targetUserID := web.FormInt(r, "user_id", 0)
 	if targetUserID == 0 {
@@ -48,6 +51,7 @@ func (h *Handler) PromoteUser(w http.ResponseWriter, r *http.Request, identity *
 	return nil
 }
 
+// ApprovePost marks a post as approved for public viewing.
 func (h *Handler) ApprovePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	id := web.FormInt(r, "post_id", 0)
 	if id == 0 {
@@ -56,6 +60,7 @@ func (h *Handler) ApprovePost(w http.ResponseWriter, r *http.Request, identity *
 	return h.handleContentAction(w, r, identity, id, h.UseCase.ApprovePost)
 }
 
+// RejectPost marks a post as rejected and hides/removes it.
 func (h *Handler) RejectPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	id := web.FormInt(r, "post_id", 0)
 	if id == 0 {
@@ -64,6 +69,7 @@ func (h *Handler) RejectPost(w http.ResponseWriter, r *http.Request, identity *m
 	return h.handleContentAction(w, r, identity, id, h.UseCase.RejectPost)
 }
 
+// ApproveComment marks a comment as approved for public viewing.
 func (h *Handler) ApproveComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	id := web.FormInt(r, "comment_id", 0)
 	if id == 0 {
@@ -72,6 +78,7 @@ func (h *Handler) ApproveComment(w http.ResponseWriter, r *http.Request, identit
 	return h.handleContentAction(w, r, identity, id, h.UseCase.ApproveComment)
 }
 
+// RejectComment marks a comment as rejected and hides/removes it.
 func (h *Handler) RejectComment(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	id := web.FormInt(r, "comment_id", 0)
 	if id == 0 {
@@ -82,6 +89,7 @@ func (h *Handler) RejectComment(w http.ResponseWriter, r *http.Request, identity
 
 //--------------------------------------------------------------------------------------|
 
+// ResolveReport resolves a content report by either accepting or dismissing it.
 func (h *Handler) ResolveReport(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	reportID := web.FormInt(r, "report_id", 0)
 	action := r.FormValue("action") // "accept" or "dismiss"

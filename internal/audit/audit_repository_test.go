@@ -1,3 +1,5 @@
+// Package audit provides functionality for logging and retrieving administrative
+// and user actions for accountability and security tracking.
 package audit
 
 import (
@@ -11,6 +13,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestSqlRepository_Log verifies that audit logs are correctly persisted to the database.
 func TestSqlRepository_Log(t *testing.T) {
 	db, cleanup := testutil.SetupTestDBWithData(t)
 	defer cleanup()
@@ -52,6 +55,7 @@ func TestSqlRepository_Log(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestSqlRepository_GetLogs confirms the pagination and retrieval logic for audit logs.
 func TestSqlRepository_GetLogs(t *testing.T) {
 	db, cleanup := testutil.SetupTestDB(t)
 	defer cleanup()

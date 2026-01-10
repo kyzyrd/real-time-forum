@@ -1,3 +1,6 @@
+// Package admin provides administrative functionality for managing
+// the forum including content moderation, user role management,
+// and handling moderator requests.
 package admin
 
 import (
@@ -16,10 +19,9 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
-// Integration test: Tests full stack (Handler → UseCase → Repository)
-// Verifies dashboard data aggregation from multiple sources
+// TestHandler_Dashboard verifies that the dashboard endpoint correctly aggregates data
+// from multiple sources and returns it as a JSON response.
 func TestHandler_Dashboard(t *testing.T) {
-
 	mockRepo := &testutil.MockAdminRepo{
 		GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) {
 			return []models.ModeratorRequest{}, nil
@@ -44,32 +46,38 @@ func TestHandler_Dashboard(t *testing.T) {
 		UseCase: NewUseCase(mockRepo, mockPosts, mockCommentRepo, audit.NewService(nil)),
 	}
 
-	req := httptest.NewRequest("GET", "/admin", nil)
-	req.Header.Set("Accept", "application/json")
-	ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestAdminID, Role: models.RoleAdmin})
-	req = req.WithContext(ctx)
-
-	w := httptest.NewRecorder()
-	wrapped := web.NewAppHandler(h.Dashboard)
-	wrapped(w, req)
-
-	if w.Code != http.StatusOK {
-		t.Errorf("Dashboard status = %v, want %v", w.Code, http.StatusOK)
+	// Helper to send dashboard requests
+	sendRequest := func(role string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("GET", "/admin", nil)
+		req.Header.Set("Accept", "application/json")
+		ctx := context.WithValue(req.Context(), models.UserKey, &models.UserIdentity{ID: testutil.TestAdminID, Role: role})
+		req = req.WithContext(ctx)
+		w := httptest.NewRecorder()
+		wrapped := web.NewAppHandler(h.Dashboard)
+		wrapped(w, req)
+		return w
 	}
 
-	t.Run("Categories Error", func(t *testing.T) {
-		mockRepo := &testutil.MockAdminRepo{}
-		mockPosts := &testutil.MockPostsRepo{}
-		mockCommentRepo := &testutil.MockCommentsRepo{}
-		h := &Handler{
-			UseCase: NewUseCase(mockRepo, mockPosts, mockCommentRepo, nil),
+	t.Run("Success", func(t *testing.T) {
+		w := sendRequest(models.RoleAdmin)
+		if w.Code != http.StatusOK {
+			t.Errorf("Dashboard status = %v, want %v", w.Code, http.StatusOK)
 		}
-		mockCommentRepo.GetPendingCommentsFunc = func(ctx context.Context) ([]models.Comment, error) {
+	})
+
+	t.Run("Categories Error", func(t *testing.T) {
+		mockRepoError := &testutil.MockAdminRepo{}
+		mockPostsError := &testutil.MockPostsRepo{}
+		mockCommentRepoError := &testutil.MockCommentsRepo{}
+		hError := &Handler{
+			UseCase: NewUseCase(mockRepoError, mockPostsError, mockCommentRepoError, nil),
+		}
+		mockCommentRepoError.GetPendingCommentsFunc = func(ctx context.Context) ([]models.Comment, error) {
 			return nil, errors.New("db error")
 		}
 		req := httptest.NewRequest("GET", "/admin", nil)
 		w := httptest.NewRecorder()
-		err := h.Dashboard(w, req, &models.UserIdentity{Role: models.RoleAdmin})
+		err := hError.Dashboard(w, req, &models.UserIdentity{Role: models.RoleAdmin})
 		if err == nil {
 			t.Error("expected error, got nil")
 		}
@@ -78,8 +86,8 @@ func TestHandler_Dashboard(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// Integration test: Tests full stack (Handler → UseCase → Repository)
-// Verifies user promotion flow with role update and audit logging
+// TestHandler_PromoteUser checks the user promotion flow, ensuring role updates
+// and audit logging are triggered correctly.
 func TestHandler_PromoteUser(t *testing.T) {
 
 	mockRepo := &testutil.MockAdminRepo{
@@ -114,7 +122,8 @@ func TestHandler_PromoteUser(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests request parsing and response formatting for content moderation
+// TestHandler_ApproveRejectContent tests the HTTP handlers for approving
+// and rejecting posts and comments, verifying parameters and responses.
 func TestHandler_ApproveRejectContent(t *testing.T) {
 
 	h := &Handler{
@@ -155,7 +164,8 @@ func TestHandler_ApproveRejectContent(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests request parsing and response handling for report resolution
+// TestHandler_ResolveReport verifies the report resolution logic, including
+// parameter validation and interaction with the use case.
 func TestHandler_ResolveReport(t *testing.T) {
 
 	mockRepo := &testutil.MockAdminRepo{
@@ -281,6 +291,8 @@ func TestHandler_ResolveReport(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_Dashboard_Roles ensures that the dashboard is accessible to
+// moderators as well as admins.
 func TestHandler_Dashboard_Roles(t *testing.T) {
 	mockRepo := &testutil.MockAdminRepo{
 		GetPendingModRequestsFunc: func(ctx context.Context) ([]models.ModeratorRequest, error) { return nil, nil },
@@ -307,6 +319,8 @@ func TestHandler_Dashboard_Roles(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_PromoteUser_Errors validates error handling for invalid inputs
+// and database failures during user promotion.
 func TestHandler_PromoteUser_Errors(t *testing.T) {
 	h := &Handler{UseCase: NewUseCase(&testutil.MockAdminRepo{}, nil, nil, audit.NewService(nil))}
 

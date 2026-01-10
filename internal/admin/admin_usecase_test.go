@@ -1,3 +1,6 @@
+// Package admin provides administrative functionality for managing
+// the forum including content moderation, user role management,
+// and handling moderator requests.
 package admin
 
 import (
@@ -12,6 +15,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_GetDashboard verifies that the dashboard data is correctly aggregated
+// based on the user's role (admin vs moderator).
 func TestUseCase_GetDashboard(t *testing.T) {
 	t.Run("Success - Admin Role", func(t *testing.T) {
 		mockRepo := &testutil.MockAdminRepo{
@@ -80,6 +85,8 @@ func TestUseCase_GetDashboard(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_PromoteUser tests the business logic for promoting a user,
+// ensuring that the repository update is called and the audit log is recorded.
 func TestUseCase_PromoteUser(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockRepo := &testutil.MockAdminRepo{
@@ -121,6 +128,8 @@ func TestUseCase_PromoteUser(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_ApprovePost verifies that the ApprovePost method delegates
+// correctly to the repository and logs the action.
 func TestUseCase_ApprovePost(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockPosts := &testutil.MockPostsRepo{
@@ -141,6 +150,8 @@ func TestUseCase_ApprovePost(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_RejectPost verifies that the RejectPost method delegates
+// correctly to the repository and logs the action.
 func TestUseCase_RejectPost(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
 		mockPosts := &testutil.MockPostsRepo{
@@ -161,6 +172,8 @@ func TestUseCase_RejectPost(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_ResolveReport checks the logic for resolving reports,
+// distinguishing between dismissal and acceptance (with content removal).
 func TestUseCase_ResolveReport(t *testing.T) {
 	t.Run("Dismiss Report", func(t *testing.T) {
 		mockRepo := &testutil.MockAdminRepo{

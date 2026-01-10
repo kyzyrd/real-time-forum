@@ -1,3 +1,6 @@
+// Package comments provides functionality for creating, managing,
+// and moderating user comments with support for nested replies
+// and depth limitations.
 package comments
 
 import (
@@ -13,6 +16,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_CreateComment verifies the comment creation logic, including
+// permission handling for regular users vs moderators and repository interactions.
 func TestUseCase_CreateComment(t *testing.T) {
 	t.Run("Success - Regular User", func(t *testing.T) {
 		mockRepo := &testutil.MockCommentsRepo{
@@ -80,6 +85,8 @@ func TestUseCase_CreateComment(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestUseCase_DeleteComment checks the authorization rules for comment deletion,
+// ensuring only owners, admins, or moderators can delete comments.
 func TestUseCase_DeleteComment(t *testing.T) {
 	t.Run("Success - Owner", func(t *testing.T) {
 		mockRepo := &testutil.MockCommentsRepo{

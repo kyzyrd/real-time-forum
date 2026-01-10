@@ -14,18 +14,31 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Repository defines the interface for managing posts, comments, and votes in the database.
 type Repository interface {
+	// GetPosts retrieves a list of posts based on filters like category, user role, and pagination.
 	GetPosts(ctx context.Context, userID int, role string, categoryIDs []int, filter string, limit, offset int) ([]models.Post, error)
+	// GetPost retrieves a single post by ID.
 	GetPost(ctx context.Context, postID, userID int, role string) (*models.Post, error)
+	// GetPostComments retrieves all comments associated with a specific post.
 	GetPostComments(ctx context.Context, postID, userID int, role string) ([]models.Comment, error)
+	// CreatePost inserts a new post into the database.
 	CreatePost(ctx context.Context, userID int, isPrivileged bool, title, body string, categoryIDs []int, imageURL string) (*models.Post, error)
+	// UpdatePost modifies an existing post.
 	UpdatePost(ctx context.Context, postID int, title, body string, categoryIDs []int) error
+	// DeletePost removes a post from the database.
 	DeletePost(ctx context.Context, id int) error
+	// Vote registers a like or dislike for a post or comment.
 	Vote(ctx context.Context, userID, targetID int, targetType string, value int) error
+	// GetParentPostID retrieves the ID of the post to which a comment belongs.
 	GetParentPostID(ctx context.Context, targetID int, targetType string) (int, error)
+	// GetTargetAuthor retrieves the user ID of the author of a specific post or comment.
 	GetTargetAuthor(ctx context.Context, targetID int, targetType string) (int, error)
+	// GetPendingPosts retrieves all posts that are awaiting moderation.
 	GetPendingPosts(ctx context.Context) ([]models.Post, error)
+	// ApprovePost changes the status of a post to approved.
 	ApprovePost(ctx context.Context, postID int) error
+	// RejectPost changes the status of a post to rejected.
 	RejectPost(ctx context.Context, postID int) error
 }
 
@@ -35,6 +48,7 @@ type sqlRepository struct {
 	db *sql.DB
 }
 
+// NewRepository creates a new instance of the SQL-based posts repository.
 func NewRepository(db *sql.DB) Repository {
 	return &sqlRepository{db: db}
 }
@@ -159,6 +173,7 @@ func (r *sqlRepository) scanPost(scanner interface {
 
 //--------------------------------------------------------------------------------------|
 
+// GetPost retrieves a single post by ID along with its like status and categories.
 func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
 	query := fmt.Sprintf(`
 		SELECT %s
@@ -190,6 +205,7 @@ func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int, role st
 
 //--------------------------------------------------------------------------------------|
 
+// GetPostComments retrieves all comments for a specific post, including vote counts.
 func (r *sqlRepository) GetPostComments(ctx context.Context, postID, userID int, role string) ([]models.Comment, error) {
 	query := fmt.Sprintf(`SELECT c.id, c.user_id, c.post_id, u.username, c.body, c.created_at, c.parent_id, c.depth,
 					COALESCE(SUM(CASE WHEN l.value = 1 THEN 1 ELSE 0 END), 0) AS likes,
@@ -377,6 +393,7 @@ func (r *sqlRepository) clearPostCategories(ctx context.Context, tx *sql.Tx, pos
 
 //--------------------------------------------------------------------------------------|
 
+// DeletePost removes a post identified by its ID from the database.
 func (r *sqlRepository) DeletePost(ctx context.Context, id int) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM posts WHERE id = ?`, id)
 	if err != nil {
@@ -422,6 +439,7 @@ func (r *sqlRepository) Vote(ctx context.Context, userID, targetID int, targetTy
 
 //--------------------------------------------------------------------------------------|
 
+// GetParentPostID finds the post ID associated with a comment or returns the post ID itself.
 func (r *sqlRepository) GetParentPostID(ctx context.Context, targetID int, targetType string) (int, error) {
 	if targetType == models.TargetPost {
 		return targetID, nil
@@ -433,6 +451,7 @@ func (r *sqlRepository) GetParentPostID(ctx context.Context, targetID int, targe
 
 //--------------------------------------------------------------------------------------|
 
+// GetTargetAuthor retrieves the ID of the user who created the specified post or comment.
 func (r *sqlRepository) GetTargetAuthor(ctx context.Context, targetID int, targetType string) (int, error) {
 	var authorID int
 	var query string
@@ -451,6 +470,7 @@ func (r *sqlRepository) GetTargetAuthor(ctx context.Context, targetID int, targe
 
 //--------------------------------------------------------------------------------------|
 
+// GetPendingPosts returns a list of posts waiting for moderator approval.
 func (r *sqlRepository) GetPendingPosts(ctx context.Context) ([]models.Post, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT p.id, p.user_id, u.username, p.title, p.body, p.image_url, p.created_at,
@@ -469,11 +489,13 @@ func (r *sqlRepository) GetPendingPosts(ctx context.Context) ([]models.Post, err
 
 //--------------------------------------------------------------------------------------|
 
+// ApprovePost marks a post as approved.
 func (r *sqlRepository) ApprovePost(ctx context.Context, postID int) error {
 	_, err := r.db.ExecContext(ctx, `UPDATE posts SET approval_status = ?, approved = 1 WHERE id = ?`, models.StatusApproved, postID)
 	return err
 }
 
+// RejectPost marks a post as rejected.
 func (r *sqlRepository) RejectPost(ctx context.Context, postID int) error {
 	_, err := r.db.ExecContext(ctx, `UPDATE posts SET approval_status = ?, approved = 0 WHERE id = ?`, models.StatusRejected, postID)
 	return err

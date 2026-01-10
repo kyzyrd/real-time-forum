@@ -1,3 +1,5 @@
+// Package categories provides functionality for managing post categories
+// including creation, listing, and assignment to posts.
 package categories
 
 import (
@@ -12,8 +14,11 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Repository defines the interface for persisting and retrieving category data.
 type Repository interface {
+	// GetCategories retrieves all available categories.
 	GetCategories(ctx context.Context) ([]models.Category, error)
+	// CreateCategory creates a new category with the specified name.
 	CreateCategory(ctx context.Context, name string) (*models.Category, error)
 }
 
@@ -29,6 +34,7 @@ const (
 	categoriesCacheTTL = 10 * time.Minute
 )
 
+// NewRepository creates a new instance of the category repository.
 func NewRepository(db *sql.DB) Repository {
 	return &sqlRepository{
 		db:    db,
@@ -38,6 +44,7 @@ func NewRepository(db *sql.DB) Repository {
 
 //--------------------------------------------------------------------------------------|
 
+// GetCategories retrieves all available categories, using a cache for performance.
 func (r *sqlRepository) GetCategories(ctx context.Context) ([]models.Category, error) {
 	// Try to get from cache first
 	if val, found := r.cache.Get(categoriesCacheKey); found {
@@ -69,6 +76,7 @@ func (r *sqlRepository) GetCategories(ctx context.Context) ([]models.Category, e
 
 //--------------------------------------------------------------------------------------|
 
+// CreateCategory creates a new category and invalidates the category cache.
 func (r *sqlRepository) CreateCategory(ctx context.Context, name string) (*models.Category, error) {
 	result, err := r.db.ExecContext(ctx, `INSERT INTO categories (name) VALUES (?)`, name)
 	if err != nil {

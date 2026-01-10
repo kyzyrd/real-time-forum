@@ -38,10 +38,13 @@ const (
 	// DefaultStaticDir is the root directory for serving static assets.
 	DefaultStaticDir = "./assets/static/"
 
-	// Timeouts for the HTTP server to ensure responsiveness and prevent resource exhaustion.
-	ReadTimeout     = 15 * time.Second
-	WriteTimeout    = 15 * time.Second
-	IdleTimeout     = 60 * time.Second
+	// ReadTimeout is the maximum duration for reading the entire request.
+	ReadTimeout = 15 * time.Second
+	// WriteTimeout is the maximum duration before timing out writes of the response.
+	WriteTimeout = 15 * time.Second
+	// IdleTimeout is the maximum amount of time to wait for the next request when keep-alives are enabled.
+	IdleTimeout = 60 * time.Second
+	// ShutdownTimeout is the duration to wait for the server to gracefully shut down.
 	ShutdownTimeout = 5 * time.Second
 	// DatabaseTimeout is the maximum duration for a database operation.
 	DatabaseTimeout = 5 * time.Second
@@ -49,6 +52,7 @@ const (
 
 //--------------------------------------------------------------------------------------|
 
+// Config holds the server-level configuration.
 type Config struct {
 	DB       *sql.DB
 	Port     int
@@ -96,6 +100,8 @@ type appConfig struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Setup initializes the application by loading configuration, connecting to the database,
+// setting up dependencies, and configuring routes.
 func Setup(ctx context.Context) (*Config, http.Handler, error) {
 	appCfg := loadAppConfig()
 
@@ -159,6 +165,7 @@ func initDB(dbPath, schemaPath string) (*sql.DB, error) {
 
 //--------------------------------------------------------------------------------------|
 
+// NewContainer assembles and initializes all application dependencies and usecases.
 func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 	authCfg := auth.OAuthConfig{
 		GoogleClientID:     utils.Getenv("GOOGLE_CLIENT_ID", ""),
@@ -220,6 +227,7 @@ func NewContainer(db *sql.DB, appCfg appConfig) (*Container, error) {
 
 //--------------------------------------------------------------------------------------|
 
+// Close releases all application resources, including the database connection.
 func (c *Config) Close() {
 	if err := c.DB.Close(); err != nil {
 		log.Printf("Error closing database: %v", err)

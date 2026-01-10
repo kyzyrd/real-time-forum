@@ -1,3 +1,5 @@
+// Package moderator provides functionality for handling moderator requests
+// and managing moderator-specific features.
 package moderator
 
 import (
@@ -9,8 +11,11 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Repository defines the interface for moderator-related data operations.
 type Repository interface {
+	// CreateModRequest creates or updates a moderator request for a user.
 	CreateModRequest(ctx context.Context, userID int) error
+	// CreateReport creates a new content report in the database.
 	CreateReport(ctx context.Context, reporterID, targetID int, targetType, reason, description string) error
 }
 
@@ -18,6 +23,7 @@ type sqlRepository struct {
 	db *sql.DB
 }
 
+// NewRepository creates a new SQLite implementation of the moderator repository.
 func NewRepository(db *sql.DB) Repository {
 	return &sqlRepository{db: db}
 }

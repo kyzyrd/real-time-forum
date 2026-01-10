@@ -1,3 +1,11 @@
+/**
+ * @file api.js
+ * @description Centralized API client for handling all HTTP requests to the backend server.
+ * Provides methods for authentication, posts, comments, notifications, and administrative actions.
+ */
+
+//--------------------------------------------------------------------------------------|
+
 export const API = {
     /**
      * Makes an HTTP request to the API.
@@ -75,6 +83,14 @@ export const API = {
         return this.request('/api/me');
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Authenticates a user with email and password.
+     * @param {string} email - User's email address
+     * @param {string} password - User's password
+     * @returns {Promise<Object>} Response containing user session info
+     */
     login(email, password) {
         return this.request('/login', {
             method: 'POST',
@@ -82,6 +98,18 @@ export const API = {
         });
     },
 
+    /**
+     * Registers a new user.
+     * @param {Object} user - User registration data
+     * @param {string} user.username - Desired username
+     * @param {string} user.email - User's email
+     * @param {string} user.password - User's password
+     * @param {string} user.firstName - User's first name
+     * @param {string} user.lastName - User's last name
+     * @param {string} user.age - User's age as a string (YYYY-MM-DD)
+     * @param {string} user.gender - User's gender
+     * @returns {Promise<Object>} Response containing registered user info
+     */
     register(user) {
         return this.request('/register', {
             method: 'POST',
@@ -89,9 +117,15 @@ export const API = {
         });
     },
 
+    /**
+     * Logs out the current user by invalidating the session.
+     * @returns {Promise<Object>} Success message
+     */
     logout() {
         return this.request('/logout', { method: 'POST' });
     },
+
+    //--------------------------------------------------------------------------------------|
 
     /**
      * Fetches posts with optional filters.
@@ -106,20 +140,38 @@ export const API = {
         return this.request('/posts', { params });
     },
 
+    /**
+     * Retrieves a single post by ID details.
+     * @param {number|string} id - The ID of the post to retrieve
+     * @returns {Promise<{post: Object, comments: Array}>} Post details and comments
+     */
     getPost(id) {
         return this.request(`/posts/${id}`);
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Fetches all available categories.
+     * @returns {Promise<Array>} List of categories
+     */
     getCategories() {
         return this.request('/categories');
     },
 
+    /**
+     * Creates a new category (Admin only).
+     * @param {string} name - Name of the category
+     * @returns {Promise<Object>} Created category
+     */
     createCategory(name) {
         return this.request('/categories/create', {
             method: 'POST',
             params: { name }
         });
     },
+
+    //--------------------------------------------------------------------------------------|
 
     /**
      * Creates a new post.
@@ -139,6 +191,15 @@ export const API = {
         });
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Creates a new comment on a post.
+     * @param {Object} comment - Comment data
+     * @param {number|string} comment.post_id - ID of the post
+     * @param {string} comment.body - Content of the comment
+     * @returns {Promise<Object>} Created comment
+     */
     createComment(comment) {
         return this.request('/comments/create', {
             method: 'POST',
@@ -146,14 +207,29 @@ export const API = {
         });
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Retrieves notifications for the current user.
+     * @returns {Promise<Array>} List of notifications
+     */
     getNotifications() {
         return this.request('/notifications');
     },
 
+    /**
+     * Gets the count of unread notifications.
+     * @returns {Promise<{count: number}>} Unread count
+     */
     getUnreadCount() {
         return this.request('/notifications/unread-count');
     },
 
+    /**
+     * Marks a specific notification as read.
+     * @param {number|string} id - Notification ID
+     * @returns {Promise<Object>} Success status
+     */
     markNotificationRead(id) {
         return this.request('/notifications/mark-read', {
             method: 'POST',
@@ -161,17 +237,32 @@ export const API = {
         });
     },
 
+    /**
+     * Marks all notifications as read.
+     * @returns {Promise<Object>} Success status
+     */
     markAllNotificationsRead() {
         return this.request('/notifications/mark-all-read', {
             method: 'POST'
         });
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Retrieves messages for a specific user conversation (Prototype).
+     * @param {number|string} userId - ID of the other user in the conversation
+     * @param {number} [limit=10] - Message limit
+     * @param {number} [offset=0] - Message offset
+     * @returns {Promise<Array>} List of messages
+     */
     getMessages(userId, limit = 10, offset = 0) {
         return this.request('/api/messages', {
             params: { user_id: userId, limit, offset }
         });
     },
+
+    //--------------------------------------------------------------------------------------|
 
     /**
      * Vote on a post or comment.
@@ -187,10 +278,21 @@ export const API = {
         });
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Retrieves admin dashboard statistics and pending items.
+     * @returns {Promise<Object>} Admin dashboard data
+     */
     async getAdminDashboard() {
         return this.request('/admin');
     },
 
+    /**
+     * Approves a pending post.
+     * @param {number|string} postId - ID of the post to approve
+     * @returns {Promise<Object>} Success status
+     */
     async approvePost(postId) {
         return this.request('/admin/posts/approve', {
             method: 'POST',
@@ -198,6 +300,11 @@ export const API = {
         });
     },
 
+    /**
+     * Rejects (and removes) a pending post.
+     * @param {number|string} postId - ID of the post to reject
+     * @returns {Promise<Object>} Success status
+     */
     async rejectPost(postId) {
         return this.request('/admin/posts/reject', {
             method: 'POST',
@@ -205,6 +312,11 @@ export const API = {
         });
     },
 
+    /**
+     * Approves a pending comment.
+     * @param {number|string} commentId - ID of the comment to approve
+     * @returns {Promise<Object>} Success status
+     */
     async approveComment(commentId) {
         return this.request('/admin/comments/approve', {
             method: 'POST',
@@ -212,6 +324,11 @@ export const API = {
         });
     },
 
+    /**
+     * Rejects (and removes) a pending comment.
+     * @param {number|string} commentId - ID of the comment to reject
+     * @returns {Promise<Object>} Success status
+     */
     async rejectComment(commentId) {
         return this.request('/admin/comments/reject', {
             method: 'POST',
@@ -219,6 +336,14 @@ export const API = {
         });
     },
 
+    /**
+     * Resolves a user report.
+     * @param {number|string} reportId - ID of the report
+     * @param {string} action - Action taken ('delete', 'keep', 'warn')
+     * @param {string} targetType - Type of target ('post', 'comment')
+     * @param {number|string} targetId - ID of the target content
+     * @returns {Promise<Object>} Success status
+     */
     async resolveReport(reportId, action, targetType, targetId) {
         return this.request('/admin/reports/resolve', {
             method: 'POST',
@@ -226,6 +351,11 @@ export const API = {
         });
     },
 
+    /**
+     * Promotes a user to moderator status.
+     * @param {number|string} userId - ID of the user to promote
+     * @returns {Promise<Object>} Success status
+     */
     async promoteUser(userId) {
         return this.request('/admin/users/promote', {
             method: 'POST',
@@ -233,6 +363,12 @@ export const API = {
         });
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Submits a request to become a moderator.
+     * @returns {Promise<Object>} Success status
+     */
     async requestModerator() {
         return this.request('/moderator/request', {
             method: 'POST'
@@ -254,10 +390,23 @@ export const API = {
         });
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Fetches post data for editing.
+     * @param {number|string} id - Post ID
+     * @returns {Promise<{post: Object, categories: Array}>} Post data and available categories
+     */
     async getPostEdit(id) {
         return this.request(`/posts/edit/${id}`);
     },
 
+    /**
+     * Updates an existing post.
+     * @param {number|string} id - Post ID
+     * @param {Object} data - Updated post data (title, body, category_ids)
+     * @returns {Promise<Object>} Success status
+     */
     async updatePost(id, data) {
         return this.request(`/posts/edit/${id}`, {
             method: 'POST',
@@ -265,6 +414,11 @@ export const API = {
         });
     },
 
+    /**
+     * Deletes a post.
+     * @param {number|string} id - Post ID
+     * @returns {Promise<Object>} Success status
+     */
     async deletePost(id) {
         return this.request('/posts/delete', {
             method: 'POST',
@@ -272,6 +426,11 @@ export const API = {
         });
     },
 
+    /**
+     * Deletes a comment.
+     * @param {number|string} id - Comment ID
+     * @returns {Promise<Object>} Success status
+     */
     async deleteComment(id) {
         return this.request('/comments/delete', {
             method: 'POST',
@@ -279,6 +438,13 @@ export const API = {
         });
     },
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Updates user profile information.
+     * @param {Object} data - Profile data
+     * @returns {Promise<Object>} Updated profile
+     */
     async updateProfile(data) {
         return this.request('/api/profile', {
             method: 'PUT',
@@ -286,6 +452,10 @@ export const API = {
         });
     },
 
+    /**
+     * Gets a list of currently online users.
+     * @returns {Promise<Array>} List of online users
+     */
     getOnlineUsers() {
         return this.request('/api/online-users');
     }

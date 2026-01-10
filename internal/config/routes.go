@@ -1,3 +1,5 @@
+// Package config provides application configuration management,
+// dependency injection, database initialization, and route setup.
 package config
 
 import (
@@ -18,6 +20,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// RegisterRoutes sets up all handles for the application's HTTP routes,
+// applying common middleware and grouping routes by functionality.
 func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	commonMiddleware := middleware.Chain(
 		middleware.RecoverPanic(),

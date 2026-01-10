@@ -16,17 +16,15 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Handler handles authentication-related HTTP requests.
 type Handler struct {
 	UseCase    UseCase
 	ForceHTTPS bool
 	OAuthCfg   OAuthConfig
 }
 
-//--------------------------------------------------------------------------------------|
-// Register handles user registration.
-// Separate handlers for GET and POST are wrapped in decorators.
-//--------------------------------------------------------------------------------------|
-
+// Register handles user registration by parsing request data, validating it,
+// and creating a new user account and session.
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	var req models.RegisterRequest
 	if err := web.ParseJSON(r, &req); err != nil {
@@ -47,10 +45,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request, identity *mod
 	return nil
 }
 
-//--------------------------------------------------------------------------------------|
-// Login handles user login.
-//--------------------------------------------------------------------------------------|
-
+// Login handles user login by authenticating credentials and creating a session.
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	var req models.LoginRequest
 	if err := web.ParseJSON(r, &req); err != nil {
@@ -67,10 +62,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request, identity *models
 	return nil
 }
 
-//--------------------------------------------------------------------------------------|
-// Logout handles user logout.
-//--------------------------------------------------------------------------------------|
-
+// Logout handles user logout by deleting the session and clearing the auth cookie.
 func (h *Handler) Logout(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	cookie, err := r.Cookie(web.CookieSessionID)
 	if err == nil {
@@ -86,6 +78,7 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request, identity *model
 
 //--------------------------------------------------------------------------------------|
 
+// Me returns the currently authenticated user's information.
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if identity.ID == 0 {
 		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("unauthorized")}
@@ -101,6 +94,7 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request, identity *models.Us
 
 //--------------------------------------------------------------------------------------|
 
+// SetAuthCookie sets the authentication session cookie.
 func SetAuthCookie(w http.ResponseWriter, sessionID string, expiresAt time.Time, forceHTTPS bool) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     web.CookieSessionID,
@@ -126,8 +120,7 @@ func clearAuthCookie(w http.ResponseWriter) {
 	})
 }
 
-//--------------------------------------------------------------------------------------|
-
+// UpdateProfile handles user profile updates by validating the request and updating the database.
 func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if identity.ID == 0 {
 		return web.StatusError{Code: http.StatusUnauthorized, Err: errors.New("unauthorized")}

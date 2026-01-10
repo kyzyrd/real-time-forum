@@ -1,3 +1,5 @@
+// Package middleware provides HTTP middleware functions for authentication,
+// authorization, rate limiting, security headers, and request validation.
 package middleware
 
 import (
@@ -49,7 +51,6 @@ func TestRecoverPanic(t *testing.T) {
 
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
-
 
 	RecoverPanic()(handler).ServeHTTP(w, r)
 

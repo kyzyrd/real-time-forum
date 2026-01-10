@@ -1,3 +1,5 @@
+// Package notifications provides user notification functionality
+// for likes, dislikes, and comments on user content.
 package notifications
 
 import (
@@ -7,15 +9,20 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Signaller defines the interface for sending real-time signals to users (e.g., via WebSocket).
 type Signaller interface {
+	// SendToUser sends the provided data to a specific user.
 	SendToUser(userID int, data []byte)
 }
 
+// Service provides higher-level notification functionality, coordinating between
+// database storage and real-time signalling.
 type Service struct {
 	repo Repository
 	hub  Signaller
 }
 
+// NewService creates a new notifications service.
 func NewService(repo Repository, hub Signaller) *Service {
 	return &Service{
 		repo: repo,
@@ -25,6 +32,7 @@ func NewService(repo Repository, hub Signaller) *Service {
 
 //--------------------------------------------------------------------------------------|
 
+// Notify creates a notification in the database and sends a real-time signal to the target user.
 func (s *Service) Notify(ctx context.Context, userID, actorID int, actorUsername string, targetType string, targetID int, notifType string) {
 	// 1. Create DB notification
 	_ = s.repo.CreateNotification(ctx, userID, actorID, targetType, targetID, notifType)

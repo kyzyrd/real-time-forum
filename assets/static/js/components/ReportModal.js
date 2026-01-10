@@ -1,4 +1,17 @@
+/**
+ * @file ReportModal.js
+ * @description Provides a reusable modal dialog for reporting inappropriate content via user reasons.
+ */
+
+//--------------------------------------------------------------------------------------|
+
 export const ReportModal = {
+    /**
+     * Displays the report modal and returns a promise resolving with the report data.
+     * @param {number|string} targetId - ID of the item being reported
+     * @param {string} targetType - Type of item ('post' or 'comment')
+     * @returns {Promise<{reason: string, description: string}>}
+     */
     show(targetId, targetType) {
         return new Promise((resolve, reject) => {
             // Create modal HTML

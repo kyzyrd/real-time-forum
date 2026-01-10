@@ -1,3 +1,6 @@
+// Package comments provides functionality for creating, managing,
+// and moderating user comments with support for nested replies
+// and depth limitations.
 package comments
 
 import (
@@ -16,7 +19,9 @@ import (
 
 // UseCase defines the business logic for the comments module.
 type UseCase interface {
+	// CreateComment processes user input to create a new comment, conducting privilege checks and logging.
 	CreateComment(ctx context.Context, userID, postID int, role, body string, parentID *int, r *http.Request) error
+	// DeleteComment manages comment deletion, ensuring authorization and audit logging.
 	DeleteComment(ctx context.Context, commentID, userID int, role, username string, r *http.Request) error
 }
 
@@ -29,6 +34,7 @@ type service struct {
 	audit               *audit.Service
 }
 
+// NewUseCase creates a new instance of the comments usecase.
 func NewUseCase(repo Repository, postsRepo posts.Repository, notif *notifications.Service, audit *audit.Service) UseCase {
 	return &service{
 		repo:                repo,
@@ -40,6 +46,7 @@ func NewUseCase(repo Repository, postsRepo posts.Repository, notif *notification
 
 //--------------------------------------------------------------------------------------|
 
+// CreateComment business logic for adding a new comment.
 func (s *service) CreateComment(ctx context.Context, userID, postID int, role, body string, parentID *int, r *http.Request) error {
 	isPrivileged := role == models.RoleModerator || role == models.RoleAdmin
 	if err := s.repo.CreateComment(ctx, userID, postID, isPrivileged, body, parentID); err != nil {
@@ -66,6 +73,7 @@ func (s *service) CreateComment(ctx context.Context, userID, postID int, role, b
 
 //--------------------------------------------------------------------------------------|
 
+// DeleteComment business logic for removing a comment.
 func (s *service) DeleteComment(ctx context.Context, commentID, userID int, role, username string, r *http.Request) error {
 	comment, err := s.repo.GetComment(ctx, commentID)
 	if err != nil {

@@ -14,26 +14,32 @@ const (
 	// and excessive database recursion. Value 9 means up to 10 levels deep (0-9).
 	MaxCommentDepth = 9
 
+	// Role constants for user authorization.
 	RoleUser      = "user"
 	RoleModerator = "moderator"
 	RoleAdmin     = "admin"
 
+	// Status constants for content approval.
 	StatusPending  = "pending"
 	StatusApproved = "approved"
 	StatusRejected = "rejected"
 
+	// ReportReason constants for categorization of moderation reports.
 	ReportReasonIrrelevant = "irrelevant"
 	ReportReasonObscene    = "obscene"
 	ReportReasonIllegal    = "illegal"
 	ReportReasonInsulting  = "insulting"
 
+	// ReportStatus constants for reporting workflow.
 	ReportStatusPending   = "pending"
 	ReportStatusResolved  = "resolved"
 	ReportStatusDismissed = "dismissed"
 
+	// Target constants for moderation targets.
 	TargetPost    = "post"
 	TargetComment = "comment"
 
+	// NotificationType constants for different user notifications.
 	NotificationTypeLike    = "like"
 	NotificationTypeDislike = "dislike"
 	NotificationTypeComment = "comment"
@@ -41,6 +47,7 @@ const (
 
 //--------------------------------------------------------------------------------------|
 
+// User represents a registered user in the system.
 type User struct {
 	ID           int       `db:"id" json:"id"`
 	Username     string    `db:"username" json:"username"`
@@ -58,6 +65,7 @@ type User struct {
 
 //--------------------------------------------------------------------------------------|
 
+// UpdateProfileRequest defines the payload for profile updates.
 type UpdateProfileRequest struct {
 	Email     string `json:"email"`
 	FirstName string `json:"first_name"`
@@ -67,6 +75,7 @@ type UpdateProfileRequest struct {
 	Password  string `json:"password,omitempty"`
 }
 
+// RegisterRequest defines the payload for user registration.
 type RegisterRequest struct {
 	Email     string `json:"email"`
 	Username  string `json:"username"`
@@ -77,6 +86,7 @@ type RegisterRequest struct {
 	LastName  string `json:"last_name"`
 }
 
+// LoginRequest defines the payload for user authentication.
 type LoginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
@@ -84,6 +94,7 @@ type LoginRequest struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Message represents a chat message between users.
 type Message struct {
 	ID         int       `db:"id" json:"id"`
 	SenderID   int       `db:"sender_id" json:"sender_id"`
@@ -95,6 +106,7 @@ type Message struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Post represents a user-created forum post.
 type Post struct {
 	ID             int        `db:"id" json:"id"`
 	UserID         int        `db:"user_id" json:"user_id"`
@@ -113,6 +125,7 @@ type Post struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Comment represents a user comment on a post or another comment.
 type Comment struct {
 	ID             int        `db:"id" json:"id"`
 	PostID         int        `db:"post_id" json:"post_id"`
@@ -134,6 +147,7 @@ type Comment struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Category represents a post category.
 type Category struct {
 	ID   int    `db:"id" json:"id"`
 	Name string `db:"name" json:"name"`
@@ -141,6 +155,7 @@ type Category struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Session represents a user's web session.
 type Session struct {
 	ID        string    `db:"id" json:"id"`
 	UserID    int       `db:"user_id" json:"user_id"`
@@ -150,6 +165,7 @@ type Session struct {
 
 //--------------------------------------------------------------------------------------|
 
+// ModeratorRequest represents a user request to become a moderator.
 type ModeratorRequest struct {
 	ID          int        `db:"id" json:"id"`
 	UserID      int        `db:"user_id" json:"user_id"`
@@ -162,6 +178,7 @@ type ModeratorRequest struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Report represents a moderation report for a post or comment.
 type Report struct {
 	ID            int        `db:"id" json:"id"`
 	ReporterID    int        `db:"reporter_id" json:"reporter_id"`
@@ -179,6 +196,7 @@ type Report struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Notification represents a system notification for a user.
 type Notification struct {
 	ID               int       `db:"id" json:"id"`
 	UserID           int       `db:"user_id" json:"user_id"`
@@ -195,6 +213,7 @@ type Notification struct {
 
 //--------------------------------------------------------------------------------------|
 
+// AuditLog represents an entry in the system's audit trail.
 type AuditLog struct {
 	ID         int       `db:"id" json:"id"`
 	UserID     *int      `db:"user_id" json:"user_id,omitempty"`

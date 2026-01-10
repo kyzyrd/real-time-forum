@@ -1,3 +1,6 @@
+// Package admin provides administrative functionality for managing
+// the forum including content moderation, user role management,
+// and handling moderator requests.
 package admin
 
 import (
@@ -12,6 +15,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestAdminRepository performs integration tests on the SQL repository implementation,
+// verifying CRUD operations for roles, moderator requests, and reports.
 func TestAdminRepository(t *testing.T) {
 	db, cleanup := testutil.SetupTestDBWithData(t)
 	defer cleanup()
@@ -50,7 +55,7 @@ func TestAdminRepository(t *testing.T) {
 
 	t.Run("Reports", func(t *testing.T) {
 		db.Exec(`INSERT INTO reports (reporter_id, target_type, target_id, reason, description) VALUES (?, ?, ?, ?, ?)`,
-			testutil.TestUserID, "post", testutil.TestPostID, "spam", "desc")
+			testutil.TestUserID, "post", testutil.TestPostID, "irrelevant", "desc")
 
 		reps, err := repo.GetPendingReports(ctx)
 		if err != nil {

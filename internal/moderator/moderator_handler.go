@@ -11,12 +11,14 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Handler handles HTTP requests related to moderator requests and content reporting.
 type Handler struct {
 	UseCase UseCase
 }
 
 //--------------------------------------------------------------------------------------|
 
+// RequestModerator handles the POST request for a user to request becoming a moderator.
 func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if r.Method != http.MethodPost {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
@@ -32,6 +34,7 @@ func (h *Handler) RequestModerator(w http.ResponseWriter, r *http.Request, ident
 
 //--------------------------------------------------------------------------------------|
 
+// ReportContent handles the POST request to report a post or a comment.
 func (h *Handler) ReportContent(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	targetType := r.FormValue("target_type")
 	targetID := web.FormInt(r, "target_id", 0)

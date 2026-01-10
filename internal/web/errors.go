@@ -1,3 +1,5 @@
+// Package web provides HTTP utilities including template rendering,
+// error handling, image upload processing, and request parsing.
 package web
 
 import (

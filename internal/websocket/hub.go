@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -40,6 +42,7 @@ type Hub struct {
 
 //--------------------------------------------------------------------------------------|
 
+// NewHub creates a new instance of the Hub.
 func NewHub(chatRepo ChatRepository, notificationsRepo notifications.Repository, userRepo UserRepository) *Hub {
 	return &Hub{
 		broadcast:         make(chan []byte),
@@ -240,6 +243,7 @@ func (h *Hub) doBroadcast(message []byte) {
 
 //--------------------------------------------------------------------------------------|
 
+// SendToUserJSON encodes the payload as JSON and delivers it to a specific user's WebSocket.
 func (h *Hub) SendToUserJSON(userID int, payload interface{}) {
 	b, err := json.Marshal(payload)
 	if err != nil {
@@ -251,6 +255,7 @@ func (h *Hub) SendToUserJSON(userID int, payload interface{}) {
 
 //--------------------------------------------------------------------------------------|
 
+// SendToUser sends a raw byte message to a specific user if they are connected.
 func (h *Hub) SendToUser(userID int, message []byte) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -265,6 +270,7 @@ func (h *Hub) SendToUser(userID int, message []byte) {
 
 //--------------------------------------------------------------------------------------|
 
+// GetOnlineUsers returns a slice of IDs for all currently connected users.
 func (h *Hub) GetOnlineUsers() []int {
 	h.mu.RLock()
 	defer h.mu.RUnlock()

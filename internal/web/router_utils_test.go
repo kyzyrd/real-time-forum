@@ -1,3 +1,5 @@
+// Package web provides HTTP utilities including template rendering,
+// error handling, image upload processing, and request parsing.
 package web
 
 import (
@@ -11,6 +13,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestParseJSON verifies the JSON request parsing logic, ensuring it properly handles
+// valid structures, incorrect content types, and malformed JSON bodies.
 func TestParseJSON(t *testing.T) {
 	type TestData struct {
 		Name string `json:"name"`
@@ -54,6 +58,8 @@ func TestParseJSON(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestQueryInt validates parsing integers from URL query parameters, checking correct
+// retrieval, default value usage, and error handling for invalid formats.
 func TestQueryInt(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -79,6 +85,8 @@ func TestQueryInt(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestFormInt verifies parsing integers from form data, ensuring it handles
+// valid inputs, missing values, and invalid formats correctly.
 func TestFormInt(t *testing.T) {
 	t.Run("Valid Form Value", func(t *testing.T) {
 		form := url.Values{}
@@ -112,6 +120,8 @@ func TestFormInt(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestRouteInt checks the extraction of integer IDs from request paths,
+// validating both correct IDs and proper error returns for non-integer segments.
 func TestRouteInt(t *testing.T) {
 	t.Run("Valid Route ID", func(t *testing.T) {
 		req := httptest.NewRequest("GET", "/posts/789", nil)

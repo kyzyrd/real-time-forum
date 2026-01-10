@@ -12,6 +12,7 @@ import (
 	"forum/internal/web"
 )
 
+// Handler handles comment-related HTTP requests.
 type Handler struct {
 	UseCase UseCase
 }

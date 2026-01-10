@@ -1,3 +1,9 @@
+/*
+* layout.css
+* Defines the main layout structure of the application, including header, footer,
+* navigation, and responsive containers.
+*/
+
 .hn-header {
     background-color: var(--hn-orange);
     padding: 0 10px;

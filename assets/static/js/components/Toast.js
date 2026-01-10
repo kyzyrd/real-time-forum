@@ -1,6 +1,19 @@
+/**
+ * @file Toast.js
+ * @description Provides a reusable toast notification component for feedback.
+ */
+
+//--------------------------------------------------------------------------------------|
+
 import { escapeHTML } from '../utils.js';
 
 export const Toast = {
+    /**
+     * Shows a toast notification.
+     * @param {string} message - Message to display
+     * @param {string} [type='info'] - Type of toast (info, success, error, warning)
+     * @param {number} [duration=5000] - Duration in ms before auto-dismissal
+     */
     show(message, type = 'info', duration = 5000) {
         let container = document.getElementById('toast-container');
         if (!container) {

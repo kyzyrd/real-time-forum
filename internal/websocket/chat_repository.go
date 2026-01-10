@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -8,8 +10,11 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// ChatRepository defines the interface for persisting and retrieving chat messages.
 type ChatRepository interface {
+	// SaveMessage stores a new chat message in the database.
 	SaveMessage(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error)
+	// GetMessages retrieves the chat history between two users, ordered by date.
 	GetMessages(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error)
 }
 
@@ -17,12 +22,14 @@ type sqlChatRepository struct {
 	db *sql.DB
 }
 
+// NewChatRepository creates a new instance of the chat repository.
 func NewChatRepository(db *sql.DB) ChatRepository {
 	return &sqlChatRepository{db: db}
 }
 
 //--------------------------------------------------------------------------------------|
 
+// SaveMessage stores a new chat message in the database and returns the message details.
 func (r *sqlChatRepository) SaveMessage(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error) {
 	msg := &models.Message{
 		SenderID:   senderID,
@@ -47,6 +54,8 @@ func (r *sqlChatRepository) SaveMessage(ctx context.Context, senderID, receiverI
 
 //--------------------------------------------------------------------------------------|
 
+// GetMessages retrieves a paginated history of messages exchanged between two users,
+// sorted by creation time (descending).
 func (r *sqlChatRepository) GetMessages(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT m.id, m.sender_id, m.receiver_id, u.username, m.body, m.created_at

@@ -1,3 +1,6 @@
+// Package admin provides administrative functionality for managing
+// the forum including content moderation, user role management,
+// and handling moderator requests.
 package admin
 
 import (
@@ -9,11 +12,17 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Repository defines the interface for persisting and retrieving administrative data.
 type Repository interface {
+	// GetPendingModRequests fetches all pending requests for moderator status.
 	GetPendingModRequests(ctx context.Context) ([]models.ModeratorRequest, error)
+	// GetPendingReports retrieves all unresolved content reports.
 	GetPendingReports(ctx context.Context) ([]models.Report, error)
+	// UpdateUserRole changes the role of a specified user (e.g., to moderator or admin).
 	UpdateUserRole(ctx context.Context, userID int, role string) error
+	// ResolveModRequest updates the status of a moderator promotion request.
 	ResolveModRequest(ctx context.Context, userID int, status string) error
+	// ResolveReport updates the status of a content report.
 	ResolveReport(ctx context.Context, reportID int, status string) error
 }
 
@@ -23,12 +32,14 @@ type sqlRepository struct {
 	db *sql.DB
 }
 
+// NewRepository creates a new instance of the admin repository.
 func NewRepository(db *sql.DB) Repository {
 	return &sqlRepository{db: db}
 }
 
 //--------------------------------------------------------------------------------------|
 
+// GetPendingModRequests fetches all pending requests for moderator status.
 func (r *sqlRepository) GetPendingModRequests(ctx context.Context) ([]models.ModeratorRequest, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT mr.id, mr.user_id, u.username, mr.status, mr.requested_at
@@ -54,6 +65,7 @@ func (r *sqlRepository) GetPendingModRequests(ctx context.Context) ([]models.Mod
 
 //--------------------------------------------------------------------------------------|
 
+// GetPendingReports retrieves all unresolved content reports.
 func (r *sqlRepository) GetPendingReports(ctx context.Context) ([]models.Report, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT re.id, re.reporter_id, u.username, re.target_type, re.target_id, re.reason, re.description, re.status, re.created_at
@@ -79,6 +91,7 @@ func (r *sqlRepository) GetPendingReports(ctx context.Context) ([]models.Report,
 
 //--------------------------------------------------------------------------------------|
 
+// UpdateUserRole changes the role of a specified user (e.g., to moderator or admin).
 func (r *sqlRepository) UpdateUserRole(ctx context.Context, userID int, role string) error {
 	_, err := r.db.ExecContext(ctx, "UPDATE users SET role = ? WHERE id = ?", role, userID)
 	if err != nil {
@@ -89,6 +102,7 @@ func (r *sqlRepository) UpdateUserRole(ctx context.Context, userID int, role str
 
 //--------------------------------------------------------------------------------------|
 
+// ResolveModRequest updates the status of a moderator promotion request.
 func (r *sqlRepository) ResolveModRequest(ctx context.Context, userID int, status string) error {
 	_, err := r.db.ExecContext(ctx, `
 		UPDATE moderator_requests 
@@ -102,6 +116,7 @@ func (r *sqlRepository) ResolveModRequest(ctx context.Context, userID int, statu
 
 //--------------------------------------------------------------------------------------|
 
+// ResolveReport updates the status of a content report.
 func (r *sqlRepository) ResolveReport(ctx context.Context, reportID int, status string) error {
 	_, err := r.db.ExecContext(ctx, `
 		UPDATE reports 

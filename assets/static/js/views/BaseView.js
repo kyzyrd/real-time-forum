@@ -1,6 +1,14 @@
+/**
+ * @file BaseView.js
+ * @description Provides a base class for Views with shared utility methods.
+ * Handles common functionality like event binding, voting, and reporting.
+ */
+
 import { API } from '../api.js';
 import { Toast } from '../components/Toast.js';
 import { ReportModal } from '../components/ReportModal.js';
+
+//--------------------------------------------------------------------------------------|
 
 /**
  * BaseView provides shared utility methods for handling common event bindings

@@ -1,3 +1,5 @@
+// Package config provides application configuration management,
+// dependency injection, database initialization, and route setup.
 package config
 
 import (
@@ -9,6 +11,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// Migrate applies database schema changes and initializes the database.
 func Migrate(db *sql.DB, schemaPath string) error {
 	schema, err := os.ReadFile(schemaPath)
 	if err != nil {

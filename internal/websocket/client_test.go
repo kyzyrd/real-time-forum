@@ -1,3 +1,5 @@
+// Package websocket provides real-time communication capabilities using WebSockets,
+// including chat, notifications, and user status tracking.
 package websocket
 
 import (
@@ -16,6 +18,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestServeWs verifies the full WebSocket lifecycle: connecting, registering with the Hub,
+// sending messages, and receiving broadcasts.
 func TestServeWs(t *testing.T) {
 	hub := NewHub(&testutil.MockChatRepo{}, &testutil.MockNotificationsRepo{}, nil)
 	go hub.Run(context.Background())

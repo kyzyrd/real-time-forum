@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -36,8 +39,8 @@ func setupTestHandler(t *testing.T, repo Repository) (*Handler, *sessions.Sessio
 
 //--------------------------------------------------------------------------------------|
 
-// Integration test: Tests full stack (Handler → UseCase → Repository)
-// Verifies login flow with session creation and cookie handling
+// TestHandler_Login verifies the complete login workflow, including method validation,
+// successful authentication, and handling of invalid credentials.
 func TestHandler_Login(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		LoginFunc: func(ctx context.Context, email, password string) (*models.User, error) {
@@ -127,8 +130,8 @@ func TestHandler_Login(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// Integration test: Tests full stack (Handler → UseCase → Repository)
-// Verifies registration flow with user creation and session setup
+// TestHandler_Register verifies the registration workflow, ensuring new users are
+// correctly created, conflicts are handled, and valid sessions are established.
 func TestHandler_Register(t *testing.T) {
 	mockRepo := &testutil.MockAuthRepo{
 		RegisterFunc: func(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
@@ -215,7 +218,8 @@ func TestHandler_Register(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests cookie handling and session cleanup
+// TestHandler_Logout ensures that the logout endpoint correctly invalidates
+// the user session and clears the authentication cookie.
 func TestHandler_Logout(t *testing.T) {
 	h, sm, cleanup := setupTestHandler(t, nil)
 	defer cleanup()
@@ -251,7 +255,8 @@ func TestHandler_Logout(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests JSON response formatting for user profile
+// TestHandler_Me tests the endpoint for retrieving current user information,
+// verifying authentication checks and JSON response structure.
 func TestHandler_Me(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		h, _, cleanup := setupTestHandler(t, nil)
@@ -320,7 +325,8 @@ func TestHandler_Me(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
-// HTTP-focused test: Tests request parsing and response handling for profile updates
+// TestHandler_UpdateProfile validates the user profile update endpoint,
+// checking authorization limits and input validation logic.
 func TestHandler_UpdateProfile(t *testing.T) {
 	t.Run("Unauthorized", func(t *testing.T) {
 		h, _, cleanup := setupTestHandler(t, nil)

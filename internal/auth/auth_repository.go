@@ -1,3 +1,6 @@
+// Package auth provides authentication and authorization functionality
+// including user registration, login, logout, session management,
+// and OAuth integration with Google and GitHub providers.
 package auth
 
 import (
@@ -18,7 +21,9 @@ import (
 
 // Hasher defines the interface for password hashing and comparison.
 type Hasher interface {
+	// Hash creates a secure hash of the given password.
 	Hash(password string) (string, error)
+	// Compare verifies the given password against the hash.
 	Compare(hash, password string) error
 }
 
@@ -33,6 +38,7 @@ func (bh *bcryptHasher) Compare(hash, password string) error {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 }
 
+// NewHasher creates a new instance of the bcrypt hasher.
 func NewHasher() Hasher {
 	return &bcryptHasher{}
 }
@@ -45,14 +51,23 @@ const (
 
 //--------------------------------------------------------------------------------------|
 
+// Repository defines the interface for persisting and retrieving authentication data.
 type Repository interface {
+	// Register creates a new user with the given details.
 	Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error)
+	// Login validates credentials and returns the user if successful.
 	Login(ctx context.Context, email, password string) (*models.User, error)
+	// GetByOAuthID finds a user by their provider-specific ID (e.g., Google ID).
 	GetByOAuthID(ctx context.Context, provider, oauthID string) (*models.User, error)
+	// GetByEmail finds a user by their email address.
 	GetByEmail(ctx context.Context, email string) (*models.User, error)
+	// GetByID finds a user by their primary ID.
 	GetByID(ctx context.Context, id int) (*models.User, error)
+	// LinkOAuth associates an external provider ID with an existing user.
 	LinkOAuth(ctx context.Context, userID int, provider, oauthID string) error
+	// CreateOAuthUser creates a new user sourced from an OAuth provider.
 	CreateOAuthUser(ctx context.Context, username, email, provider, oauthID string) (*models.User, error)
+	// UpdateProfile modifies user profile fields (and optionally password).
 	UpdateProfile(ctx context.Context, userID int, req *models.UpdateProfileRequest) (*models.User, error)
 }
 
@@ -63,6 +78,7 @@ type sqlRepository struct {
 	hasher Hasher
 }
 
+// NewRepository creates a new instance of the auth repository.
 func NewRepository(db *sql.DB, hasher Hasher) Repository {
 	return &sqlRepository{db: db, hasher: hasher}
 }
@@ -124,6 +140,7 @@ func (r *sqlRepository) insertUser(ctx context.Context, email, username, hash st
 
 //--------------------------------------------------------------------------------------|
 
+// Login authenticates a user by email and password.
 func (r *sqlRepository) Login(ctx context.Context, email, password string) (*models.User, error) {
 	row := r.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM users WHERE email = LOWER(?)`, userFields), email)
 	user, err := r.scanUser(row)
@@ -150,6 +167,7 @@ func (r *sqlRepository) Login(ctx context.Context, email, password string) (*mod
 
 //--------------------------------------------------------------------------------------|
 
+// GetByOAuthID retrieves a user by their OAuth provider and ID.
 func (r *sqlRepository) GetByOAuthID(ctx context.Context, provider, oauthID string) (*models.User, error) {
 	if !isValidProvider(provider) {
 		return nil, fmt.Errorf("invalid oauth provider: %s", provider)
@@ -170,6 +188,7 @@ func (r *sqlRepository) GetByOAuthID(ctx context.Context, provider, oauthID stri
 
 //--------------------------------------------------------------------------------------|
 
+// GetByEmail retrieves a user by their email address.
 func (r *sqlRepository) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	query := fmt.Sprintf("SELECT %s FROM users WHERE email = LOWER(?)", userFields)
 	row := r.db.QueryRowContext(ctx, query, email)
@@ -187,6 +206,7 @@ func (r *sqlRepository) GetByEmail(ctx context.Context, email string) (*models.U
 
 //--------------------------------------------------------------------------------------|
 
+// GetByID retrieves a user by their unique ID.
 func (r *sqlRepository) GetByID(ctx context.Context, id int) (*models.User, error) {
 	query := fmt.Sprintf("SELECT %s FROM users WHERE id = ?", userFields)
 	row := r.db.QueryRowContext(ctx, query, id)
@@ -230,6 +250,7 @@ func (r *sqlRepository) scanUser(row *sql.Row) (*models.User, error) {
 
 //--------------------------------------------------------------------------------------|
 
+// LinkOAuth associates an OAuth ID with an existing user account.
 func (r *sqlRepository) LinkOAuth(ctx context.Context, userID int, provider, oauthID string) error {
 	if !isValidProvider(provider) {
 		return fmt.Errorf("invalid oauth provider: %s", provider)
@@ -248,6 +269,7 @@ func (r *sqlRepository) LinkOAuth(ctx context.Context, userID int, provider, oau
 
 //--------------------------------------------------------------------------------------|
 
+// CreateOAuthUser creates a new user account initialized with OAuth information.
 func (r *sqlRepository) CreateOAuthUser(ctx context.Context, username, email, provider, oauthID string) (*models.User, error) {
 	if !isValidProvider(provider) {
 		return nil, fmt.Errorf("invalid oauth provider: %s", provider)

@@ -112,6 +112,64 @@ describe('socket.js', () => {
         vi.useRealTimers();
     });
 
+    it('handles multiple events in one message', () => {
+        Socket.connect();
+        const event1 = { type: 'status_update', data: { user_id: 1, online: true, username: 'u1' } };
+        const event2 = { type: 'status_update', data: { user_id: 2, online: true, username: 'u2' } };
+
+        mockWebSocket.onmessage({ data: JSON.stringify(event1) + '\n' + JSON.stringify(event2) });
+
+        expect(state.updateOnlineStatus).toHaveBeenCalledWith(1, true, 'u1');
+        expect(state.updateOnlineStatus).toHaveBeenCalledWith(2, true, 'u2');
+    });
+
+    it('handles invalid JSON gracefully', () => {
+        Socket.connect();
+        const spy = vi.spyOn(console, 'error');
+
+        mockWebSocket.onmessage({ data: 'invalid-json' });
+
+        expect(spy).toHaveBeenCalledWith(expect.stringContaining('Error parsing WS message:'), expect.any(Error), 'invalid-json');
+    });
+
+    it('handles typing and stop_typing events', () => {
+        Socket.connect();
+        const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
+
+        const typingData = { type: 'typing', data: { sender_id: 5, sender_name: 'typer' } };
+        mockWebSocket.onmessage({ data: JSON.stringify(typingData) });
+
+        expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'user-typing',
+            detail: { userId: 5, username: 'typer' }
+        }));
+
+        const stopTypingData = { type: 'stop_typing', data: { sender_id: 5 } };
+        mockWebSocket.onmessage({ data: JSON.stringify(stopTypingData) });
+
+        expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'user-stop-typing',
+            detail: { userId: 5 }
+        }));
+    });
+
+    it('sends typing and stop_typing indicators', () => {
+        state.user = { id: 1, username: 'me' };
+        Socket.connect();
+
+        Socket.sendTypingIndicator(10);
+        expect(mockWebSocket.send).toHaveBeenCalledWith(JSON.stringify({
+            type: 'typing',
+            data: { receiver_id: 10, sender_name: 'me' }
+        }));
+
+        Socket.sendStopTyping(10);
+        expect(mockWebSocket.send).toHaveBeenCalledWith(JSON.stringify({
+            type: 'stop_typing',
+            data: { receiver_id: 10, sender_name: 'me' }
+        }));
+    });
+
     it('disconnects and clears interval', () => {
         Socket.connect();
         Socket.onlineUsersInterval = 123;
@@ -121,5 +179,16 @@ describe('socket.js', () => {
         expect(mockWebSocket.close).toHaveBeenCalled();
         expect(Socket.conn).toBeNull();
         expect(Socket.onlineUsersInterval).toBeNull();
+    });
+
+    it('fetches online users periodically', () => {
+        vi.useFakeTimers();
+        Socket.connect();
+        mockWebSocket.onopen();
+
+        vi.advanceTimersByTime(30000);
+        expect(API.getOnlineUsers).toHaveBeenCalledTimes(2);
+
+        vi.useRealTimers();
     });
 });

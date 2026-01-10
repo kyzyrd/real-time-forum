@@ -35,3 +35,14 @@ yarn-error.log*
 coverage/
 # Browser agent
 .agent
+
+# ----------------------------------------
+# Security and Configuration
+# ----------------------------------------
+.env
+/certs/
+
+# ----------------------------------------
+# Data
+# ----------------------------------------
+assets/database/*.db

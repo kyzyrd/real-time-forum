@@ -1,3 +1,5 @@
+// Package utils provides common helper functions and utilities used across the application,
+// including caching, database transaction management, and environment variable handling.
 package utils
 
 import (
@@ -9,6 +11,8 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// TestGetenv checks that environment variables are correctly retrieved, falling back
+// to the default value if the key is missing or empty.
 func TestGetenv(t *testing.T) {
 	key := "TEST_ENV_VAR"
 	expectedVal := "test_value"
@@ -29,6 +33,8 @@ func TestGetenv(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestGetIntEnv verifies that environment variables are correctly parsed as integers,
+// returning the default value for missing keys or invalid integer strings.
 func TestGetIntEnv(t *testing.T) {
 	key := "TEST_INT_VAR"
 	expectedVal := 123
@@ -55,6 +61,8 @@ func TestGetIntEnv(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestParseInt tests the string-to-integer conversion helper, ensuring it handles
+// valid numbers, negative values, and invalid inputs correctly.
 func TestParseInt(t *testing.T) {
 	tests := []struct {
 		input     string
@@ -81,6 +89,8 @@ func TestParseInt(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestLoadEnv tests reading environment variables from a file, verifying support for
+// quotes, comments, and empty lines, as well as handling file access errors.
 func TestLoadEnv(t *testing.T) {
 	tmpFile := "test.env"
 	content := "KEY1=VALUE1\n# COMMENT\nKEY2=\"VALUE2\"\nKEY3='VALUE3'\nINVALID_LINE"
@@ -115,6 +125,8 @@ func TestLoadEnv(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestGetUserID ensures the user ID is correctly extracted from the request context,
+// covering scenarios with valid identity and empty context.
 func TestGetUserID(t *testing.T) {
 	// Identity in context case
 	identity := &models.UserIdentity{ID: 42}
@@ -131,6 +143,8 @@ func TestGetUserID(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestIsLoggedIn verifies the login status check functionality,
+// returning true for authenticated contexts and false otherwise.
 func TestIsLoggedIn(t *testing.T) {
 	identity := &models.UserIdentity{ID: 42}
 	ctx := context.WithValue(context.Background(), models.UserKey, identity)

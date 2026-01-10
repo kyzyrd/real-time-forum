@@ -1,5 +1,5 @@
-// Package utils provides utility functions for environment variable loading,
-// user session handling, and common parsing operations.
+// Package utils provides common helper functions and utilities used across the application,
+// including caching, database transaction management, and environment variable handling.
 package utils
 
 import (
@@ -16,6 +16,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// LoadEnv loads environment variables from a .env file at the specified path.
 func LoadEnv(path string) error {
 	file, err := os.Open(path)
 	if err != nil {
@@ -50,6 +51,7 @@ func LoadEnv(path string) error {
 
 //--------------------------------------------------------------------------------------|
 
+// Getenv retrieves the value of an environment variable or returns a default value.
 func Getenv(key, defaultVal string) string {
 	if val := os.Getenv(key); val != "" {
 		return val
@@ -59,6 +61,7 @@ func Getenv(key, defaultVal string) string {
 
 //--------------------------------------------------------------------------------------|
 
+// GetIntEnv retrieves the value of an environment variable as an integer or returns a default value.
 func GetIntEnv(key string, defaultVal int) int {
 	if val := os.Getenv(key); val != "" {
 		if i, err := strconv.Atoi(val); err == nil {
@@ -70,6 +73,7 @@ func GetIntEnv(key string, defaultVal int) int {
 
 //--------------------------------------------------------------------------------------|
 
+// GetUserID extracts the user ID from the request context or session cookie.
 func GetUserID(ctx context.Context, r *http.Request, sm *sessions.SessionManager) int {
 	if identity, ok := ctx.Value(models.UserKey).(*models.UserIdentity); ok {
 		return identity.ID
@@ -93,12 +97,14 @@ func GetUserID(ctx context.Context, r *http.Request, sm *sessions.SessionManager
 
 //--------------------------------------------------------------------------------------|
 
+// IsLoggedIn checks if a user is currently logged in.
 func IsLoggedIn(ctx context.Context, r *http.Request, sm *sessions.SessionManager) bool {
 	return GetUserID(ctx, r, sm) > 0
 }
 
 //--------------------------------------------------------------------------------------|
 
+// ParseInt is a helper to convert a string to an integer.
 func ParseInt(s string) (int, error) {
 	return strconv.Atoi(s)
 }

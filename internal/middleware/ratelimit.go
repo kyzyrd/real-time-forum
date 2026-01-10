@@ -1,3 +1,5 @@
+// Package middleware provides HTTP middleware functions for authentication,
+// authorization, rate limiting, security headers, and request validation.
 package middleware
 
 import (
@@ -13,10 +15,13 @@ import (
 //--------------------------------------------------------------------------------------|
 
 const (
+	// RateLimitCleanupInterval is the interval at which expired visitor records are removed.
 	RateLimitCleanupInterval = 5 * time.Minute
-	VisitorExpiration        = 10 * time.Minute
+	// VisitorExpiration is the duration after which a visitor record is considered expired.
+	VisitorExpiration = 10 * time.Minute
 )
 
+// RateLimiter manages the rate limiting state for all visitors.
 type RateLimiter struct {
 	visitors map[string]*visitor
 	mu       sync.RWMutex
@@ -31,6 +36,7 @@ type visitor struct {
 
 //--------------------------------------------------------------------------------------|
 
+// NewRateLimiter creates and initializes a new RateLimiter.
 func NewRateLimiter(requestsPerMinute int) *RateLimiter {
 	rl := &RateLimiter{
 		visitors: make(map[string]*visitor),

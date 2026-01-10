@@ -1,4 +1,15 @@
+/**
+ * @file router.js
+ * @description Handles client-side routing, URL navigation, and dynamic route matching for the SPA.
+ */
+
+//--------------------------------------------------------------------------------------|
+
 export class Router {
+    /**
+     * Initializes the router.
+     * @param {Object} routes - Map of URL paths to view loader functions
+     */
     constructor(routes) {
         this.routes = routes;
         this.root = document.getElementById('main-content');
@@ -12,11 +23,23 @@ export class Router {
         });
     }
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Navigates to a specific URL and updates the view.
+     * @param {string} url - The URL to navigate to
+     */
     navigateTo(url) {
         history.pushState(null, null, url);
         this.handleRoute();
     }
 
+    //--------------------------------------------------------------------------------------|
+
+    /**
+     * Resolves the current URL path to a configured route and renders the matching view.
+     * Supports dynamic parameters (e.g., /posts/:id).
+     */
     async handleRoute() {
         const path = window.location.pathname;
         let route = this.routes[path];

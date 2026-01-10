@@ -1,3 +1,6 @@
+// Package posts provides functionality for creating, editing, deleting,
+// and managing forum posts with support for categories, likes/dislikes,
+// and content moderation.
 package posts
 
 import (
@@ -361,6 +364,7 @@ func TestHandler_DeletePost(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_HandleImageUpload tests the image upload logic within the post handler.
 func TestHandler_HandleImageUpload(t *testing.T) {
 	h := &Handler{
 		UseCase: NewUseCase(nil, nil, nil, audit.NewService(nil), &testutil.MockStorage{}),
@@ -383,6 +387,7 @@ func TestHandler_HandleImageUpload(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_EditPost_ErrorPaths tests various error conditions for post editing.
 func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 	mockPosts := &testutil.MockPostsRepo{
 		GetPostFunc: func(ctx context.Context, postID, userID int, role string) (*models.Post, error) {
@@ -451,6 +456,7 @@ func TestHandler_EditPost_ErrorPaths(t *testing.T) {
 
 //--------------------------------------------------------------------------------------|
 
+// TestHandler_GetPosts_Filters tests the filtering logic for the posts list.
 func TestHandler_GetPosts_Filters(t *testing.T) {
 	mockPosts := &testutil.MockPostsRepo{
 		GetPostsFunc: func(ctx context.Context, userID int, role string, catIDs []int, filter string, limit, offset int) ([]models.Post, error) {

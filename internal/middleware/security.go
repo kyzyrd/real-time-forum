@@ -1,3 +1,5 @@
+// Package middleware provides HTTP middleware functions for authentication,
+// authorization, rate limiting, security headers, and request validation.
 package middleware
 
 import (
@@ -8,6 +10,7 @@ import (
 
 //--------------------------------------------------------------------------------------|
 
+// SecurityHeaders adds various security-related headers to the response.
 func SecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Prevent clickjacking attacks
@@ -34,6 +37,7 @@ func SecurityHeaders(next http.Handler) http.Handler {
 
 //--------------------------------------------------------------------------------------|
 
+// RecoverPanic returns a middleware that recovers from panics and logs the error.
 func RecoverPanic() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

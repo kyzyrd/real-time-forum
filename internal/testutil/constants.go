@@ -1,10 +1,12 @@
+// Package testutil provides helper functions and data for testing the forum application,
+// including database setup, mocks, and common constants.
 package testutil
 
 import "time"
 
 //--------------------------------------------------------------------------------------|
 
-// Test data constants - use these instead of hardcoded values in tests
+// Test data constants - use these instead of hardcoded values in tests.
 const (
 	// Valid test credentials
 	ValidTestEmail    = "test@example.com"
@@ -50,7 +52,7 @@ const (
 
 //--------------------------------------------------------------------------------------|
 
-// Common test data structures
+// Common test data structures used to simplify request building in tests.
 var (
 	// ValidRegisterRequest is a valid registration request for testing
 	ValidRegisterRequest = map[string]interface{}{
