@@ -4,7 +4,7 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 
 ---
 
-## 🚀 Core Features
+## Core Features
 
 *   **Tiered RBAC (Role-Based Access Control):** Granular permissions for Admins, Moderators, and Users.
 *   **Sophisticated Content Lifecycle:** Approval workflows for posts and comments with community reporting.
@@ -15,7 +15,7 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 *   **Core Engine:** Go (Golang) 1.24+ (Standard library focused)
 *   **Real-time:** WebSocket Hub for instant synchronization.
@@ -30,7 +30,7 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 
 ---
 
-## 🏗️ Project Architecture
+## Project Architecture
 
 ### Directory Structure
 
@@ -79,7 +79,7 @@ The codebase follows **Clean Architecture** principles to ensure high maintainab
 
 ---
 
-## ⚙️ Installation & Setup
+## Installation & Setup
 
 ### 1. Environment Configuration
 Create a `.env` file in the project root:
@@ -129,7 +129,7 @@ chmod +x scripts/runserver.sh
 
 ---
 
-## 💎 Code Quality & Standards
+## Code Quality & Standards
 
 This project has undergone extensive refactoring to meet production-level standards.
 
@@ -148,7 +148,7 @@ This project has undergone extensive refactoring to meet production-level standa
 
 ---
 
-## 🧪 Testing
+## Testing
 
 We maintain **exceptional coverage** and professional-grade verification infrastructure.
 
@@ -173,7 +173,7 @@ npm run coverage      # Generate HTML report
 
 ---
 
-## 📊 Database Topology
+## Database Topology
 
 Engineered for integrity with cascading deletes and relationship constraints.
 
