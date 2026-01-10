@@ -11,11 +11,14 @@ import (
 //--------------------------------------------------------------------------------------|
 
 var (
-	reEmail    = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,63}$`)
+	// reEmail matches standard email formats. Limit set to 254 chars for domain compliance.
+	reEmail = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,63}$`)
+	// reUsername allows alphanumeric characters, underscores, and hyphens.
 	reUsername = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 )
 
 var (
+	// Complexity checking patterns for passwords.
 	rePasswordHasLower  = regexp.MustCompile(`[a-z]`)
 	rePasswordHasUpper  = regexp.MustCompile(`[A-Z]`)
 	rePasswordHasDigit  = regexp.MustCompile(`\d`)

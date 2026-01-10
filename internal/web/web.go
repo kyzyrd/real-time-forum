@@ -26,16 +26,19 @@ var (
 )
 
 const (
+	// DefaultLimit is the default number of items per page for paginated requests.
 	DefaultLimit = 10
-	MaxLimit     = 100
+	// MaxLimit is the maximum allowed items per page to prevent excessive memory usage.
+	MaxLimit = 100
 
+	// MaxImageSize is the maximum allowed size for uploaded images (20MB).
 	MaxImageSize = 20 * 1024 * 1024
 
-	// Path segments for ID extraction
-	SegmentPost         = 1 // posts/{id}
-	SegmentPostEdit     = 2 // posts/edit/{id}
-	SegmentComment      = 1 // comments/{id}
-	SegmentNotification = 1 // notifications/{id}
+	// Path segments for ID extraction from relative URLs.
+	SegmentPost         = 1 // e.g., /posts/{id} -> segment 1
+	SegmentPostEdit     = 2 // e.g., /posts/edit/{id} -> segment 2
+	SegmentComment      = 1 // e.g., /comments/{id} -> segment 1
+	SegmentNotification = 1 // e.g., /notifications/{id} -> segment 1
 )
 
 //--------------------------------------------------------------------------------------|
@@ -134,5 +137,3 @@ func ExtractIDFromPath(path string, segmentIndex int) (int, error) {
 
 	return id, nil
 }
-
-//--------------------------------------------------------------------------------------|

@@ -33,3 +33,5 @@ yarn-error.log*
 # Coverage reports
 *.out
 coverage/
+# Browser agent
+.agent

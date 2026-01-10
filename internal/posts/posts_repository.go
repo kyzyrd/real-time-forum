@@ -76,10 +76,13 @@ func (r *sqlRepository) GetPosts(ctx context.Context, userID int, role string, c
 
 //--------------------------------------------------------------------------------------|
 
+// buildWhereClause dynamically constructs the JOIN and WHERE parts of the SQL query based on filters.
+// It supports filtering by multiple categories and specific user-related filters (created, liked).
 func (r *sqlRepository) buildWhereClause(userID int, categoryIDs []int, filter string) (string, []any) {
 	var clause string
 	var args []any
 
+	// Filter by categories using an INNER JOIN with post_categories
 	if len(categoryIDs) > 0 {
 		placeholders := make([]string, len(categoryIDs))
 		for i, id := range categoryIDs {
@@ -89,6 +92,7 @@ func (r *sqlRepository) buildWhereClause(userID int, categoryIDs []int, filter s
 		clause += fmt.Sprintf(` JOIN post_categories pc ON pc.post_id = p.id AND pc.category_id IN (%s)`, strings.Join(placeholders, ","))
 	}
 
+	// Filter by ownership or liked status if requested and user is authenticated
 	if filter == "created" && userID > 0 {
 		clause += ` WHERE p.user_id = ?`
 		args = append(args, userID)
@@ -258,78 +262,117 @@ func (r *sqlRepository) scanComment(scanner interface {
 
 //--------------------------------------------------------------------------------------|
 
+// CreatePost creates a new post and links it to the specified categories within a transaction.
 func (r *sqlRepository) CreatePost(ctx context.Context, userID int, isPrivileged bool, title, body string, categoryIDs []int, imageURL string) (*models.Post, error) {
-	var post models.Post
+	var post *models.Post
 	err := utils.WithTx(ctx, r.db, func(tx *sql.Tx) error {
-		approvalStatus := models.StatusPending
-		approved := 0
-		if isPrivileged {
-			approvalStatus = models.StatusApproved
-			approved = 1
-		}
-
-		sqlImageURL := sql.NullString{String: imageURL, Valid: imageURL != ""}
-		result, err := tx.ExecContext(ctx, `INSERT INTO posts (user_id, title, body, image_url, created_at, approval_status, approved) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			userID, title, body, sqlImageURL, time.Now(), approvalStatus, approved)
+		var err error
+		post, err = r.insertPost(ctx, tx, userID, isPrivileged, title, body, imageURL)
 		if err != nil {
-			return fmt.Errorf("failed to insert post: %w", err)
-		}
-		id, _ := result.LastInsertId()
-		postID := int(id)
-
-		for _, catID := range categoryIDs {
-			_, err = tx.ExecContext(ctx, `INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)`, postID, catID)
-			if err != nil {
-				return fmt.Errorf("failed to link category %d: %w", catID, err)
-			}
+			return err
 		}
 
-		var pImageURL *string
-		if imageURL != "" {
-			pImageURL = &imageURL
+		if err := r.attachCategories(ctx, tx, post.ID, categoryIDs); err != nil {
+			return err
 		}
 
-		post = models.Post{
-			ID:             postID,
-			UserID:         userID,
-			Title:          title,
-			Body:           body,
-			ImageURL:       pImageURL,
-			ApprovalStatus: approvalStatus,
-			Approved:       approved == 1,
-		}
 		return nil
 	})
 
 	if err != nil {
 		return nil, err
 	}
-	return &post, nil
+	return post, nil
 }
 
 //--------------------------------------------------------------------------------------|
 
+// insertPost handles the insertion of the post record into the database.
+func (r *sqlRepository) insertPost(ctx context.Context, tx *sql.Tx, userID int, isPrivileged bool, title, body, imageURL string) (*models.Post, error) {
+	approvalStatus := models.StatusPending
+	approved := 0
+	if isPrivileged {
+		approvalStatus = models.StatusApproved
+		approved = 1
+	}
+
+	sqlImageURL := sql.NullString{String: imageURL, Valid: imageURL != ""}
+	result, err := tx.ExecContext(ctx, `INSERT INTO posts (user_id, title, body, image_url, created_at, approval_status, approved) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		userID, title, body, sqlImageURL, time.Now(), approvalStatus, approved)
+	if err != nil {
+		return nil, fmt.Errorf("failed to insert post: %w", err)
+	}
+
+	id, _ := result.LastInsertId()
+	postID := int(id)
+
+	var pImageURL *string
+	if imageURL != "" {
+		pImageURL = &imageURL
+	}
+
+	return &models.Post{
+		ID:             postID,
+		UserID:         userID,
+		Title:          title,
+		Body:           body,
+		ImageURL:       pImageURL,
+		ApprovalStatus: approvalStatus,
+		Approved:       approved == 1,
+	}, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// attachCategories links a post to a set of category IDs.
+func (r *sqlRepository) attachCategories(ctx context.Context, tx *sql.Tx, postID int, categoryIDs []int) error {
+	for _, catID := range categoryIDs {
+		_, err := tx.ExecContext(ctx, `INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)`, postID, catID)
+		if err != nil {
+			return fmt.Errorf("failed to link category %d: %w", catID, err)
+		}
+	}
+	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// UpdatePost updates an existing post's title, body, and categories within a transaction.
 func (r *sqlRepository) UpdatePost(ctx context.Context, postID int, title, body string, categoryIDs []int) error {
 	return utils.WithTx(ctx, r.db, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE posts SET title = ?, body = ?, approval_status = ?, approved = 0 WHERE id = ?`,
-			title, body, models.StatusPending, postID)
-		if err != nil {
-			return fmt.Errorf("failed to update post: %w", err)
+		if err := r.updatePostRecord(ctx, tx, postID, title, body); err != nil {
+			return err
 		}
 
-		_, err = tx.ExecContext(ctx, `DELETE FROM post_categories WHERE post_id = ?`, postID)
-		if err != nil {
-			return fmt.Errorf("failed to clear old categories: %w", err)
+		if err := r.clearPostCategories(ctx, tx, postID); err != nil {
+			return err
 		}
 
-		for _, catID := range categoryIDs {
-			_, err = tx.ExecContext(ctx, `INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)`, postID, catID)
-			if err != nil {
-				return fmt.Errorf("failed to link category %d: %w", catID, err)
-			}
-		}
-		return nil
+		return r.attachCategories(ctx, tx, postID, categoryIDs)
 	})
+}
+
+//--------------------------------------------------------------------------------------|
+
+// updatePostRecord updates the core fields of a post and resets its approval status.
+func (r *sqlRepository) updatePostRecord(ctx context.Context, tx *sql.Tx, postID int, title, body string) error {
+	_, err := tx.ExecContext(ctx, `UPDATE posts SET title = ?, body = ?, approval_status = ?, approved = 0 WHERE id = ?`,
+		title, body, models.StatusPending, postID)
+	if err != nil {
+		return fmt.Errorf("failed to update post record: %w", err)
+	}
+	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// clearPostCategories removes all category links for a given post.
+func (r *sqlRepository) clearPostCategories(ctx context.Context, tx *sql.Tx, postID int) error {
+	_, err := tx.ExecContext(ctx, `DELETE FROM post_categories WHERE post_id = ?`, postID)
+	if err != nil {
+		return fmt.Errorf("failed to clear post categories: %w", err)
+	}
+	return nil
 }
 
 //--------------------------------------------------------------------------------------|

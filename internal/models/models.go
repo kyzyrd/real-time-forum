@@ -10,6 +10,8 @@ import (
 //--------------------------------------------------------------------------------------|
 
 const (
+	// MaxCommentDepth limits the nesting level of comment replies to prevent UI breakage
+	// and excessive database recursion. Value 9 means up to 10 levels deep (0-9).
 	MaxCommentDepth = 9
 
 	RoleUser      = "user"

@@ -29,15 +29,21 @@ import (
 //--------------------------------------------------------------------------------------|
 
 const (
-	defaultPort       = 8443
-	defaultDBPath     = "./assets/database/forum.db"
+	// defaultPort is used if no PORT environment variable is provided.
+	defaultPort = 8443
+	// defaultDBPath is the default location for the SQLite database file.
+	defaultDBPath = "./assets/database/forum.db"
+	// defaultSchemaPath is the path to the SQL schema file used for migrations.
 	defaultSchemaPath = "./assets/database/schema.sql"
-	DefaultStaticDir  = "./assets/static/"
+	// DefaultStaticDir is the root directory for serving static assets.
+	DefaultStaticDir = "./assets/static/"
 
+	// Timeouts for the HTTP server to ensure responsiveness and prevent resource exhaustion.
 	ReadTimeout     = 15 * time.Second
 	WriteTimeout    = 15 * time.Second
 	IdleTimeout     = 60 * time.Second
 	ShutdownTimeout = 5 * time.Second
+	// DatabaseTimeout is the maximum duration for a database operation.
 	DatabaseTimeout = 5 * time.Second
 )
 

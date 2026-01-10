@@ -16,6 +16,24 @@ func MapError(err error) int {
 		return se.Code
 	}
 
+	var ve *models.ValidationError
+	if errors.As(err, &ve) {
+		return http.StatusBadRequest
+	}
+
+	var nfe *models.NotFoundError
+	if errors.As(err, &nfe) {
+		return http.StatusNotFound
+	}
+
+	var ae *models.AuthorizationError
+	if errors.As(err, &ae) {
+		if ae.UserID == 0 {
+			return http.StatusUnauthorized
+		}
+		return http.StatusForbidden
+	}
+
 	if errors.Is(err, sql.ErrNoRows) ||
 		errors.Is(err, models.ErrPostNotFound) ||
 		errors.Is(err, models.ErrCommentNotFound) ||
@@ -59,11 +77,20 @@ func HandleError(w http.ResponseWriter, r *http.Request, err error) {
 	code := MapError(err)
 
 	if r.Header.Get("Accept") == "application/json" || r.Header.Get("Content-Type") == "application/json" {
-		msg := err.Error()
-		if code == http.StatusInternalServerError {
-			msg = "Internal server error"
+		response := map[string]any{"error": err.Error()}
+
+		// Special handling for validation errors to provide field context
+		var ve *models.ValidationError
+		if errors.As(err, &ve) {
+			response["field"] = ve.Field
+			response["message"] = ve.Message
 		}
-		JSONResponse(w, code, map[string]string{"error": msg})
+
+		if code == http.StatusInternalServerError {
+			response["error"] = "Internal server error"
+		}
+
+		JSONResponse(w, code, response)
 		return
 	}
 

@@ -69,6 +69,7 @@ func NewRepository(db *sql.DB, hasher Hasher) Repository {
 
 //--------------------------------------------------------------------------------------|
 
+// Register creates a new user account with hashed password.
 func (r *sqlRepository) Register(ctx context.Context, email, username, password string, age int, gender, firstName, lastName string) (*models.User, error) {
 	hash, err := r.hasher.Hash(password)
 	if err != nil {
@@ -76,28 +77,14 @@ func (r *sqlRepository) Register(ctx context.Context, email, username, password 
 	}
 
 	now := time.Now().UTC().Truncate(time.Second)
-
-	result, err := r.db.ExecContext(ctx,
-		fmt.Sprintf(`INSERT INTO users (username, email, password_hash, age, gender, first_name, last_name, created_at, role) 
-         VALUES (LOWER(?), LOWER(?), ?, ?, ?, ?, ?, ?, '%s')`, models.RoleUser), username, email, hash, age, gender, firstName, lastName, now)
-
+	userID, err := r.insertUser(ctx, email, username, hash, age, gender, firstName, lastName, now)
 	if err != nil {
-		log.Printf("User registration error for email %s: %v", email, err)
-
-		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-			return nil, models.ErrUserAlreadyExists
-		}
-		return nil, fmt.Errorf("database insert error: %w", err)
-	}
-
-	id, err := result.LastInsertId()
-	if err != nil {
-		return nil, fmt.Errorf("failed to retrieve last insert ID: %w", err)
+		return nil, err
 	}
 
 	passHash := string(hash)
 	return &models.User{
-		ID:           int(id),
+		ID:           userID,
 		Username:     username,
 		Email:        email,
 		PasswordHash: &passHash,
@@ -108,6 +95,31 @@ func (r *sqlRepository) Register(ctx context.Context, email, username, password 
 		CreatedAt:    now,
 		Role:         models.RoleUser,
 	}, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// insertUser performs the database insertion for a new user.
+func (r *sqlRepository) insertUser(ctx context.Context, email, username, hash string, age int, gender, firstName, lastName string, createdAt time.Time) (int, error) {
+	result, err := r.db.ExecContext(ctx,
+		fmt.Sprintf(`INSERT INTO users (username, email, password_hash, age, gender, first_name, last_name, created_at, role) 
+         VALUES (LOWER(?), LOWER(?), ?, ?, ?, ?, ?, ?, '%s')`, models.RoleUser), username, email, hash, age, gender, firstName, lastName, createdAt)
+
+	if err != nil {
+		log.Printf("User registration error for email %s: %v", email, err)
+
+		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
+			return 0, models.ErrUserAlreadyExists
+		}
+		return 0, fmt.Errorf("database insert error: %w", err)
+	}
+
+	id, err := result.LastInsertId()
+	if err != nil {
+		return 0, fmt.Errorf("failed to retrieve last insert ID: %w", err)
+	}
+
+	return int(id), nil
 }
 
 //--------------------------------------------------------------------------------------|
@@ -262,26 +274,14 @@ func (r *sqlRepository) CreateOAuthUser(ctx context.Context, username, email, pr
 
 //--------------------------------------------------------------------------------------|
 
+// UpdateProfile updates user information, optionally including a new password.
 func (r *sqlRepository) UpdateProfile(ctx context.Context, userID int, req *models.UpdateProfileRequest) (*models.User, error) {
-	var query string
-	var args []interface{}
-
-	query = "UPDATE users SET email = LOWER(?), first_name = ?, last_name = ?, age = ?, gender = ?"
-	args = append(args, req.Email, req.FirstName, req.LastName, req.Age, req.Gender)
-
-	if req.Password != "" {
-		hash, err := r.hasher.Hash(req.Password)
-		if err != nil {
-			return nil, fmt.Errorf("failed to hash password: %w", err)
-		}
-		query += ", password_hash = ?"
-		args = append(args, hash)
+	query, args, err := r.buildUpdateProfileQuery(userID, req)
+	if err != nil {
+		return nil, err
 	}
 
-	query += " WHERE id = ?"
-	args = append(args, userID)
-
-	_, err := r.db.ExecContext(ctx, query, args...)
+	_, err = r.db.ExecContext(ctx, query, args...)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
 			return nil, models.ErrUserAlreadyExists
@@ -290,6 +290,26 @@ func (r *sqlRepository) UpdateProfile(ctx context.Context, userID int, req *mode
 	}
 
 	return r.GetByID(ctx, userID)
+}
+
+// buildUpdateProfileQuery constructs the SQL query and arguments for profile updates.
+func (r *sqlRepository) buildUpdateProfileQuery(userID int, req *models.UpdateProfileRequest) (string, []interface{}, error) {
+	query := "UPDATE users SET email = LOWER(?), first_name = ?, last_name = ?, age = ?, gender = ?"
+	args := []interface{}{req.Email, req.FirstName, req.LastName, req.Age, req.Gender}
+
+	if req.Password != "" {
+		hash, err := r.hasher.Hash(req.Password)
+		if err != nil {
+			return "", nil, fmt.Errorf("failed to hash password: %w", err)
+		}
+		query += ", password_hash = ?"
+		args = append(args, hash)
+	}
+
+	query += " WHERE id = ?"
+	args = append(args, userID)
+
+	return query, args, nil
 }
 
 //--------------------------------------------------------------------------------------|

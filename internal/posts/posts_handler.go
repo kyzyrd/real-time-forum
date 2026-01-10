@@ -75,39 +75,24 @@ func (h *Handler) GetPost(w http.ResponseWriter, r *http.Request, identity *mode
 
 //--------------------------------------------------------------------------------------|
 
+// CreatePost handles the creation of a new post, including image upload and category assignment.
 func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	if r.Method == http.MethodGet {
 		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("method not allowed")}
 	}
 
-	err := r.ParseMultipartForm(32 << 20)
-	if err != nil && !errors.Is(err, http.ErrNotMultipart) {
-		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
+	title, body, categoryIDs, err := h.parsePostForm(r)
+	if err != nil {
+		return err
 	}
-
-	title := r.FormValue("title")
-	body := r.FormValue("body")
-	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
 
 	p := &models.Post{Title: title, Body: body}
 	if err := validator.ValidatePost(p); err != nil {
 		return web.StatusError{Code: http.StatusBadRequest, Err: err}
 	}
 
-	var imageURL string
-	file, header, err := r.FormFile("image")
-	if err == nil {
-		defer file.Close()
-		// Basic validation in handler before passing to usecase
-		if header.Size > web.MaxImageSize {
-			return web.StatusError{Code: http.StatusBadRequest, Err: models.ErrImageTooBig}
-		}
-
-		imageURL, err = h.UseCase.UploadImage(r.Context(), identity.ID, header.Filename, file)
-		if err != nil {
-			return err
-		}
-	} else if !errors.Is(err, http.ErrMissingFile) && !errors.Is(err, http.ErrNotMultipart) {
+	imageURL, err := h.handleImageUpload(r, identity)
+	if err != nil {
 		return err
 	}
 
@@ -122,6 +107,44 @@ func (h *Handler) CreatePost(w http.ResponseWriter, r *http.Request, identity *m
 
 //--------------------------------------------------------------------------------------|
 
+// parsePostForm extracts post data from the multipart form.
+func (h *Handler) parsePostForm(r *http.Request) (string, string, []int, error) {
+	err := r.ParseMultipartForm(32 << 20)
+	if err != nil && !errors.Is(err, http.ErrNotMultipart) {
+		return "", "", nil, web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Invalid form data")}
+	}
+
+	title := r.FormValue("title")
+	body := r.FormValue("body")
+	categoryIDs := parseCategoryIDs(r.Form["category_ids"])
+
+	return title, body, categoryIDs, nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// handleImageUpload processes the optional image file in the post creation form.
+func (h *Handler) handleImageUpload(r *http.Request, identity *models.UserIdentity) (string, error) {
+	file, header, err := r.FormFile("image")
+	if err == nil {
+		defer file.Close()
+		if header.Size > web.MaxImageSize {
+			return "", web.StatusError{Code: http.StatusBadRequest, Err: models.ErrImageTooBig}
+		}
+
+		return h.UseCase.UploadImage(r.Context(), identity.ID, header.Filename, file)
+	}
+
+	if !errors.Is(err, http.ErrMissingFile) && !errors.Is(err, http.ErrNotMultipart) {
+		return "", err
+	}
+
+	return "", nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// EditPost retrieves a post for editing or applies updates to an existing post.
 func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
 	postID, err := web.RouteInt(r, web.SegmentPostEdit)
 	if err != nil {
@@ -133,27 +156,12 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *mod
 		return err
 	}
 
-	if post.UserID != identity.ID {
-		return web.StatusError{Code: http.StatusForbidden, Err: errors.New("Forbidden: You do not own this post")}
+	if err := h.verifyPostOwnership(post, identity); err != nil {
+		return err
 	}
 
 	if r.Method == http.MethodGet {
-		_, categoriesList, _, err := h.UseCase.GetPosts(r.Context(), identity.ID, identity.Role, nil, "", 0, 0)
-		if err != nil {
-			return err
-		}
-
-		selectedCatsMap := make(map[int]bool)
-		for _, cat := range post.Categories {
-			selectedCatsMap[cat.ID] = true
-		}
-
-		web.JSONResponse(w, http.StatusOK, map[string]any{
-			"post":                post,
-			"categories":          categoriesList,
-			"selected_categories": selectedCatsMap,
-		})
-		return nil
+		return h.renderEditForm(w, r, identity, post)
 	}
 
 	if err := r.ParseForm(); err != nil {
@@ -174,6 +182,38 @@ func (h *Handler) EditPost(w http.ResponseWriter, r *http.Request, identity *mod
 	}
 
 	web.JSONResponse(w, http.StatusOK, map[string]string{"status": "ok"})
+	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// verifyPostOwnership ensures the current user is the author of the post.
+func (h *Handler) verifyPostOwnership(post *models.Post, identity *models.UserIdentity) error {
+	if post.UserID != identity.ID {
+		return web.StatusError{Code: http.StatusForbidden, Err: errors.New("Forbidden: You do not own this post")}
+	}
+	return nil
+}
+
+//--------------------------------------------------------------------------------------|
+
+// renderEditForm provides the necessary data for the post editing interface.
+func (h *Handler) renderEditForm(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity, post *models.Post) error {
+	_, categoriesList, _, err := h.UseCase.GetPosts(r.Context(), identity.ID, identity.Role, nil, "", 0, 0)
+	if err != nil {
+		return err
+	}
+
+	selectedCatsMap := make(map[int]bool)
+	for _, cat := range post.Categories {
+		selectedCatsMap[cat.ID] = true
+	}
+
+	web.JSONResponse(w, http.StatusOK, map[string]any{
+		"post":                post,
+		"categories":          categoriesList,
+		"selected_categories": selectedCatsMap,
+	})
 	return nil
 }
 

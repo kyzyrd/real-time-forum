@@ -1,6 +1,66 @@
 package models
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
+
+//--------------------------------------------------------------------------------------|
+
+// Structured Error Types
+// These types provide more context than simple sentinel errors.
+
+// ValidationError represents a failed input validation.
+type ValidationError struct {
+	Field   string
+	Message string
+}
+
+func (e ValidationError) Error() string {
+	if e.Field != "" {
+		return fmt.Sprintf("validation error on field '%s': %s", e.Field, e.Message)
+	}
+	return e.Message
+}
+
+// DatabaseError wraps errors occurring during database operations.
+type DatabaseError struct {
+	Operation string // "insert", "update", "delete", "query"
+	Table     string
+	Err       error
+}
+
+func (e DatabaseError) Error() string {
+	return fmt.Sprintf("database error during %s on %s: %v", e.Operation, e.Table, e.Err)
+}
+
+func (e DatabaseError) Unwrap() error {
+	return e.Err
+}
+
+// AuthorizationError represents a failure to authorize a user for an action.
+type AuthorizationError struct {
+	UserID   int
+	Resource string
+	Action   string
+}
+
+func (e AuthorizationError) Error() string {
+	if e.UserID > 0 {
+		return fmt.Sprintf("user %d not authorized to %s %s", e.UserID, e.Action, e.Resource)
+	}
+	return fmt.Sprintf("unauthorized request to %s %s", e.Action, e.Resource)
+}
+
+// NotFoundError indicates that a requested resource does not exist.
+type NotFoundError struct {
+	Resource string
+	ID       any
+}
+
+func (e NotFoundError) Error() string {
+	return fmt.Sprintf("%s with ID %v not found", e.Resource, e.ID)
+}
 
 //--------------------------------------------------------------------------------------|
 

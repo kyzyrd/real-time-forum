@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"fmt"
+	"forum/internal/models"
 	"forum/internal/web"
 	"net"
 	"net/http"
@@ -9,6 +11,11 @@ import (
 )
 
 //--------------------------------------------------------------------------------------|
+
+const (
+	RateLimitCleanupInterval = 5 * time.Minute
+	VisitorExpiration        = 10 * time.Minute
+)
 
 type RateLimiter struct {
 	visitors map[string]*visitor
@@ -31,7 +38,7 @@ func NewRateLimiter(requestsPerMinute int) *RateLimiter {
 		window:   time.Minute,
 	}
 
-	// Clean up old visitors every 5 minutes
+	// Clean up old visitors periodically
 	go rl.cleanupVisitors()
 
 	return rl
@@ -48,18 +55,28 @@ func (rl *RateLimiter) Limit(next http.Handler) http.Handler {
 			return
 		}
 
-		ip := getIP(r)
+		// Identify by UserID if authenticated, otherwise by IP
+		key := getIP(r)
+		identity := models.GetIdentity(r.Context())
+		if identity.ID > 0 {
+			key = fmt.Sprintf("user:%d", identity.ID)
+		}
 
 		rl.mu.Lock()
-		v, exists := rl.visitors[ip]
+		v, exists := rl.visitors[key]
 		now := time.Now()
 
 		if !exists {
-			rl.visitors[ip] = &visitor{
+			v = &visitor{
 				windowStart: now,
 				count:       1,
 			}
+			rl.visitors[key] = v
 			rl.mu.Unlock()
+
+			w.Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", rl.rate))
+			w.Header().Set("X-RateLimit-Remaining", fmt.Sprintf("%d", rl.rate-1))
+
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -69,6 +86,10 @@ func (rl *RateLimiter) Limit(next http.Handler) http.Handler {
 			v.count = 1
 			v.windowStart = now
 			rl.mu.Unlock()
+
+			w.Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", rl.rate))
+			w.Header().Set("X-RateLimit-Remaining", fmt.Sprintf("%d", rl.rate-1))
+
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -76,13 +97,17 @@ func (rl *RateLimiter) Limit(next http.Handler) http.Handler {
 		// Check if rate limit exceeded
 		if v.count >= rl.rate {
 			rl.mu.Unlock()
+			w.Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", rl.rate))
+			w.Header().Set("X-RateLimit-Remaining", "0")
 			web.JSONResponse(w, http.StatusTooManyRequests, map[string]string{"error": "Rate limit exceeded. Please try again later."})
 			return
 		}
 
 		v.count++
-		// We don't update windowStart here to maintain a fixed window
 		rl.mu.Unlock()
+
+		w.Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", rl.rate))
+		w.Header().Set("X-RateLimit-Remaining", fmt.Sprintf("%d", rl.rate-v.count))
 
 		next.ServeHTTP(w, r)
 	})
@@ -92,14 +117,14 @@ func (rl *RateLimiter) Limit(next http.Handler) http.Handler {
 
 // cleanupVisitors removes old visitor entries
 func (rl *RateLimiter) cleanupVisitors() {
-	ticker := time.NewTicker(5 * time.Minute)
+	ticker := time.NewTicker(RateLimitCleanupInterval)
 	defer ticker.Stop()
 
 	for range ticker.C {
 		rl.mu.Lock()
-		for ip, v := range rl.visitors {
-			if time.Since(v.windowStart) > 10*time.Minute {
-				delete(rl.visitors, ip)
+		for key, v := range rl.visitors {
+			if time.Since(v.windowStart) > VisitorExpiration {
+				delete(rl.visitors, key)
 			}
 		}
 		rl.mu.Unlock()

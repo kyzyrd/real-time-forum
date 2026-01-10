@@ -62,10 +62,13 @@ type wsMessage struct {
 
 //--------------------------------------------------------------------------------------|
 
+// Run starts the hub's main event loop. It handles client registration,
+// unregistration, and message broadcasting. It runs until the context is canceled.
 func (h *Hub) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			// Clean up all connections on context cancellation (e.g., server shutdown)
 			h.mu.Lock()
 			for _, client := range h.clients {
 				close(client.send)
@@ -74,23 +77,28 @@ func (h *Hub) Run(ctx context.Context) {
 			h.mu.Unlock()
 			return
 		case client := <-h.register:
+			// Register a new client connection
 			h.mu.Lock()
 			h.clients[client.UserID] = client
 			h.mu.Unlock()
+			// Notify others that this user is now online
 			h.broadcastStatusUpdate(client.UserID, true)
 
 		case client := <-h.unregister:
+			// Remove a client connection and close its sending channel
 			h.mu.Lock()
 			if _, ok := h.clients[client.UserID]; ok {
 				delete(h.clients, client.UserID)
 				close(client.send)
 				h.mu.Unlock()
+				// Notify others that this user is now offline
 				h.broadcastStatusUpdate(client.UserID, false)
 			} else {
 				h.mu.Unlock()
 			}
 
 		case message := <-h.broadcast:
+			// Process inbound messages from clients
 			h.handleInbound(message)
 		}
 	}
@@ -98,6 +106,7 @@ func (h *Hub) Run(ctx context.Context) {
 
 //--------------------------------------------------------------------------------------|
 
+// handleInbound unmarshals and routes incoming WebSocket messages based on their type.
 func (h *Hub) handleInbound(message []byte) {
 	var wsMsg wsMessage
 	if err := json.Unmarshal(message, &wsMsg); err != nil {
@@ -113,7 +122,7 @@ func (h *Hub) handleInbound(message []byte) {
 	case "stop_typing":
 		h.handleTypingIndicator(wsMsg, false)
 	default:
-		// Broadcast other types (like status) to everyone
+		// Broadcast generic messages to all connected clients
 		h.doBroadcast(message)
 	}
 }
