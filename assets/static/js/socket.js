@@ -27,7 +27,6 @@ export const Socket = {
         this.conn = new WebSocket(`${proto}//${window.location.host}/ws`);
 
         this.conn.onopen = async () => {
-            console.log('WebSocket Connected');
             // Fetch initial online users list with usernames
             try {
                 const onlineUsers = await API.getOnlineUsers();
@@ -61,7 +60,6 @@ export const Socket = {
         };
 
         this.conn.onclose = () => {
-            console.log('WebSocket Disconnected');
             this.conn = null;
             if (this.onlineUsersInterval) {
                 clearInterval(this.onlineUsersInterval);

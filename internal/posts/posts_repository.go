@@ -61,6 +61,12 @@ const postSelectFields = `p.id, p.user_id, u.username, p.title, p.body, p.image_
 		COALESCE(SUM(CASE WHEN l.target_id = p.id AND l.target_type = 'post' AND l.user_id = ? THEN l.value ELSE 0 END), 0) AS user_like,
 		p.approval_status, p.approved`
 
+const commentSelectFields = `c.id, c.user_id, c.post_id, u.username, c.body, c.created_at, c.parent_id, c.depth,
+					COALESCE(SUM(CASE WHEN l.value = 1 THEN 1 ELSE 0 END), 0) AS likes,
+					COALESCE(SUM(CASE WHEN l.value = -1 THEN 1 ELSE 0 END), 0) AS dislikes,
+					COALESCE(SUM(CASE WHEN l.user_id = ? THEN l.value ELSE 0 END), 0) AS user_like,
+					c.approval_status, c.approved`
+
 //--------------------------------------------------------------------------------------|
 // GetPosts retrieves a slice of posts based on the provided filters.
 //--------------------------------------------------------------------------------------|
@@ -207,16 +213,12 @@ func (r *sqlRepository) GetPost(ctx context.Context, postID, userID int, role st
 
 // GetPostComments retrieves all comments for a specific post, including vote counts.
 func (r *sqlRepository) GetPostComments(ctx context.Context, postID, userID int, role string) ([]models.Comment, error) {
-	query := fmt.Sprintf(`SELECT c.id, c.user_id, c.post_id, u.username, c.body, c.created_at, c.parent_id, c.depth,
-					COALESCE(SUM(CASE WHEN l.value = 1 THEN 1 ELSE 0 END), 0) AS likes,
-					COALESCE(SUM(CASE WHEN l.value = -1 THEN 1 ELSE 0 END), 0) AS dislikes,
-					COALESCE(SUM(CASE WHEN l.user_id = ? THEN l.value ELSE 0 END), 0) AS user_like,
-					c.approval_status, c.approved
+	query := fmt.Sprintf(`SELECT %s
 			 FROM comments c
 			 JOIN users u ON c.user_id = u.id
 			 LEFT JOIN likes l ON l.target_id = c.id AND l.target_type = '%s'
 			 WHERE c.post_id = ?
-			 GROUP BY c.id`, models.TargetComment)
+			 GROUP BY c.id`, commentSelectFields, models.TargetComment)
 
 	if role == models.RoleUser || userID == 0 {
 		query = fmt.Sprintf("SELECT * FROM (%s) WHERE approved = 1 OR user_id = ? ORDER BY created_at ASC", query)

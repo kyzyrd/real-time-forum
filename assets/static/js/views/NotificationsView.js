@@ -14,7 +14,6 @@ export const NotificationsView = {
 
             // Auto-mark read on visit is often annoying if you haven't seen them all.
             // Let's rely on the button for explicit action, or clear the badge only.
-            // await API.markAllNotificationsRead();
             state.setUnreadNotificationCount(0); // Clear badge on visit
 
             container.innerHTML = `

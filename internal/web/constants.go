@@ -1,5 +1,4 @@
-// Package web provides HTTP utilities including template rendering,
-// error handling, image upload processing, and request parsing.
+// Package web provides HTTP constants and configuration defaults for the web layer.
 package web
 
 //--------------------------------------------------------------------------------------|
