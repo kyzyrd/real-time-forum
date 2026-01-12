@@ -47,7 +47,7 @@ describe('ChatView.js', () => {
 
         TestUtils.submitForm(container, '#chat-form', { 'chat-input': 'test message' });
 
-        expect(Socket.sendMessage).toHaveBeenCalledWith(2, 'test message');
+        expect(Socket.sendMessage).toHaveBeenCalledWith(2, 'test message', null);
         expect(container.querySelector('#chat-input').value).toBe('');
     });
 

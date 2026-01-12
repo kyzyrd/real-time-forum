@@ -94,7 +94,7 @@ describe('socket.js', () => {
 
         expect(mockWebSocket.send).toHaveBeenCalledWith(JSON.stringify({
             type: 'private_message',
-            data: { receiver_id: 2, body: 'Hello' }
+            data: { receiver_id: 2, body: 'Hello', image_url: null }
         }));
     });
 
