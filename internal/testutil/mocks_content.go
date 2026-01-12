@@ -209,16 +209,16 @@ func (m *MockCategoriesRepo) CreateCategory(ctx context.Context, name string) (*
 
 // MockChatRepo provides a mock implementation of the chat repository for testing.
 type MockChatRepo struct {
-	SaveMessageFunc func(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error)
+	SaveMessageFunc func(ctx context.Context, senderID, receiverID int, body string, imageURL *string) (*models.Message, error)
 	GetMessagesFunc func(ctx context.Context, user1ID, user2ID, limit, offset int) ([]models.Message, error)
 }
 
 // SaveMessage mocks the saving of a chat message.
-func (m *MockChatRepo) SaveMessage(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error) {
+func (m *MockChatRepo) SaveMessage(ctx context.Context, senderID, receiverID int, body string, imageURL *string) (*models.Message, error) {
 	if m.SaveMessageFunc != nil {
-		return m.SaveMessageFunc(ctx, senderID, receiverID, body)
+		return m.SaveMessageFunc(ctx, senderID, receiverID, body, imageURL)
 	}
-	return &models.Message{ID: 1, SenderID: senderID, ReceiverID: receiverID, Body: body, Username: "test"}, nil
+	return &models.Message{ID: 1, SenderID: senderID, ReceiverID: receiverID, Body: body, ImageURL: imageURL, Username: "test"}, nil
 }
 
 // GetMessages mocks the retrieval of chat messages.

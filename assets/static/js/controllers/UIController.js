@@ -93,6 +93,9 @@ export const UIController = {
                 if (existingChat && existingChat.dataset.userId === String(state.activeChat)) {
                     ChatView.update(existingChat);
                 } else {
+                    if (existingChat && typeof existingChat.unmount === 'function') {
+                        existingChat.unmount();
+                    }
                     const content = await ChatView.render();
                     chatContainer.innerHTML = '';
                     if (content) chatContainer.appendChild(content);

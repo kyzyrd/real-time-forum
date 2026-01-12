@@ -8,7 +8,7 @@ A powerful, **Hacker News inspired** web forum built with Go. This platform faci
 
 *   **Tiered RBAC (Role-Based Access Control):** Granular permissions for Admins, Moderators, and Users.
 *   **Sophisticated Content Lifecycle:** Approval workflows for posts and comments with community reporting.
-*   **Real-time Interactions:** WebSocket-powered private messaging, notifications, and typing indicators.
+*   **Real-time Interactions:** WebSocket-powered private messaging with **image support**, notifications, and typing indicators.
 *   **Nested Discussions:** Recursive comment engine with visual threading and depth limitations.
 *   **Identity Injection:** Standardized architecture for secure user identity management across all handlers.
 *   **Staff Dashboard:** Centralized tools for content moderation, user management, and report resolution.
@@ -261,6 +261,7 @@ erDiagram
         int sender_id FK
         int receiver_id FK
         string body
+        string image_url
         datetime created_at
     }
     AUDIT_LOGS {

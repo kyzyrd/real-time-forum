@@ -458,5 +458,19 @@ export const API = {
      */
     getOnlineUsers() {
         return this.request('/api/online-users');
+    },
+
+    /**
+     * Uploads an image for a chat message.
+     * @param {File} file - The image file to upload
+     * @returns {Promise<{url: string}>} The URL of the uploaded image
+     */
+    uploadChatImage(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+        return this.request('/api/chat/upload', {
+            method: 'POST',
+            body: formData
+        });
     }
 };

@@ -4,10 +4,10 @@ package websocket
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"forum/internal/models"
 	"forum/internal/web"
+	"io"
 	"net/http"
 )
 
@@ -18,6 +18,16 @@ type ChatHandler struct {
 	Repo     ChatRepository
 	Hub      *Hub
 	UserRepo UserRepository
+	Uploader ImageUploader
+}
+
+//--------------------------------------------------------------------------------------|
+
+// ImageUploader defines the interface for uploading chat images.
+// This abstraction allows the ChatHandler to remain independent of the specific
+// storage implementation (e.g., local disk, cloud storage).
+type ImageUploader interface {
+	UploadImage(ctx context.Context, userID int, filename string, content io.Reader) (string, error)
 }
 
 //--------------------------------------------------------------------------------------|
@@ -26,6 +36,33 @@ type ChatHandler struct {
 type UserRepository interface {
 	// GetByID retrieves a user by their unique ID.
 	GetByID(ctx context.Context, id int) (*models.User, error)
+}
+
+//--------------------------------------------------------------------------------------|
+
+// UploadImage handles the HTTP request to upload an image for a chat message.
+func (h *ChatHandler) UploadImage(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
+	if r.Method != http.MethodPost {
+		return web.StatusError{Code: http.StatusMethodNotAllowed, Err: errors.New("Method not allowed")}
+	}
+
+	file, header, err := r.FormFile("image")
+	if err != nil {
+		return web.StatusError{Code: http.StatusBadRequest, Err: errors.New("Missing image file")}
+	}
+	defer file.Close()
+
+	if header.Size > web.MaxImageSize {
+		return web.StatusError{Code: http.StatusBadRequest, Err: models.ErrImageTooBig}
+	}
+
+	url, err := h.Uploader.UploadImage(r.Context(), identity.ID, header.Filename, file)
+	if err != nil {
+		return err
+	}
+
+	web.JSONResponse(w, http.StatusOK, map[string]string{"url": url})
+	return nil
 }
 
 //--------------------------------------------------------------------------------------|
@@ -45,8 +82,7 @@ func (h *ChatHandler) GetMessages(w http.ResponseWriter, r *http.Request, identi
 		return err
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(messages)
+	web.JSONResponse(w, http.StatusOK, messages)
 	return nil
 }
 
@@ -75,7 +111,6 @@ func (h *ChatHandler) GetOnlineUsers(w http.ResponseWriter, r *http.Request, ide
 		})
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(onlineUsers)
+	web.JSONResponse(w, http.StatusOK, onlineUsers)
 	return nil
 }

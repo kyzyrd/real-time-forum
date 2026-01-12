@@ -131,15 +131,20 @@ export const Socket = {
      * Sends a private message to another user.
      * @param {number|string} receiverId - The ID of the recipient
      * @param {string} body - Message content
+     * @param {string|null} [imageURL=null] - Optional image URL
      */
-    sendMessage(receiverId, body) {
+    sendMessage(receiverId, body, imageURL = null) {
         if (!this.conn || this.conn.readyState !== WebSocket.OPEN) {
             console.error('WebSocket is not open');
             return;
         }
         this.conn.send(JSON.stringify({
             type: 'private_message',
-            data: { receiver_id: receiverId, body }
+            data: {
+                receiver_id: receiverId,
+                body: body,
+                image_url: imageURL
+            }
         }));
     },
 

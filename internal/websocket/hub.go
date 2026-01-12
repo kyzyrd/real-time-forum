@@ -134,8 +134,9 @@ func (h *Hub) handleInbound(message []byte) {
 
 func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 	var data struct {
-		ReceiverID int    `json:"receiver_id"`
-		Body       string `json:"body"`
+		ReceiverID int     `json:"receiver_id"`
+		Body       string  `json:"body"`
+		ImageURL   *string `json:"image_url"`
 	}
 	if err := json.Unmarshal(wsMsg.Data, &data); err != nil {
 		log.Printf("HandlePrivateMessage unmarshal error: %v", err)
@@ -145,7 +146,7 @@ func (h *Hub) handlePrivateMessage(wsMsg wsMessage) {
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
 
-	msg, err := h.ChatRepo.SaveMessage(ctx, wsMsg.Sender, data.ReceiverID, data.Body)
+	msg, err := h.ChatRepo.SaveMessage(ctx, wsMsg.Sender, data.ReceiverID, data.Body, data.ImageURL)
 	if err != nil {
 		log.Printf("Failed to save message: %v", err)
 		return

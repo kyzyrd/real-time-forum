@@ -47,7 +47,13 @@ export const ChatView = {
                     <span class="dot"></span>
                 </span>
             </div>
+            <div id="chat-preview-container" class="preview-area hidden">
+                <img id="chat-image-preview" class="img-preview" src="">
+                <button id="remove-image-btn" class="remove-prev-btn">×</button>
+            </div>
             <form id="chat-form" class="chat-input-row">
+                <input type="file" id="chat-image-input" class="hidden" accept="image/*">
+                <button type="button" id="chat-image-trigger" class="chat-image-btn" title="upload image">+</button>
                 <input type="text" name="message" id="chat-input" placeholder="type a message..." required autocomplete="off">
                 <button type="submit" class="button primary-button">send</button>
             </form>
@@ -56,6 +62,40 @@ export const ChatView = {
         const chatForm = container.querySelector('#chat-form');
         const loadMoreBtn = container.querySelector('#load-more');
         const chatInput = container.querySelector('#chat-input');
+        const imageInput = container.querySelector('#chat-image-input');
+        const imageTrigger = container.querySelector('#chat-image-trigger');
+        const previewContainer = container.querySelector('#chat-preview-container');
+        const previewImg = container.querySelector('#chat-image-preview');
+        const removeImageBtn = container.querySelector('#remove-image-btn');
+
+        let selectedFile = null;
+
+        imageTrigger.onclick = () => imageInput.click();
+
+        imageInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 20 * 1024 * 1024) {
+                    alert('Image is too big (max 20MB)');
+                    imageInput.value = '';
+                    return;
+                }
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImg.src = e.target.result;
+                    previewContainer.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        removeImageBtn.onclick = () => {
+            selectedFile = null;
+            imageInput.value = '';
+            previewContainer.classList.add('hidden');
+            previewImg.src = '';
+        };
 
         // Typing indicator logic
         let typingTimeout;
@@ -95,28 +135,60 @@ export const ChatView = {
             }
         };
 
+        const handleChatImageLoaded = () => {
+            this.scrollToBottom(container.querySelector('#chat-messages'));
+        };
+
+        const handleImageClick = (e) => {
+            if (e.target.tagName === 'IMG' && e.target.closest('.message-image')) {
+                this.showLightbox(e.target.src);
+            }
+        };
+
         window.addEventListener('user-typing', handleUserTyping);
         window.addEventListener('user-stop-typing', handleUserStopTyping);
+        window.addEventListener('chat-image-loaded', handleChatImageLoaded);
+        container.addEventListener('click', handleImageClick);
 
-        // Store cleanup function
-        container._cleanup = () => {
+        // Store cleanup function for the router to call upon navigation
+        container.unmount = () => {
             window.removeEventListener('user-typing', handleUserTyping);
             window.removeEventListener('user-stop-typing', handleUserStopTyping);
+            window.removeEventListener('chat-image-loaded', handleChatImageLoaded);
+            container.removeEventListener('click', handleImageClick);
             clearTimeout(typingTimeout);
         };
 
-        chatForm.onsubmit = (e) => {
+        chatForm.onsubmit = async (e) => {
             e.preventDefault();
             const input = container.querySelector('#chat-input');
             const body = input.value.trim();
-            if (body) {
-                Socket.sendMessage(userId, body);
-                input.value = '';
-                // Stop typing indicator on send
-                clearTimeout(typingTimeout);
-                if (isTyping) {
-                    isTyping = false;
-                    Socket.sendStopTyping(userId);
+
+            if (body || selectedFile) {
+                try {
+                    let imageURL = null;
+                    if (selectedFile) {
+                        const res = await API.uploadChatImage(selectedFile);
+                        imageURL = res.url;
+                    }
+
+                    Socket.sendMessage(userId, body, imageURL);
+                    input.value = '';
+
+                    // Reset image
+                    selectedFile = null;
+                    imageInput.value = '';
+                    previewContainer.classList.add('hidden');
+                    previewImg.src = '';
+
+                    // Stop typing indicator on send
+                    clearTimeout(typingTimeout);
+                    if (isTyping) {
+                        isTyping = false;
+                        Socket.sendStopTyping(userId);
+                    }
+                } catch (err) {
+                    alert('Failed to send message: ' + err.message);
                 }
             }
         };
@@ -194,6 +266,11 @@ export const ChatView = {
                     <span class="author">${escapeHTML(m.username)}</span>
                     <span class="age">${formatDate(m.created_at)}</span>
                 </div>
+                ${m.image_url ? `
+                    <div class="message-image">
+                        <img src="${m.image_url}" alt="Image Attachment" onerror="this.style.display='none'" onload="window.dispatchEvent(new CustomEvent('chat-image-loaded'))">
+                    </div>
+                ` : ''}
                 <div class="message-body">${escapeHTML(m.body)}</div>
             </div>
         `).join('');
@@ -213,5 +290,13 @@ export const ChatView = {
         if (indicator) {
             indicator.classList.add('hidden');
         }
+    },
+
+    showLightbox(src) {
+        const modal = document.createElement('div');
+        modal.className = 'lightbox-modal';
+        modal.innerHTML = `<img src="${src}" class="lightbox-content">`;
+        modal.onclick = () => modal.remove();
+        document.body.appendChild(modal);
     }
 };

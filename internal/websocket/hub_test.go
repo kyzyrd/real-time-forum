@@ -192,7 +192,7 @@ func TestHub_ErrorPaths(t *testing.T) {
 	})
 
 	t.Run("SaveMessage Error", func(t *testing.T) {
-		mockChat.SaveMessageFunc = func(ctx context.Context, senderID, receiverID int, body string) (*models.Message, error) {
+		mockChat.SaveMessageFunc = func(ctx context.Context, senderID, receiverID int, body string, imageURL *string) (*models.Message, error) {
 			return nil, context.DeadlineExceeded
 		}
 		msgData := map[string]interface{}{"receiver_id": testutil.TestUserID2, "body": "fail"}

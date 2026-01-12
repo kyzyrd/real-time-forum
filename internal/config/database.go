@@ -22,38 +22,32 @@ func Migrate(db *sql.DB, schemaPath string) error {
 		return err
 	}
 
-	if err := addColumn(db, "users", "google_id", "TEXT"); err != nil {
-		return err
+	type colDef struct {
+		table      string
+		column     string
+		colType    string
+		defaultVal []string
 	}
-	if err := addColumn(db, "users", "github_id", "TEXT"); err != nil {
-		return err
+
+	columns := []colDef{
+		{"users", "google_id", "TEXT", nil},
+		{"users", "github_id", "TEXT", nil},
+		{"users", "age", "INTEGER", nil},
+		{"users", "gender", "TEXT", nil},
+		{"users", "first_name", "TEXT", nil},
+		{"users", "last_name", "TEXT", nil},
+		{"posts", "image_url", "TEXT", nil},
+		{"messages", "image_url", "TEXT", nil},
+		{"posts", "approval_status", "TEXT", []string{"pending"}},
+		{"posts", "approved", "INTEGER", []string{"0"}},
+		{"comments", "approval_status", "TEXT", []string{"pending"}},
+		{"comments", "approved", "INTEGER", []string{"0"}},
 	}
-	if err := addColumn(db, "users", "age", "INTEGER"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "users", "gender", "TEXT"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "users", "first_name", "TEXT"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "users", "last_name", "TEXT"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "posts", "image_url", "TEXT"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "posts", "approval_status", "TEXT", "pending"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "posts", "approved", "INTEGER", "0"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "comments", "approval_status", "TEXT", "pending"); err != nil {
-		return err
-	}
-	if err := addColumn(db, "comments", "approved", "INTEGER", "0"); err != nil {
-		return err
+
+	for _, col := range columns {
+		if err := addColumn(db, col.table, col.column, col.colType, col.defaultVal...); err != nil {
+			return err
+		}
 	}
 
 	_, err = db.Exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_moderator_requests_user_id ON moderator_requests(user_id)")

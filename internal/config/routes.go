@@ -65,6 +65,7 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 		Repo:     c.ChatRepo,
 		Hub:      c.Hub,
 		UserRepo: c.AuthRepo,
+		Uploader: c.PostsUseCase,
 	}
 
 	// Auth routes
@@ -121,6 +122,7 @@ func RegisterRoutes(mux *http.ServeMux, c *Container) http.Handler {
 	// Chat routes
 	mux.HandleFunc("/api/messages", middleware.RequireLogin(web.NewAppHandler(chatH.GetMessages)))
 	mux.HandleFunc("/api/online-users", middleware.RequireLogin(web.NewAppHandler(chatH.GetOnlineUsers)))
+	mux.HandleFunc("/api/chat/upload", middleware.RequireLogin(web.NewAppHandler(chatH.UploadImage)))
 
 	// SPA support: Fallback to index.html for all other routes
 	mux.Handle("/", web.NewAppHandler(func(w http.ResponseWriter, r *http.Request, identity *models.UserIdentity) error {
