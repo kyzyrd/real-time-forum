@@ -21,7 +21,7 @@ export const Socket = {
      * periodicially refreshes the online users list.
      */
     connect() {
-        if (this.conn) return;
+        if (this.conn || !state.user) return;
 
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         this.conn = new WebSocket(`${proto}//${window.location.host}/ws`);
@@ -41,7 +41,10 @@ export const Socket = {
                     const onlineUsers = await API.getOnlineUsers();
                     state.setOnlineUsers(onlineUsers);
                 } catch (err) {
-                    console.error('Failed to refresh online users:', err);
+                    // Suppress 401s if user logged out
+                    if (err.status !== 401) {
+                        console.error('Failed to refresh online users:', err);
+                    }
                 }
             }, 30000);
         };
